@@ -38,6 +38,7 @@ var _cam_checks := 0
 var _cam_bad := 0
 var _pose_checked := 0
 var passive := false          # scene mode: the bot does not drive the hero
+var perf_frames := 120        # --at-perf-frames: how many frames the load probe measures in each view
 
 
 func _frames(n: int) -> void:
@@ -158,6 +159,12 @@ func _run_scene() -> void:
 	passive = true
 	await _frames(6)
 	match scene:
+		"perf":
+			# what each place asks of a graphics card, against a budget (see PerfProbe)
+			limit = 1.0e9          # the probe ends itself; on a slow card the 90 s test limit would cut it short
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await PerfProbe.run(self)
 		"title":
 			await _frames(4)
 			await shot("title")
@@ -496,6 +503,8 @@ func _ready() -> void:
 			Save.settings["bloom"] = float(a.split("=")[1])
 		elif a == "--at-nosmooth":
 			Actor.smoothing = false
+		elif a.begins_with("--at-perf-frames="):
+			perf_frames = int(a.split("=")[1])
 		elif a.begins_with("--at-scene="):
 			scene = a.split("=")[1]
 		elif a.begins_with("--at-floor="):

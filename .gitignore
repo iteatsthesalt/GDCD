@@ -11,3 +11,5 @@ assets/props/*.jpg
 assets/props/*.jpg.import
 assets/props/*.png
 assets/props/*.png.import
+# test and build output
+.ci/
