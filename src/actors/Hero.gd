@@ -142,7 +142,7 @@ func setup(being_id: String, life_record: Dictionary, lvl: Level) -> void:
 	lantern.omni_range = 17.0        # it has to reach the walls of the room you are standing in
 	lantern.omni_attenuation = 1.0
 	lantern.position = Vector3(0, 2.4, 0.4)
-	lantern.shadow_enabled = int(Save.settings.get("quality", 2)) >= 2
+	Level.apply_omni_shadow(lantern, String(Level.shadow_plan(int(Save.settings.get("quality", 2)))["lantern"]))
 	smooth.add_child(lantern)
 	trail = Trail.new()
 	trail.color = info["color"]

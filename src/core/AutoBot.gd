@@ -165,6 +165,11 @@ func _run_scene() -> void:
 			main.close_all()
 			main.life = Save.begin_life(being)
 			await PerfProbe.run(self)
+		"shadowrules":
+			# what casts shadows at each graphics setting, in the town and on a floor (see ShadowRules)
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await ShadowRules.all(self)
 		"title":
 			await _frames(4)
 			await shot("title")

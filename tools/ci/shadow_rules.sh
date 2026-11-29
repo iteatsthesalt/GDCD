@@ -1,0 +1,87 @@
+#!/bin/bash
+# What casts shadows at each graphics setting: the self-tests of src/core/ShadowRules.gd, run without a window.
+#
+#   tools/ci/shadow_rules.sh            run the tests; exits 0 when "SHADOW TEST all" says ok
+#   tools/ci/shadow_rules.sh mutants    break each rule on purpose, one at a time, and check that the test
+#                                       meant to notice says FAILED; every file is put back afterwards
+#
+# GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time.
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ASHROOT="${ASHROOT:-$(cd "$HERE/../.." && pwd)}"
+GODOT="${GODOT:-godot}"
+OUT="${CI_OUT:-$ASHROOT/.ci}"
+mkdir -p "$OUT/logs"
+cd "$ASHROOT" || exit 1
+
+run() {   # run <log file>
+  timeout 600 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-scene=shadowrules --at-time=300 --at-speed=5 --at-seed=77 > "$1" 2>&1
+}
+
+if [ "${1:-}" != "mutants" ]; then
+  LOG="$OUT/logs/shadowrules.log"
+  run "$LOG"
+  echo "exit=$? script_errors=$(grep -c 'SCRIPT ERROR' "$LOG") log=$LOG"
+  grep -o 'SHADOW TEST .*' "$LOG"
+  grep -q 'SHADOW TEST all: .* -> ok' "$LOG"
+  exit $?
+fi
+
+KEEP="$OUT/shadow_mutant_backup.keep"      # not .gd: Godot must never take the copy for a second script
+BROKEN=""
+KILLED=0
+TOTAL=0
+put_back() {
+  if [ -n "$BROKEN" ]; then
+    cp "$KEEP" "$BROKEN"
+    BROKEN=""
+  fi
+}
+trap put_back EXIT
+trap 'put_back; exit 130' INT TERM
+
+mutant() {   # mutant <file> <sed expression> <test that must fail>
+  local f="$1" expr="$2" t="$3" log line
+  TOTAL=$((TOTAL + 1))
+  log="$OUT/logs/shadow_mutant_$TOTAL.log"
+  cp "$f" "$KEEP"
+  BROKEN="$f"
+  sed -i -e "$expr" "$f"
+  if cmp -s "$f" "$KEEP"; then
+    BROKEN=""
+    echo "[$t] MUTATION DID NOT APPLY | $f | $expr"
+    return
+  fi
+  run "$log"
+  put_back
+  cmp -s "$f" "$KEEP" || echo "[$t] NOT PUT BACK: $f"
+  line=$(grep -o "SHADOW TEST $t: .*" "$log" | tail -1)
+  if echo "$line" | grep -q 'FAILED$'; then
+    KILLED=$((KILLED + 1))
+    echo "[$t] MUTANT KILLED | $f | $(echo "$line" | grep -o '([^()]*) -> FAILED$')"
+  elif [ -z "$line" ]; then
+    echo "[$t] NO RESULT ($(grep -c 'SCRIPT ERROR' "$log") script errors) | $f | $expr"
+  else
+    echo "[$t] MUTANT SURVIVED | $f | $expr"
+  fi
+}
+
+# the plans and the lamp kinds
+mutant src/world/Level.gd 's/"sun_passes": 0, \(.*\)"lantern": "off"/"sun_passes": 0, \1"lantern": "dual"/' plans
+mutant src/world/Level.gd 's/^\tlight\.shadow_enabled = kind != "off"$/\tlight.shadow_enabled = true/' kinds
+# the sun
+mutant src/world/Level.gd 's/^\tsun\.shadow_enabled = .*$/\tsun.shadow_enabled = true/' town_low
+mutant src/world/Level.gd 's/^\tsun\.directional_shadow_max_distance = .*$/\tsun.directional_shadow_max_distance = 60.0/' town_medium
+mutant src/world/Level.gd 's/if int(plan\["sun_passes"\]) >= 4 else/if int(plan["sun_passes"]) >= 2 else/' floor_high
+mutant src/world/Level.gd 's/^\tfill\.shadow_enabled = false$/\tfill.shadow_enabled = true/' floor_low
+# the lantern
+mutant src/actors/Hero.gd 's/^\tLevel\.apply_omni_shadow(lantern, .*$/\tLevel.apply_omni_shadow(lantern, "dual")/' floor_medium
+# the lamps: one that did not ask must not cast, in the town or on a floor
+mutant src/world/Hub.gd 's/\["lamps"\]) if shadows else "off")$/["lamps"]))/' town_high
+mutant src/world/Hub.gd 's/^\t\t_lamp(tower, \(.*\), true)$/\t\t_lamp(tower, \1, false)/' town_grown_high
+mutant src/world/Level.gd 's/^\tapply_omni_shadow(l, \(.*\)\["lamps"\]) if shadows else "off")$/\tapply_omni_shadow(l, \1["lamps"]))/' floor_high
+
+VERDICT=FAILED
+[ "$KILLED" = "$TOTAL" ] && VERDICT=ok
+echo "SHADOW TEST mutants: $KILLED of $TOTAL killed -> $VERDICT"
+[ "$VERDICT" = ok ]

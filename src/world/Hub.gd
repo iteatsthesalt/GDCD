@@ -229,7 +229,7 @@ func _lamp(node: Node3D, color: Color, energy: float, light_range: float, height
 	l.light_energy = energy
 	l.omni_range = light_range
 	l.omni_attenuation = 1.4
-	l.shadow_enabled = shadows and int(Save.settings.get("quality", 2)) >= 2
+	Level.apply_omni_shadow(l, String(Level.shadow_plan(int(Save.settings.get("quality", 2)))["lamps"]) if shadows else "off")
 	l.light_volumetric_fog_energy = 1.6
 	l.position.y = height
 	node.add_child(l)

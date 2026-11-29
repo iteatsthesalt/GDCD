@@ -10,12 +10,20 @@ not on its code or its rules.
 
 1. Install **Godot 4.7.2** (standard build, not .NET). That is the version this project was converted to,
    imported with and tested on.
-2. Open `project.godot`. The first import takes several minutes: there is about 1.4 GB of high-poly models, and
-   Godot builds LODs and compresses textures for each one. Wait for it to finish.
-3. Press **F5**.
+2. Open `project.godot`. The first import takes several minutes: there is about 1.6 GB of high-poly models, and
+   Godot builds LODs and stores each model's textures in a GPU format. Wait for it to finish.
+3. Run `python3 tools/tex_modes.py apply`, then import once more (reopen the project, or
+   `godot --headless --path . --import`). That marks the normal maps and gives the 90 colour maps listed in
+   `data/tex_high_quality.json` the better GPU format. This second import took 20 minutes on two processor
+   cores. `python3 tools/tex_modes.py check` must then end `-> ok`. The game runs without this step, with
+   slightly coarser textures.
+4. Press **F5**.
 
-It needs a real GPU (Forward+ renderer). If it runs slowly, set **Settings → Graphics** to Medium or Low: that
-turns off volumetric fog, ambient occlusion and most shadows. The models themselves are never reduced.
+It needs a real GPU (Forward+ renderer). If it runs slowly, set **Settings → Graphics** to Medium or Low. Medium
+drops volumetric fog and the shadows of the lantern and the lamps; Low also drops ambient occlusion and the sun's
+shadows. The models themselves are never reduced. `Level.shadow_plan` says what casts shadows at each setting
+(`tools/ci/shadow_rules.sh` checks that the lights follow it), and `tools/ci/perf_shots.sh` measures what each
+place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphics" in `docs/DESIGN.md`).
 
 ### Godot versions
 

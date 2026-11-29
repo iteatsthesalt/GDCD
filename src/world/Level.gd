@@ -83,6 +83,30 @@ func apply_bloom() -> void:
 		env.environment.glow_intensity = glow_base * bloom_setting()
 
 
+## What casts shadows at each graphics setting (0 Low, 1 Medium, 2 High). The one place that decides it:
+## the sun below, the lamps of add_light and Hub._lamp, and the hero's lantern all read it.
+##   sun_passes  0: the sun casts no shadow. 2 or 4: in how many passes its shadow is drawn.
+##   sun_reach   how far from the camera the sun's shadow is drawn, in metres.
+##   lantern     the hero's lantern: "off", "dual" (two half-spheres) or "cube" (six sides).
+##   lamps       lamps that ask for a shadow: "off", "dual" or "cube".
+## Shadows redraw every model they touch, so they were four fifths of all triangles in a frame. Until
+## 29 November 2026 High was {4, 60.0, "cube", "cube"} and Medium {4, 60.0, "off", "off"}. Measured in one
+## view of the Crimson Ossuary at High: 24.6 million triangles a frame then, 12.7 million with the plan below.
+static func shadow_plan(quality: int) -> Dictionary:
+	match clampi(quality, 0, 2):
+		0:
+			return {"sun_passes": 0, "sun_reach": 30.0, "lantern": "off", "lamps": "off"}
+		1:
+			return {"sun_passes": 2, "sun_reach": 30.0, "lantern": "off", "lamps": "off"}
+	return {"sun_passes": 2, "sun_reach": 30.0, "lantern": "dual", "lamps": "dual"}
+
+
+## Give a lamp or lantern the kind of shadow a plan names: "off", "dual" or "cube".
+static func apply_omni_shadow(light: OmniLight3D, kind: String) -> void:
+	light.shadow_enabled = kind != "off"
+	light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE if kind == "cube" else OmniLight3D.SHADOW_DUAL_PARABOLOID
+
+
 func setup_environment(palette_name: String) -> void:
 	var p: Dictionary = PALETTES.get(palette_name, PALETTES["mine"])
 	var e := Environment.new()
@@ -130,8 +154,10 @@ func setup_environment(palette_name: String) -> void:
 	sun.light_color = p["sun"]
 	sun.light_energy = p["sun_e"]
 	sun.rotation_degrees = Vector3(-62, 28, 0)
-	sun.shadow_enabled = q >= 1
-	sun.directional_shadow_max_distance = 60.0
+	var plan: Dictionary = shadow_plan(q)
+	sun.shadow_enabled = int(plan["sun_passes"]) > 0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(plan["sun_passes"]) >= 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = float(plan["sun_reach"])
 	sun.shadow_blur = 1.5
 	add_child(sun)
 	# The sun only reaches walls that face it. Seen from above that never mattered; from eye level
@@ -152,7 +178,7 @@ func add_light(pos: Vector3, color: Color, energy: float = 2.0, light_range: flo
 	l.light_energy = energy
 	l.omni_range = light_range
 	l.omni_attenuation = 1.4
-	l.shadow_enabled = shadows and int(Save.settings.get("quality", 2)) >= 2
+	apply_omni_shadow(l, String(shadow_plan(int(Save.settings.get("quality", 2)))["lamps"]) if shadows else "off")
 	l.light_volumetric_fog_energy = 1.4
 	add_child(l)
 	l.position = pos
