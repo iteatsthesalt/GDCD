@@ -1,0 +1,30 @@
+### hub 11:57:05
+exit=137 secs=412 stills=4 script_errors=0 peak_resident_mb=5613
+PERF town_forge prims=23282363 draws=327 objects=504 vmem=3653 tex=3195 buf=268 static=124
+PERF town_forge_stand prims=24672608 draws=338 objects=513 vmem=3653 tex=3195 buf=268 static=124
+PERF town_armourer prims=26684805 draws=357 objects=631 vmem=3653 tex=3195 buf=268 static=124
+PERF town_collection prims=24622140 draws=315 objects=552 vmem=3653 tex=3195 buf=268 static=124
+### ossuary 12:03:57
+exit=0 secs=595 stills=10 script_errors=0 peak_resident_mb=5527
+PERF play_knight_1_worn view=4822288 shadow=19826248 prims=24649161 draws=275 objects=646 vmem=3213 tex=2747 buf=277 static=137
+PERF play_knight_2_failing view=4822288 shadow=19826248 prims=24649261 draws=277 objects=696 vmem=3213 tex=2747 buf=277 static=137
+PERF play_knight_3_break_a view=4970767 shadow=20974046 prims=25945910 draws=298 objects=817 vmem=3217 tex=2748 buf=280 static=139
+PERF play_knight_3_break_b view=4970325 shadow=20974046 prims=25945468 draws=297 objects=816 vmem=3217 tex=2748 buf=280 static=139
+PERF play_knight_3_break_c view=4970337 shadow=20873089 prims=25844351 draws=290 objects=809 vmem=3217 tex=2748 buf=280 static=139
+PERF play_knight_4_helm view=4988526 shadow=18593104 prims=23582743 draws=290 objects=906 vmem=3214 tex=2748 buf=277 static=139
+PERF play_knight_5_left view=4367136 shadow=18388206 prims=22756155 draws=274 objects=740 vmem=3214 tex=2748 buf=277 static=138
+PERF play_knight_6_front view=2002339 shadow=12663674 prims=14666826 draws=220 objects=543 vmem=3214 tex=2748 buf=277 static=138
+PERF play_knight_7_demon view=4929434 shadow=22998927 prims=27928986 draws=325 objects=699 vmem=3432 tex=2940 buf=303 static=139
+PERF play_knight_8_demon_slam view=5087967 shadow=24670823 prims=29759415 draws=318 objects=691 vmem=3432 tex=2940 buf=303 static=139
+### rootdeep 12:13:52
+exit=0 secs=691 stills=10 script_errors=0 peak_resident_mb=5774
+PERF play_knight_1_worn view=3835473 shadow=21808685 prims=25644763 draws=263 objects=607 vmem=3668 tex=3124 buf=356 static=142
+PERF play_knight_2_failing view=3835493 shadow=21808685 prims=25644883 draws=266 objects=658 vmem=3669 tex=3124 buf=356 static=142
+PERF play_knight_3_break_a view=3943236 shadow=23267202 prims=27211515 draws=286 objects=781 vmem=3673 tex=3125 buf=359 static=143
+PERF play_knight_3_break_b view=3942768 shadow=22851588 prims=26795433 draws=282 objects=777 vmem=3673 tex=3125 buf=359 static=143
+PERF play_knight_3_break_c view=3942754 shadow=22851588 prims=26795247 draws=276 objects=771 vmem=3673 tex=3125 buf=359 static=143
+PERF play_knight_4_helm view=3591496 shadow=21173913 prims=24766502 draws=276 objects=866 vmem=3670 tex=3125 buf=356 static=143
+PERF play_knight_5_left view=3591444 shadow=21176465 prims=24768702 draws=268 objects=712 vmem=3670 tex=3125 buf=356 static=143
+PERF play_knight_6_front view=2393845 shadow=12139247 prims=14533885 draws=219 objects=565 vmem=3670 tex=3125 buf=356 static=143
+PERF play_knight_7_demon view=4205704 shadow=25838128 prims=30044437 draws=315 objects=668 vmem=3888 tex=3317 buf=382 static=144
+PERF play_knight_8_demon_slam view=4112265 shadow=25312263 prims=29425133 draws=307 objects=658 vmem=3888 tex=3317 buf=382 static=144

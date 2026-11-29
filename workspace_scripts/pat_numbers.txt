@@ -1,0 +1,18 @@
+_down_t =
+_ward_t
+affix == "warded"
+affix == "hasted"
+affix == "charged"
+"might",
+"fury"
+"haste"
+"stealth"
+"timestop"
+Enraged
+"enrage":
+if statuses.has("might")
+if statuses.has("curse")
+if statuses.has("fury")
+if statuses.has("haste")
+FUSE
+BLAST

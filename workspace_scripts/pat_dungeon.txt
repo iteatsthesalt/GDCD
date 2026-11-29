@@ -1,0 +1,13 @@
+Assets.prop(
+add_light(
+^func _decor
+^func _build
+^func _spawn
+^func _place
+^func _room
+^func setup_floor
+^func on_enemy_death
+Fx.emitter
+^func _prop
+^func _scatter
+^func _furnish

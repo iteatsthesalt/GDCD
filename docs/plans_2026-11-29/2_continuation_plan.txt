@@ -1,0 +1,166 @@
+Continuation plan
+
+
+  Continuation plan
+  Five phases, in this order: make it safe, make it fit a graphics card, run it on yours, close
+  the open items, then a build you can double-click. Phase 0 needs two decisions from you,
+  phase 1 a look at some pictures, and phase 2 your PC for about an hour.
+
+       Correction, 29 November, early afternoon. This plan was written for the cloud copy.
+       A handoff note of 17 November in your Google Drive describes a newer copy on your
+       PC: fixes committed, git, backups, Godot 4.7.2 and a test harness already there. I
+       cannot check it from the cloud. If it is right, one step comes before everything below:
+       choose the real copy and put it where every AI can reach it. I recommend the PC
+       copy. After that:
+
+              Phase 0 shrinks to that step, because the PC copy already has history and
+              backups.
+              Phase 1's changes (textures, shadows) are made to the PC copy and measured
+              again there.
+              Phase 2 needs no Godot install, so decisions 3 and 4 change: the PC only has to
+              be connected.
+              Phases 3 and 4 stand.
+
+
+                                                                                                Page 1 of 5
+
+Continuation plan
+
+
+  The order at a glance
+
+
+  roadmap · 5 phases, a gate after each
+
+
+                                          Page 2 of 5
+
+Continuation plan
+
+
+  A phase starts only when the one before it has passed its gate. Only phase 2 needs you at
+  your PC for more than a few minutes.
+
+
+  Phase by phase
+  Each phase says what gets done, what proves it, and what it needs from you. The sizes are
+  rough counts of working sessions like this one. The steps behind each phase are in
+   Implementation plan .
+
+
+  Phase 0: Safety net
+         What gets done. The code goes under git, starting from exactly the state tested
+         today. The 22 test and packing scripts move into the project, so any copy can test
+         itself. A backup leaves this workspace, and the raw Meshy downloads go with it if the
+         place you choose has room.
+         What proves it. A restore drill: in an empty folder, from the backup and the archive
+         parts alone, the game is rebuilt and passes its tests.
+         What it needs from you. Decisions 1 and 2. The drill needs disk room, so decision 1
+         comes first.
+         Rough size. One session.
+
+
+  Phase 1: Fit a graphics card
+         What gets done. A load probe joins the tests: one line per place with its triangles, its
+         shadow triangles and its video memory. Model textures are stored in GPU formats.
+         Shadows are drawn in fewer passes over a shorter reach. No model is changed.
+         What proves it. At High, every place under 2 GB of video memory (3.2 to 3.9 GB
+         today) and at about half of today's triangles a frame, under a cap the probe carries. A
+         fresh copy of the archive imports with the same result.
+         What it needs from you. A look at side-by-side pictures (decision 8).
+         Rough size. One to two sessions.
+
+  What today's tests on a copy say about this phase:
+
+         Textures. Video memory fell from 3.7 GB to 1.2 GB in the town and from 3.2 GB to 1.1
+         GB in the Ossuary.
+         Shadows. Three settings took one Ossuary view from 24.6 to 12.7 million triangles: the
+         sun's shadow in two passes instead of four, reaching 30 m instead of 60, and the
+         lantern's shadow drawn as two halves instead of six sides. In the town, with the sun's
+
+
+                                                                                               Page 3 of 5
+
+Continuation plan
+
+
+         reach left at 60 m, 23.3 million fell to 14.0 million.
+         The picture. I could not see a difference in any of those stills. Longer views still have
+         to be checked, because a shorter shadow reach could show in a corridor or across the
+         town.
+         If your card needs more than that, the choices are Medium (the sun's shadows only),
+         Low (no shadows, 4.8 million in that Ossuary view), or shadows from fewer things.
+         Those come to you with pictures; none is done without your yes.
+
+
+  Phase 2: First real run
+         What gets done. The game runs on your graphics card for the first time. The load
+         probe runs there and reports real frames per second for every place. Then you play
+         for 20 minutes. The game writes down what happens (deaths, what hit you, stalls),
+         and F9 flags a moment with a picture, so you never have to describe a problem in
+         words.
+         What proves it. At least 50 frames a second in the Crimson Ossuary at the setting you
+         choose, no script errors, and one play log read.
+         What it needs from you. Decisions 3 and 4, about an hour with the PC on, and 20
+         minutes of play.
+         Rough size. One session, plus yours.
+
+
+  Phase 3: Close the open items
+         What gets done. The Beastfolk and the three creatures go into the game. The Pit
+         Warden is kept or softened, from what your play log shows. Loading is smoothed, but
+         only if phase 2 measured stalls. The stale numbers in the docs are corrected, and a
+         test keeps them from drifting again.
+         What proves it. Every model you made is in the game, or the notes say why not. The
+         cast and creature tests pass with the new kinds. The docs test passes.
+         What it needs from you. Decisions 5 and 6, and your Chrome open for the free Meshy
+         steps.
+         Rough size. Two to three sessions.
+
+
+  Phase 4: A build you start with a double-click
+         What gets done. A Windows build that needs no Godot, sent in parts and tested from
+         a clean unzip on your PC.
+         What proves it. You double-click ASHROOT.exe , see the title screen, and play.
+
+
+                                                                                               Page 4 of 5
+
+Continuation plan
+
+
+         What it needs from you. A few minutes at the PC. Decision 7, Godot 4.8, only matters
+         after this.
+         Rough size. One session.
+
+  After phase 4, ​Improvement plan takes over.
+
+
+  Only you can decide
+  Tick what you agree to, or answer in chat with the number. Nothing below happens
+  without your yes.
+
+         1. Delete the leftover test copy in the cloud workspace (7.8 GB). It is not part of the
+         game. The disk is 98% full, and phase 0 needs room for its restore drill.
+         2. Where backups and the final build should live. Four ways:
+                Through the Drive connector from the cloud, cut into many small pieces. Slow and
+                fragile.
+                From your PC's Chrome into your Google Drive, once the PC is connected.
+                Untried.
+                Nowhere new: the parts stay in this chat and you download them when you want.
+                A private GitHub repository for the code, with the archive parts as a release. One
+                link, every version kept. Needs your GitHub connected.
+         3. Your PC for phase 2. Open the Claude desktop app there and add a folder. It was
+         not connected when I checked today.
+         4. Godot 4.7.2 on your PC. Install it yourself, or say yes and I will name the file, its
+         source and its size before I download anything.
+         5. Your Chrome and Meshy again for the free steps (rig, remesh). Agent credits are
+         spent only if you say so.
+         6. After your first play: the Pit Warden. Keep him as he is, or soften him. He has killed
+         the bot in every death since the lunge fix.
+         7. Godot 4.8. My suggestion: stay on 4.7.2 until the build ships, then move.
+         8. The phase 1 pictures. GPU-format textures and cheaper shadows change the
+         picture a little. You get close-ups and shadows side by side, and say which you accept.
+
+
+                                                                                                    Page 5 of 5

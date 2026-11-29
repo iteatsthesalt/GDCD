@@ -1,0 +1,16 @@
+p_flare
+delirium +=
+delirium =
+"regen"
+"bless"
+lifesteal
+func refill
+"deposit"
+func _monument
+func drop_pickup
+kind ==
+"pull" <
+radial_accel
+func on_kill
+"numbers"
+func _chest

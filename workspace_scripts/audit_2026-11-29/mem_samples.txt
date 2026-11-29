@@ -1,0 +1,125 @@
+11:24:53 rss=356 hwm=356 pid=3358 --at-scene=gearhub --at-seed=77 --at-being=nightfox
+11:25:08 rss=2096 hwm=2096 pid=3358 --at-scene=gearhub --at-seed=77 --at-being=nightfox
+11:25:23 rss=896 hwm=897 pid=3806 --at-scene=gearrules --at-seed=77 --at-being=unwritten
+11:25:38 rss=1917 hwm=1917 pid=3806 --at-scene=gearrules --at-seed=77 --at-being=unwritten
+11:25:53 rss=2877 hwm=2878 pid=3806 --at-scene=gearrules --at-seed=77 --at-being=unwritten
+11:26:08 rss=3133 hwm=3133 pid=3806 --at-scene=gearrules --at-seed=77 --at-being=unwritten
+11:26:24 rss=3133 hwm=3133 pid=3806 --at-scene=gearrules --at-seed=77 --at-being=unwritten
+11:26:39 rss=1591 hwm=1592 pid=4460 --at-scene=gearhub --at-seed=77 --at-being=unwritten
+11:26:54 rss=377 hwm=378 pid=4812 --at-scene=fxcensus --at-seed=77
+11:27:09 rss=2109 hwm=2110 pid=4812 --at-scene=fxcensus --at-seed=77
+11:27:24 rss=2894 hwm=2894 pid=4812 --at-scene=fxcensus --at-seed=77
+11:27:39 rss=1834 hwm=1834 pid=5182 --at-scene=fxrules --at-seed=77
+11:27:54 rss=2574 hwm=2574 pid=5182 --at-scene=fxrules --at-seed=77
+11:28:09 rss=2914 hwm=2914 pid=5182 --at-scene=fxrules --at-seed=77
+11:28:24 rss=103 hwm=103 pid=5551 --at-scene=fxrules --at-seed=77 --at-being=nightfox --at-only=hero,hooks
+11:28:39 rss=1943 hwm=1943 pid=5551 --at-scene=fxrules --at-seed=77 --at-being=nightfox --at-only=hero,hooks
+11:28:54 rss=253 hwm=253 pid=5788 --at-scene=fxrules --at-seed=77 --at-being=unwritten --at-only=hero,hooks
+11:29:09 rss=2026 hwm=2026 pid=5788 --at-scene=fxrules --at-seed=77 --at-being=unwritten --at-only=hero,hooks
+11:29:24 rss=512 hwm=576 pid=5834 --at-scene=fxweather --at-seed=77
+11:29:39 rss=2381 hwm=2381 pid=5834 --at-scene=fxweather --at-seed=77
+11:29:54 rss=316 hwm=317 pid=5929 --at-seed=71
+11:30:09 rss=2124 hwm=2124 pid=5929 --at-seed=71
+11:30:24 rss=3386 hwm=3386 pid=5929 --at-seed=71
+11:30:39 rss=3197 hwm=3836 pid=5929 --at-seed=71
+11:30:54 rss=3069 hwm=3836 pid=5929 --at-seed=71
+11:31:09 rss=2941 hwm=3836 pid=5929 --at-seed=71
+11:31:24 rss=2877 hwm=3836 pid=5929 --at-seed=71
+11:31:39 rss=2877 hwm=3836 pid=5929 --at-seed=71
+11:31:54 rss=2983 hwm=3836 pid=5929 --at-seed=71
+11:32:09 rss=1457 hwm=1457 pid=6473 --at-seed=72
+11:32:24 rss=3174 hwm=3174 pid=6473 --at-seed=72
+11:32:39 rss=3628 hwm=4268 pid=6473 --at-seed=72
+11:32:54 rss=3500 hwm=4268 pid=6473 --at-seed=72
+11:33:09 rss=3308 hwm=4268 pid=6473 --at-seed=72
+11:33:24 rss=936 hwm=937 pid=6794 --at-seed=73
+11:33:39 rss=2766 hwm=2767 pid=6794 --at-seed=73
+11:33:54 rss=3074 hwm=3714 pid=6794 --at-seed=73
+11:34:09 rss=3074 hwm=3714 pid=6794 --at-seed=73
+11:34:24 rss=3074 hwm=3714 pid=6794 --at-seed=73
+11:34:39 rss=260 hwm=260 pid=7085 --at-seed=75 --at-floor=5
+11:34:54 rss=1603 hwm=1603 pid=7085 --at-seed=75 --at-floor=5
+11:35:09 rss=2568 hwm=2568 pid=7085 --at-seed=75 --at-floor=5
+11:35:24 rss=3066 hwm=3066 pid=7085 --at-seed=75 --at-floor=5
+11:35:39 rss=3737 hwm=3991 pid=7085 --at-seed=75 --at-floor=5
+11:35:54 rss=3705 hwm=4088 pid=7085 --at-seed=75 --at-floor=5
+11:36:09 rss=3577 hwm=4088 pid=7085 --at-seed=75 --at-floor=5
+11:36:24 rss=3513 hwm=4088 pid=7085 --at-seed=75 --at-floor=5
+11:36:39 rss=1223 hwm=1223 pid=7621 --at-seed=76 --at-floor=3 --at-being=nightfox
+11:36:54 rss=2520 hwm=2520 pid=7621 --at-seed=76 --at-floor=3 --at-being=nightfox
+11:37:09 rss=2735 hwm=2735 pid=7621 --at-seed=76 --at-floor=3 --at-being=nightfox
+11:37:24 rss=2817 hwm=2817 pid=7621 --at-seed=76 --at-floor=3 --at-being=nightfox
+11:37:39 rss=3010 hwm=3011 pid=7621 --at-seed=76 --at-floor=3 --at-being=nightfox
+11:37:54 rss=3172 hwm=3495 pid=7621 --at-seed=76 --at-floor=3 --at-being=nightfox
+11:38:09 rss=396 hwm=396 pid=8036 --at-seed=77 --at-being=unwritten
+11:38:24 rss=2046 hwm=2046 pid=8036 --at-seed=77 --at-being=unwritten
+11:38:40 rss=3636 hwm=3637 pid=8036 --at-seed=77 --at-being=unwritten
+11:38:55 rss=3242 hwm=3882 pid=8036 --at-seed=77 --at-being=unwritten
+11:39:10 rss=2794 hwm=3882 pid=8036 --at-seed=77 --at-being=unwritten
+11:39:25 rss=4039 hwm=4039 pid=8036 --at-seed=77 --at-being=unwritten
+11:39:40 rss=4039 hwm=4039 pid=8036 --at-seed=77 --at-being=unwritten
+11:39:55 rss=2794 hwm=4039 pid=8036 --at-seed=77 --at-being=unwritten
+11:40:10 rss=4067 hwm=4067 pid=8036 --at-seed=77 --at-being=unwritten
+11:40:25 rss=1644 hwm=1644 pid=8386 --at-seed=85 --at-floor=3
+11:40:40 rss=2814 hwm=2814 pid=8386 --at-seed=85 --at-floor=3
+11:40:55 rss=2982 hwm=2982 pid=8386 --at-seed=85 --at-floor=3
+11:41:10 rss=2982 hwm=2982 pid=8386 --at-seed=85 --at-floor=3
+11:41:25 rss=2924 hwm=2982 pid=8386 --at-seed=85 --at-floor=3
+11:41:40 rss=3244 hwm=3436 pid=8386 --at-seed=85 --at-floor=3
+11:41:55 rss=453 hwm=453 pid=9048 --at-seed=86 --at-floor=2
+11:42:10 rss=2324 hwm=2324 pid=9048 --at-seed=86 --at-floor=2
+11:42:25 rss=2758 hwm=2758 pid=9048 --at-seed=86 --at-floor=2
+11:42:40 rss=2786 hwm=2786 pid=9048 --at-seed=86 --at-floor=2
+11:42:55 rss=2923 hwm=2924 pid=9048 --at-seed=86 --at-floor=2
+11:43:10 rss=172 hwm=172 pid=9474 --at-scene=gearrules --at-seed=77 --at-only=rules
+11:43:25 rss=1931 hwm=1932 pid=9474 --at-scene=gearrules --at-seed=77 --at-only=rules
+11:43:40 rss=1610 hwm=1611 pid=9528 --at-scene=gearrules --at-seed=77 --at-only=rules
+11:43:55 rss=1263 hwm=1264 pid=9568 --at-scene=gearrules --at-seed=77 --at-only=gifts
+11:44:10 rss=1064 hwm=1064 pid=9610 --at-scene=gearrules --at-seed=77 --at-only=words
+11:44:25 rss=933 hwm=934 pid=9650 --at-scene=gearrules --at-seed=77 --at-only=forge
+11:44:40 rss=622 hwm=622 pid=9692 --at-scene=gearrules --at-seed=77 --at-only=forge
+11:44:55 rss=446 hwm=446 pid=9732 --at-scene=gearrules --at-seed=77 --at-only=soak
+11:45:10 rss=289 hwm=289 pid=9928 --at-scene=gearrules --at-seed=77 --at-only=breaks
+11:45:25 rss=2098 hwm=2098 pid=9928 --at-scene=gearrules --at-seed=77 --at-only=breaks
+11:45:40 rss=1851 hwm=1851 pid=10050 --at-scene=gearrules --at-seed=77 --at-only=breaks
+11:45:55 rss=1470 hwm=1470 pid=10090 --at-scene=gearrules --at-seed=77 --at-only=rig
+11:46:10 rss=1197 hwm=1197 pid=10132 --at-scene=gearrules --at-seed=77 --at-only=rig
+11:46:25 rss=1015 hwm=1015 pid=10172 --at-scene=gearrules --at-seed=77 --at-only=rig
+11:46:40 rss=763 hwm=764 pid=10214 --at-scene=gearrules --at-seed=77 --at-only=temper
+11:46:55 rss=504 hwm=505 pid=10254 --at-scene=gearrules --at-seed=77 --at-only=play
+11:47:10 rss=334 hwm=334 pid=10359 --at-scene=gearrules --at-seed=77 --at-only=demon
+11:47:25 rss=2227 hwm=2227 pid=10359 --at-scene=gearrules --at-seed=77 --at-only=demon
+11:47:40 rss=1809 hwm=1810 pid=10413 --at-scene=gearrules --at-seed=77 --at-only=demon
+11:47:55 rss=1310 hwm=1336 pid=10811 --at-scene=gearhub --at-seed=77 --at-only=forge
+11:48:10 rss=512 hwm=576 pid=10853 --at-scene=gearhub --at-seed=77 --at-only=forge
+11:48:25 rss=2446 hwm=2446 pid=10853 --at-scene=gearhub --at-seed=77 --at-only=forge
+11:48:40 rss=1518 hwm=1518 pid=10906 --at-scene=gearhub --at-seed=77 --at-only=armourer
+11:48:55 rss=822 hwm=886 pid=10946 --at-scene=gearhub --at-seed=77 --at-only=collection
+11:49:10 rss=2677 hwm=2677 pid=10946 --at-scene=gearhub --at-seed=77 --at-only=collection
+11:49:25 rss=1925 hwm=1925 pid=11001 --at-scene=gearhub --at-seed=77 --at-only=armourer
+11:49:40 rss=1231 hwm=1231 pid=11044 --at-scene=gearrules --at-seed=77 --at-only=demon
+11:49:55 rss=962 hwm=962 pid=11084 --at-scene=gearhub --at-seed=77 --at-only=armourer
+11:50:10 rss=163 hwm=164 pid=11129 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:50:25 rss=2071 hwm=2071 pid=11129 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:50:40 rss=729 hwm=730 pid=11185 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:50:56 rss=2457 hwm=2458 pid=11185 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:51:11 rss=1298 hwm=1298 pid=11240 --at-scene=gearrules --at-seed=77 --at-only=rig
+11:51:26 rss=962 hwm=962 pid=11281 --at-scene=gearhub --at-seed=77 --at-only=codex
+11:51:41 rss=172 hwm=172 pid=11324 --at-scene=gearhub --at-seed=77 --at-only=codex
+11:51:56 rss=2097 hwm=2098 pid=11324 --at-scene=gearhub --at-seed=77 --at-only=codex
+11:52:11 rss=1221 hwm=1221 pid=11621 --at-scene=gearhub --at-seed=77 --at-only=codex
+11:52:26 rss=390 hwm=390 pid=11665 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:52:41 rss=2250 hwm=2250 pid=11665 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:52:56 rss=1130 hwm=1130 pid=11718 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:53:11 rss=2759 hwm=2759 pid=11718 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:53:26 rss=1865 hwm=1865 pid=11772 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:53:41 rss=510 hwm=510 pid=11814 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:53:56 rss=2302 hwm=2302 pid=11814 --at-scene=gearrules --at-seed=77 --at-only=cast
+11:54:11 rss=1136 hwm=1136 pid=11897 --at-scene=gearrules --at-seed=77 --at-only=brawl
+11:54:26 rss=2348 hwm=2348 pid=11897 --at-scene=gearrules --at-seed=77 --at-only=brawl
+11:54:41 rss=2708 hwm=2708 pid=11897 --at-scene=gearrules --at-seed=77 --at-only=brawl
+11:54:56 rss=246 hwm=246 pid=12069 --at-scene=gearrules --at-seed=77 --at-only=brawl
+11:55:11 rss=2127 hwm=2127 pid=12069 --at-scene=gearrules --at-seed=77 --at-only=brawl
+11:55:26 rss=2485 hwm=2485 pid=12069 --at-scene=gearrules --at-seed=77 --at-only=brawl
+11:55:41 rss=2759 hwm=2759 pid=12069 --at-scene=gearrules --at-seed=77 --at-only=brawl
+sampler done 11:55:56

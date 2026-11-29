@@ -1,0 +1,659 @@
+Implementation plan
+
+
+  Implementation plan
+  This is how each phase of the continuation plan gets built: eight tasks, each with the files
+  it touches, the check that proves it, and its steps. It is written for whoever carries it out,
+  most likely a later session of Claude that has not seen this conversation.
+
+      Correction, 29 November, early afternoon. Every file path, line number and
+      expected result in this plan is that of the cloud copy, the 16 November baseline. A
+      handoff note of 17 November in the owner's Google Drive (folder "Claude handoff -
+      ASHROOT and Lumen Rig") describes a newer copy on the owner's PC, where many
+      scripts have changed and git, backups, Godot 4.7.2 and a test harness already exist.
+      Before using any task here: find out which copy is the real one, and check the task
+      against it. Task 1's git and backup steps are probably done there already. Tasks 2 and 3
+      should carry over, because that note says the fix work changed no asset, but their
+      numbers have to be measured again.
+
+
+      For the worker: go task by task, in order. Each step is one action with one result you
+      can check. Do not start a task until the one before it has passed its gate.
+
+  Goal: take ASHROOT from "passes its own tests in a cloud workspace" to "runs on the
+  owner's graphics card from a build that starts with a double-click", and lose nothing on the
+  way.
+
+  Approach: every task begins with a check that fails today, changes the least that makes it
+  pass, and ends with the whole battery. All work is in the cloud workspace except Task 4
+  (the owner's PC) and the browser steps of Task 6.
+
+  Tools: Godot 4.7.2 standard build, Forward+ renderer, GDScript. Python 3. git. Software
+  Vulkan (lavapipe under xvfb) for pictures and load numbers in the workspace.
+
+  Spec: the Continuation plan tab of this document. In the project: docs/DESIGN.md ,
+   docs/ARMOUR.md , docs/MESHY_NOTES.md .
+
+
+  Rules every task follows
+         The engine stays Godot 4.7.2 stable. No move to 4.8 inside this plan.
+         Models are never reduced: no decimation, no smaller textures. Textures may be
+         stored in a GPU format.
+
+
+                                                                                            Page 1 of 15
+
+Implementation plan
+
+
+         One Godot process at a time in the workspace. Two ran it out of memory (it has 8 GB).
+         A task is done when tools/ci/battery.sh full ends with BATTERY ok : every
+         armour test (36 today, 39 once Task 6 adds one), every town test (15), every effects
+         scene ok, 8 self-play runs with 0 script errors, every mutant killed, and the source
+         identical afterwards.
+         A test is a printed line that ends -> ok or -> FAILED .
+         Nothing is downloaded to, installed on or run on the owner's PC without a yes in chat
+         for that step. No purchases.
+         No Meshy generation through the API: 12 credits are left. Website steps are the free
+         ones (rig, remesh, presets) unless the owner says to spend Agent credits.
+         The Meshy key is never printed or copied. Every archive is scanned for msy_ ,
+          Signature= , Bearer , X-Amz- and e-mail addresses before it leaves.
+         Archives sent in chat are parts of at most 300 MiB.
+         Commit after every task. The message says what changed and which check proved it.
+
+
+  Task 1: The safety net (phase 0)
+  Put the code under git, bring the test battery into the project, and prove that a wiped
+  workspace could be rebuilt.
+
+  Files
+
+         Create: tools/ci/env.sh , tools/ci/battery.sh , tools/ci/selfcheck.sh ,
+          tools/ci/assets_manifest.py , data/assets.sha256
+         Move in from /home/claude/scripts/ (22 files): check.sh , gear_one.sh ,
+         gear_regress.sh , at_seeds.sh , final_regression.sh , memorial_dump.py ,
+          static_audits.sh , audit_overrides.py , audit_api.py , audit_usage.py ,
+          audit_types.py , fx_strict.py , map_claims.py , mutate_gear.sh ,
+          mutants_gear.sh , import_game.sh , make_dist.py , make_parts.py , accept.sh ,
+          play_shots.sh , gear_chain.sh , gear_docs_shots.sh
+         Modify: .gitignore , tools/README.md
+
+  Interfaces
+
+          tools/ci/env.sh exports ASHROOT (the project root, worked out from the script's
+         own place), GODOT (default godot ; in the workspace
+          /home/claude/tools/godot_bin ), CI_OUT (default $ASHROOT/.ci ) and APIDOCS
+         (optional: without it the static audits print skipped ).
+
+
+                                                                                           Page 2 of 15
+
+Implementation plan
+
+
+          tools/ci/battery.sh quick runs the parse check and gearhub .
+          tools/ci/battery.sh full runs everything the 29 November battery ran. The last
+         line is BATTERY ok or BATTERY FAILED: <stage> , and the exit code matches.
+          python3 tools/ci/assets_manifest.py write|check keeps the SHA-256 of every
+          assets/chars/*.glb and assets/props/*.glb in data/assets.sha256 . check
+         prints ASSET TEST manifest: 122 models match -> ok , or the first three that differ
+         and -> FAILED .
+         Git holds everything except the 122 model files (1.5 GB) and what Godot generates.
+         The manifest pins the models; the archive parts carry them.
+
+  Steps
+
+         Write tools/ci/selfcheck.sh : it fails if battery.sh is missing or if any file in
+          tools/ci/ contains /home/claude . Run it. Expected: SELF TEST ci: battery.sh
+         missing -> FAILED .
+         Copy the 22 scripts into tools/ci/ . Replace the workspace paths on 75 lines:
+          /home/claude/ashroot becomes $ASHROOT , /home/claude/tools/godot_bin
+         becomes $GODOT , /home/claude/logs becomes $CI_OUT/logs ,
+         /home/claude/scripts becomes the script's own folder,
+          /home/claude/godotengine/apidocs becomes $APIDOCS , and dist , accept and
+          shots move under $CI_OUT .
+         Copy the other scripts of /home/claude/scripts/ into tools/attic/ unchanged.
+         They are the record of how the models were built, and nothing runs them. Leave out
+         zip_compare.py , make_tools_dir.sh and proj_survey.sh : they hold pieces of the
+         owner's e-mail address as scan patterns, and must never enter the project.
+         Write battery.sh . Before the mutants it copies src to $CI_OUT/src_snapshot .
+         After them diff -r must print nothing, or the stage fails.
+         Run tools/ci/selfcheck.sh . Expected: SELF TEST ci: 0 workspace paths -> ok .
+         Run GODOT=/home/claude/tools/godot_bin tools/ci/battery.sh full . Expected
+         last line: BATTERY ok .
+         Write assets_manifest.py . Run write , then check . Expected: ASSET TEST
+         manifest: 122 models match -> ok .
+         Edit .gitignore : add assets/chars/*.glb , assets/props/*.glb and .ci/ .
+         Remove the export_presets.cfg line, because Task 8 needs that file kept. Leave the
+         eight lines that ignore the textures Godot writes beside each model and their
+
+
+                                                                                             Page 3 of 15
+
+Implementation plan
+
+
+          .import files. Godot writes those itself, with a checksum inside, and a copy that had
+         the .import file but not the texture would import every texture uncompressed. Task
+         3 says how the archive carries their settings.
+          git init -b main , git add -A , git commit -m "ASHROOT 1.1.0 as audited on
+         29 November 2026" , git tag v1.1.0-audit .
+
+          git bundle create "$CI_OUT/ASHROOT_source.bundle" --all . Send it to the owner
+         with the next archive.
+         Restore drill, in an empty folder: git clone ASHROOT_source.bundle ASHROOT , unzip
+         the four archive parts over it, run assets_manifest.py check , import, run
+          battery.sh quick . Expected: -> ok and BATTERY ok .
+         The raw Meshy downloads in /home/claude/dl (3.6 GB) exist only here and in the
+         owner's Meshy account, and their download links have lapsed. Once the owner has
+         chosen a place (decision 2), pack them in parts of at most 300 MiB, one part at a time
+         because the disk is nearly full, scan each part, and put it there. If the owner keeps
+         nothing new, write in docs/MESHY_NOTES.md that these files exist only in the
+         workspace.
+         Only with the owner's yes: remove the test copy at /home/claude/accept (7.8 GB
+         since the texture test of 29 November). The app's safety check wants a person to
+         approve that removal.
+
+  Gate: the restore drill passes.
+
+
+  Task 2: The load probe (phase 1)
+  One command says what each place asks of a graphics card, and fails when a place is over
+  budget.
+
+  Files
+
+         Create: src/core/PerfProbe.gd , tools/ci/perf_shots.sh
+         Modify: src/core/AutoBot.gd (scene perf ), tools/ci/battery.sh (mode perf ),
+          tools/README.md
+
+  Interfaces
+
+
+                                                                                           Page 4 of 15
+
+Implementation plan
+
+
+     # src/core/PerfProbe.gd
+     class_name PerfProbe
+     const PLACES := ["town", "fall", "mines", "ossuary", "nave", "rootdeep",
+     "throne"]   # the hub, then G.FLOORS 0 to 5
+     const BUDGET := {"vmem_mb": 2048, "tris": 18_000_000, "fps": 50.0}
+     # judged at High
+     static func sample(vp: Viewport) -> Dictionary   # {"view": int, "shadow":
+     int, "draws": int, "vmem_mb": float, "tex_mb": float} for the frame just
+     drawn
+     static func run(bot) -> void                     # visits every place and
+     prints the lines below
+
+
+          view and shadow are vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,
+         Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) and the same call with
+          RENDER_INFO_TYPE_SHADOW . vmem_mb and tex_mb are
+          Performance.RENDER_VIDEO_MEM_USED and
+          Performance.RENDER_TEXTURE_MEM_USED . These are the numbers the audit of 29
+         November reported.
+         In each place the probe samples on arrival, then in the first room that holds foes, with
+         the foes awake and the hero invulnerable, over 120 frames. In the town it samples at
+         the forge and at the gate. A place's line carries its heaviest sample.
+          fps is those 120 frames over the wall-clock seconds they took at --at-speed=1 ;
+          worst_ms is the longest of them. On a software renderer
+         ( RenderingServer.get_video_adapter_type() ==
+         RenderingDevice.DEVICE_TYPE_CPU ) the line says fps not judged .
+         Per place it prints PERF <place> q=<0|1|2> view=<n> shadow=<n> draws=<n> vmem=
+         <MB> tex=<MB> fps=<n> worst_ms=<n> , then PERF TEST <place>: <n> triangles
+         (cap <n>), <MB> MB (cap <MB>), <fps> -> ok|FAILED .
+         The last line is PERF TEST all: 7 places, <k> over budget -> ok|FAILED . With no
+         renderer ( DisplayServer.get_name() == "headless" ) it is PERF TEST all: no
+         renderer -> FAILED .
+
+          tools/ci/perf_shots.sh [quality] runs the scene under software Vulkan at
+         1280x720 with --at-seed=11 and prints the PERF lines. tools/ci/battery.sh perf
+         runs it. battery.sh full does not, because drawing in software is slow.
+
+  Steps
+
+         Add the arm "perf" to AutoBot._run_scene : await PerfProbe.run(self) . Write
+          perf_shots.sh . Run it. Expected: a parse error, PerfProbe not declared.
+
+
+                                                                                            Page 5 of 15
+
+Implementation plan
+
+
+         Write PerfProbe.gd . Run tools/ci/perf_shots.sh 2 . Expected: seven PERF lines,
+         no script error, and PERF TEST all ... -> FAILED , with the town, the Crimson
+         Ossuary and the Rootdeep over both caps. The audit measured 3.7, 3.2 and 3.7 GB
+         there, and up to 27, 30 and 30 million triangles.
+         Check the probe against the audit. The town should read 23 to 27 million triangles and
+         the Ossuary 15 to 30 million. Numbers far from these mean the probe is wrong, not the
+         game.
+         Run it once without a renderer: "$GODOT" --headless --path "$ASHROOT" -- --
+         autotest --at-scene=perf . Expected: PERF TEST all: no renderer -> FAILED .
+
+          tools/ci/battery.sh full , commit.
+
+  Gate: the probe visits all seven places without a script error and reproduces the audit's
+  numbers for the town and the Ossuary.
+
+
+  Task 3: Lighter on the card (phase 1)
+  Model textures stored in GPU formats, and shadows drawn in fewer passes over a shorter
+  reach, until the probe passes. No model is changed.
+
+  Files
+
+         Create: tools/tex_modes.py , tools/ci/tex_quality.gd ,
+          data/tex_high_quality.json
+         Modify: tools/ci/make_dist.py , tools/ci/accept.sh , tools/ci/battery.sh ,
+         src/world/Level.gd , src/world/Hub.gd , src/actors/Hero.gd ,
+          src/core/PerfProbe.gd , docs/DESIGN.md
+
+  Interfaces: textures
+
+         A model texture is a .png or .jpg that Godot writes beside a .glb in
+         assets/chars or assets/props when it imports it. There are 366.
+
+          python3 tools/tex_modes.py apply sets in each one's .import file:
+          compress/mode=2 , mipmaps/generate=true , detect_3d/compress_to=0 ,
+          compress/normal_map=1 when the name ends _normal and 2 otherwise, and
+          compress/high_quality=true when the name is listed in
+          data/tex_high_quality.json (an array of file names, empty at first). It prints TEX
+         set: <n> changed . The next import re-imports those files. On the test copy that was
+         366 textures in 100 seconds with 0 errors.
+
+
+                                                                                          Page 6 of 15
+
+Implementation plan
+
+
+          python3 tools/tex_modes.py check prints TEX TEST modes: <n> model
+         textures, <k> not in a GPU format -> ok|FAILED . A texture passes when it
+         exists, its .import holds the settings above, and the imported file named in its
+          [remap] section ends .s3tc.ctex or .bptc.ctex and exists.
+
+          make_dist.py packs each model texture's .import file, not the texture, with the
+          md5 inside its generator_parameters replaced by "0" . On a fresh copy the texture
+         is not there yet. With the real md5 Godot does not write it out again and stores the
+         picture uncompressed inside the model's scene. With "0" it writes the texture out
+         and keeps the settings. Both were tried in a one-model sandbox on 29 November.
+          "$GODOT" --headless --path "$ASHROOT" -s tools/ci/tex_quality.gd loads
+         each model texture as imported, unpacks it, and compares it with its source picture. It
+         prints the ten lowest as TEX QUALITY <file>: <dB> , then TEX TEST quality: <n>
+         colour maps, <k> under 34 dB -> ok|FAILED . Normal maps are listed, not judged.
+
+  Interfaces: shadows
+
+     # src/world/Level.gd
+     static func shadow_plan(quality: int) -> Dictionary
+     # {"sun_passes": 0 | 2 | 4, "sun_reach": float, "lantern": "off" | "dual" |
+     "cube", "lamps": "off" | "dual" | "cube"}
+
+
+         It is the one place that says what casts shadows. Level.setup_environment (the
+         sun), Level.add_light and Hub._lamp (lamps that ask for shadows) and the lantern
+         in Hero read it instead of testing the quality number themselves.
+         Today's behaviour, written as plans: Low {0, 60.0, "off", "off"} , Medium {4,
+         60.0, "off", "off"} , High {4, 60.0, "cube", "cube"} .
+
+          "dual" is OmniLight3D.SHADOW_DUAL_PARABOLOID . Two passes is
+          DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS . The reach is
+          directional_shadow_max_distance .
+
+  Measured on the test copy at High, one view each:
+
+
+     View              Today              With the        Settings
+                                          settings
+
+     Crimson           24.6 million       12.7 million    sun in 2 passes with a 30 m reach,
+     Ossuary           triangles                          lantern "dual"
+
+
+                                                                                               Page 7 of 15
+
+Implementation plan
+
+
+     View               Today             With the          Settings
+                                          settings
+
+     Lastlight          23.3 million      14.0 million      sun in 2 passes, lantern and lamps
+                                                             "dual" , reach still 60 m
+
+
+  In the Ossuary view the sun's shadows fell from 11.8 to 4.4 million triangles and the
+  lantern's from 8.0 to 3.5 million. The reach did most of the sun's part: two passes instead of
+  four saved only 1.2 million on their own. The likely reason is that the sun's shadow passes
+  also draw rooms the picture itself skips.
+
+  Steps
+
+         Write tex_modes.py with check only. Run it. Expected: TEX TEST modes: 366 model
+         textures, 366 not in a GPU format -> FAILED .
+         Write apply . Run it, then tools/ci/import_game.sh , then check . Expected: TEX
+         set: 366 changed , an import with 0 errors, then -> ok .
+         Run tools/ci/perf_shots.sh 2 . Expected: every place under the video-memory
+         cap. The test copy read 1,215 MB in the town, 1,084 MB in the Ossuary and 893 MB on
+         The Fall. The triangle cap still fails.
+         Write tex_quality.gd and run it. Put every colour map under 34 dB into
+          data/tex_high_quality.json ; then apply , import, and run it again. Expected: ->
+         ok . Take the gearlab pictures before and after, each being close up, for the owner.
+         Change make_dist.py as above, and make accept.sh end by running python3
+         tools/tex_modes.py check inside the fresh copy. Build the archive and run
+          accept.sh . Expected: -> ok , and no line in the import log saying a texture was
+          loaded directly instead, uncompressed .
+         Write Level.shadow_plan so that it returns today's behaviour, and switch the four
+         call sites to it. Run tools/ci/battery.sh quick and the probe. Expected: the same
+         numbers as before.
+         Change the plans: Medium {2, 30.0, "off", "off"} , High {2, 30.0, "dual",
+         "dual"} . Run the probe at High. Expected: about half the triangles of the first run in
+         every place.
+         Take the same stills before and after where a 30 m reach could show: a long corridor,
+         and the town from the gate. If shadows visibly end too early in the town, Hub sets the
+         sun's reach back to 60.0 after setup_environment ; the town measured 14.0 million
+         that way. Write what was kept into docs/DESIGN.md .
+
+
+                                                                                             Page 8 of 15
+
+Implementation plan
+
+
+         Set BUDGET.tris to the heaviest place's count, rounded up to the next million. Run
+         the probe. Expected: PERF TEST all: 7 places, 0 over budget -> ok .
+         Go no further alone. If the owner's card needs less, which Task 4 will show, the choices
+         go to the owner with pictures: Medium as the default, shadows from fewer things, or a
+         coarser automatic level of detail ( mesh_lod/lod_change/threshold_pixels , 2.0
+         today).
+         Add tex_modes.py check to battery.sh full . Battery, commit, new archive.
+
+  Gate: at High under software Vulkan, PERF TEST all ... -> ok . TEX TEST modes and
+   TEX TEST quality are ok in the workspace and on a fresh copy of the new archive. The
+  owner has seen the pictures (decision 8).
+
+
+  Task 4: First run on the owner's PC, with a play log (phase 2)
+  The game runs on a real graphics card for the first time, and the owner's play writes itself
+  down.
+
+  Files
+
+         Create: src/autoload/PlayLog.gd , tools/playlog_report.py , perf_test.bat ,
+          play.bat (both in the project root)
+         Modify: project.godot (autoload PlayLog ), src/autoload/G.gd (action flag on
+         F9, in the key table beside pause ), src/ui/Screens.gd (a button in Screens.pause :
+         "Flag this moment (F9)"), src/core/Main.gd , src/world/Dungeon.gd ,
+          src/core/AutoBot.gd (scene playlog ), README.md
+
+  Interfaces
+
+     # src/autoload/PlayLog.gd, autoload name "PlayLog"
+     const PATH := "user://ashroot_playlog.jsonl"       #
+     user://ashroot_playlog_test.jsonl when G.autotest
+     func event(kind: String, data: Dictionary = {}) -> void             # one JSON line:
+     {"t": seconds since launch, "kind": kind, ...data}
+     func flag(note: String = "") -> String                              # saves
+     user://flags/<t>.png, logs a "flag" event, returns the path
+
+
+         Events and who writes them: life_begin {being} in Main.begin_life ;
+          floor_enter {floor, name} in Main.enter_floor ; hit_taken {by, amount, floor}
+         from the hero's damaged signal; death {killer, floor, lived_s} in Main.on_hero_death ;
+
+
+                                                                                            Page 9 of 15
+
+Implementation plan
+
+
+          boss_dead {boss} in Dungeon.on_enemy_death ; stall {ms, floor} from
+          PlayLog._process when one frame takes over 250 ms of real time; flag {floor, hp, x,
+         z, png}; quit .
+          perf_test.bat runs --autotest --at-scene=perf --at-speed=1 in a window and
+         writes perf_report.txt beside itself.
+          play.bat starts the game, and when it closes copies the play log and the flag
+         pictures into playlogs\ inside the project folder, where the bridge can read them.
+         Both find Godot in this order: a Godot .exe dragged onto the file, Godot_v4.7.2-
+         stable_win64.exe beside the project folder, godot on the PATH. Every path is
+         quoted.
+          python3 tools/playlog_report.py <file.jsonl> prints deaths per floor, damage
+         taken by source, minutes per floor, stalls and flags.
+
+  Steps in the workspace
+
+         Add the scene playlog to AutoBot._run_scene : begin a life, enter floor 0, wake a
+         goblin, hero.take_damage(10.0, goblin) , PlayLog.flag() , then a blow that kills. It
+         reads the log back and prints PLAY TEST log: life_begin, floor_enter,
+         hit_taken, flag, death in order, flag picture saved -> ok . Run it. Expected:
+         a parse error, PlayLog unknown.
+         Write PlayLog.gd and the hooks. Run the scene under software Vulkan (the flag
+         needs a picture). Expected: -> ok .
+         Write playlog_report.py ; run it on the test log. Expected: one death on floor 0, 10
+         damage from the goblin.
+         Write the two .bat files. Battery, commit, new archive.
+
+  Steps on the PC (each needs the owner's yes)
+
+         The owner opens the Claude desktop app on the PC and adds a folder.
+          get_device_info answers.
+         Godot 4.7.2 is there: found, installed by the owner, or downloaded after a yes that
+         names the file, godotengine.org as its source, and its size.
+         The project is in the folder: the owner unzips the archive parts there, or they are
+         written through the bridge.
+         First import on the PC. Time it.
+         Run perf_test.bat from a folder whose name has a space in it (review focus 5). Read
+          perf_report.txt : seven PERF lines, now with real frames per second.
+
+
+                                                                                               Page 10 of 15
+
+Implementation plan
+
+
+         The owner plays 20 minutes with play.bat . Read playlogs\ .
+
+  Gate: at the quality the owner chooses, at least 50 frames a second in the Crimson
+  Ossuary line of the report; every PERF TEST line ok; 0 script errors; one play log read.
+  Below 50 at High, try Medium and write down what that turned off; the choice goes to the
+  owner.
+
+
+  Task 5: Loading without stalls (phase 3, only if Task 4 measured
+  them)
+  Do this task only if a floor took more than 10 seconds to appear on the PC, or the play log
+  holds stall events after a floor's banner.
+
+  Files
+
+         Modify: src/world/Dungeon.gd , src/core/Main.gd , src/core/PerfProbe.gd
+
+  Interfaces
+
+          static func Dungeon.ids_for(biome: String, boss_id: String) -> Array :
+         every model id a floor of that biome can spawn or build with (all of
+         ENCOUNTERS[biome] , the champions, the kit props, the boss).
+
+          Main.enter_floor calls Assets.preload_list(Dungeon.ids_for(...)) behind its
+         loading screen (the fade to black that shows the floor's name), straight after its call to
+          _clear_level() , which empties the model cache. Assets.preload_list exists
+         today and nothing calls it.
+          PerfProbe.run adds a line per place: PERF TEST stalls <place>: <k> frames over
+         250 ms in the 5 s after the banner -> ok|FAILED (ok means 0).
+
+  Steps
+
+         Add the stalls line to the probe. Run perf_test.bat on the PC. Expected: FAILED on
+         the places that stalled.
+         Write ids_for and the preload call. Run again. Expected: every stalls line ok.
+         If the wait behind the loading screen is now over 10 seconds, load in the background
+         with ResourceLoader.load_threaded_request and show progress on the loading
+         screen.
+         Battery, commit.
+
+
+                                                                                             Page 11 of 15
+
+Implementation plan
+
+
+  Task 6: The Beastfolk and three creatures (phase 3)
+  The four models the owner made that are not in the game yet. It needs the owner's
+  Chrome for the free website steps.
+
+  Files
+
+         Modify: tools/build_cast2.py (one more row in CAST : user_beastfolk ),
+         tools/package_assets.py ( USER_CHARS gains user_beastfolk ; USER_PROPS gains
+          user_voidfang , user_abyss_wyrm , user_storm_dragon ), src/actors/Enemy.gd ,
+          src/world/Dungeon.gd , src/core/GearRules.gd , tools/ci/mutants_gear.sh ,
+          docs/MESHY_NOTES.md , docs/DESIGN.md , README.md , CREDITS.md
+
+  Interfaces
+
+          Enemy.TYPES gains four kinds. beastfolk is like the other fourteen: "model":
+         "user_beastfolk" , the clips of the game's own Beastfolk carried onto its rig. The
+         creatures are static bodies: "voidfang": {"static": "user_voidfang", "motion":
+         "prowl", ...} , "abyss_wyrm": {"static": "user_abyss_wyrm", "motion":
+         "weave", ...} , "storm_dragon": {"static": "user_storm_dragon", "motion":
+         "loom", "big": true, "poise": 1.0, ...} .
+          Enemy._animate_body matches on String(def.get("motion", type_id)) instead
+         of type_id . The six arms it has keep their names ( slime , bat , ghost , skull ,
+          sporepod , crab ). Three new arms: prowl (low bob, leans into a lunge), weave
+         (sways along its length, rears before a strike), loom (slow heave, stoops before a
+         blow).
+          GearRules.CAST_KINDS gains beastfolk . A new test creatures checks each of the
+         three: a pack brings it; its body is the owner's model, not a placeholder, with at least
+         25,000 triangles; its pivot moves between two frames of a wind-up; a blow of 10 takes
+         10; enough ends it. The brawl list gains all four.
+
+  Steps
+
+         Add the four kinds to the test lists first. Run gearrules . Expected: GEAR TEST cast
+         ... -> FAILED and GEAR TEST creatures ... -> FAILED (no such kind).
+         In Chrome, free steps only. Beastfolk: Animate, Rig, Humanoid, markers as written in
+          docs/MESHY_NOTES.md . Each creature: Remesh at the highest face count offered, so it
+         can be fetched. Read the four task ids from the card pictures.
+         Fetch the same day, because links lapse after three days: meshy rigging get <id>
+         for the Beastfolk, meshy remesh get <id> for the creatures.
+
+
+                                                                                             Page 12 of 15
+
+Implementation plan
+
+
+         Look at each creature first ( tools/orthoview.py , its size). Then give it moves from
+         the tables that exist: A_SWIPE , A_POUNCE , A_HEXBOLT , or the golem's three.
+         Build, package, import. Write the three motion arms. Add packs at the end of the lists
+         in Dungeon.ENCOUNTERS .
+         Run gearrules as each being. Expected: 13 of 13 pass, three times.
+         Pictures on the stage for the owner. Three new mutants (a pack removed, a model
+         swapped, a motion arm emptied), each caught. Battery, commit.
+
+  Gate: every model the owner made is in the game, or docs/MESHY_NOTES.md says why not.
+
+
+  Task 7: Docs that cannot drift (phase 3)
+  Files
+
+         Create: tools/ci/audit_docs.py
+         Modify: README.md , docs/MESHY_NOTES.md , tools/make_asset_table.py (which
+         writes docs/ASSETS.md ), tools/README.md , tools/ci/battery.sh
+
+  Interfaces
+
+          python3 tools/ci/audit_docs.py compares numbers the docs state with the data:
+         characters and props in data/assets.json , effects in
+          tools/effects_library.json , the archive's size, the test counts in the last battery
+         log. It prints DOCS TEST counts: <n> checked, <k> wrong -> ok|FAILED and
+         names the file and line of each wrong one.
+
+  Steps
+
+         Write it and run it. Expected: FAILED on the six lines stale today. README.md : "26
+         characters" (38), "1.4 GB" (1.6), "198 effects" (202). docs/ASSETS.md , which
+          tools/make_asset_table.py writes: "ten models" and "five characters" (24 and 17).
+          docs/MESHY_NOTES.md , twice: "ten models" (24).
+         Correct those lines. Also correct the line in docs/MESHY_NOTES.md that lists the
+         dragon crab as left out: it is in the game as the Dragon Crab.
+         Run again. Expected: -> ok . Add the script to battery.sh full . Commit.
+
+
+  Task 8: A Windows build (phase 4)
+  Files
+
+
+                                                                                            Page 13 of 15
+
+Implementation plan
+
+
+         Create: export_presets.cfg , tools/ci/build.sh
+         Modify: README.md , tools/ci/make_parts.py (it also splits the build)
+
+  Interfaces
+
+         Two presets, Windows Desktop and Linux , with the same settings:
+          export_filter="all_resources" , include_filter="data/*.json" ,
+          exclude_filter="tools/*, docs/*" , binary_format/embed_pck=false . The pack is
+         far over a gigabyte, so it stays a separate .pck .
+          tools/ci/build.sh runs "$GODOT" --headless --path "$ASHROOT" --export-
+         release "Linux" "$CI_OUT/build/linux/ashroot.x86_64" , then the same for
+          Windows Desktop into $CI_OUT/build/windows/ASHROOT.exe . It ends BUILD TEST
+         export: 2 presets built -> ok|FAILED .
+         It needs Godot's 4.7.2 export templates ( Godot_v4.7.2-
+         stable_export_templates.tpz from the Godot release on GitHub, roughly a
+         gigabyte: check the size and the free disk first).
+
+  Steps
+
+         Write build.sh and run it. Expected: FAILED , no presets.
+         Install the templates, write export_presets.cfg , run it again. Expected: -> ok .
+         Review focus 1, the test that matters: run the Linux build with no screen,
+          ashroot.x86_64 --headless -- --autotest --at-scene=gearhub --at-speed=5 .
+         Expected: GEAR TEST hub: 5 run, 0 failed -> ok . That test counts the
+         Armourer's real triangles, so a build that cannot find data/assets.json fails it.
+         Run the Linux build's self-play once: --autotest --at-time=240 --at-speed=5 --
+         at-seed=71 . Expected: 0 script errors.
+         Split the Windows build into parts of at most 300 MiB, scan them, send them, and put
+         them where the owner chose.
+         On the PC, from a clean unzip in a folder with a space in its name: double-click
+         ASHROOT.exe . Expected: the title screen, then play.
+
+  Gate: the owner starts the game with a double-click and no Godot installed.
+
+
+  Review focus
+  Five things most likely to bite that the tests of today do not cover. Each is pinned to a step
+  above.
+
+
+                                                                                             Page 14 of 15
+
+Implementation plan
+
+
+     1. A build that cannot find its data. data/assets.json and data/armour_fit.json are
+         read as plain files. An export leaves them out unless a filter names them, and every
+         model would then be a grey placeholder. Pinned in Task 8: the exported build runs
+          gearhub , which counts real triangles.
+     2. A fresh import that loses the texture formats. Tried today in a one-model sandbox.
+        Shipping a texture's .import file alone made Godot store that texture uncompressed
+         inside the scene. Shipping it with its recorded md5 blanked made Godot write the
+         texture out again and keep the GPU format. Pinned in Task 3: the acceptance run ends
+         with tex_modes.py check on the fresh copy.
+     3. A PC with less video memory or speed than the game asks. Pinned in Task 4: a PERF
+         TEST line per place on the owner's card, and a gate that says what happens under 50
+         frames a second.
+     4. A run cut off part-way that leaves a broken line in the source. It happened once on 16
+        November. Pinned in Task 1: the battery compares src with its snapshot, and from
+         Task 1 on git status --porcelain must print nothing before a task starts.
+     5. A Windows folder with a space or an accent in its name. Pinned in Tasks 4 and 8: both
+        .bat files and the build are run from such a folder.
+
+
+                                                                                          Page 15 of 15

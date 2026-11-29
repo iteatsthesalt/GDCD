@@ -1,0 +1,9 @@
+s|FxK.w(FxK.smoke(Color(0.45, 0.02, 0.03, 0.5), 3, 0.45, 0.4, 1.2, -0.4), {"blood": true}),|FxK.pop(Color(1.0, 0.75, 0.7), 0.6), FxK.w(FxK.smoke(Color(0.45, 0.02, 0.03, 0.5), 3, 0.45, 0.4, 1.2, -0.4), {"blood": true}),|
+s|FxK.chips(FxK.BONE, 8, 5.0, 0.11), FxK.w|FxK.pop(pale, 0.7), FxK.chips(FxK.BONE, 8, 5.0, 0.11), FxK.w|
+s|FxK.sparks(FxK.HOT, 12, 7.5, 0.4), FxK.chips("$dim", 6, 5.0, 0.12)|FxK.pop(FxK.HOT, 0.8), FxK.sparks(FxK.HOT, 12, 7.5, 0.4), FxK.chips("$dim", 6, 5.0, 0.12)|
+s|FxK.sparks(FxK.HOT, 18, 9.0, 0.5), FxK.sparks(white, 6, 5.0, 0.25), FxK.flash(FxK.HOT, 2.2, 3.5, 0.1),|FxK.pop(white, 0.9), FxK.sparks(FxK.HOT, 18, 9.0, 0.5), FxK.sparks(white, 6, 5.0, 0.25), FxK.flash(FxK.HOT, 2.2, 3.5, 0.1),|
+s|FxK.wisps(FxK.ICE, 5, 0.5, 0.7), FxK.motes(FxK.FROST, 8, 3.0, 0.12, 0.45, 0.5), FxK.sound("hit_ghost"|FxK.pop(FxK.ICE, 0.8, 0.16), FxK.wisps(FxK.ICE, 5, 0.5, 0.7), FxK.motes(FxK.FROST, 8, 3.0, 0.12, 0.45, 0.5), FxK.sound("hit_ghost"|
+s|FxK.drops(Color(0.35, 0.85, 0.5, 0.9), 12, 5.0, 0.1), FxK.bubbles(Color(0.5, 1.0, 0.6), 4, 0.12, 0.6),|FxK.pop(Color(0.5, 1.0, 0.6), 0.6), FxK.drops(Color(0.35, 0.85, 0.5, 0.9), 12, 5.0, 0.1), FxK.bubbles(Color(0.5, 1.0, 0.6), 4, 0.12, 0.6),|
+s|FxK.spores("$", 10, 0.2, 0.9, 0.3), FxK.leaves(Color(0.5, 0.6, 0.45), 5, 0.12, 3.0), FxK.sound("hit_goo"|FxK.pop("$", 0.6), FxK.spores("$", 10, 0.2, 0.9, 0.3), FxK.leaves(Color(0.5, 0.6, 0.45), 5, 0.12, 3.0), FxK.sound("hit_goo"|
+s|FxK.chips(Color(0.5, 0.3, 0.25), 6, 4.5, 0.1), FxK.sparks(pale, 6, 5.0, 0.3),|FxK.pop(pale, 0.7), FxK.chips(Color(0.5, 0.3, 0.25), 6, 4.5, 0.1), FxK.sparks(pale, 6, 5.0, 0.3),|
+s|FxK.motes("$", 10, 4.0, 0.14, 0.3), FxK.ring("$", 0.8, 0.18), FxK.flash("$", 1.4, 3.0, 0.12)|FxK.pop("$hot", 0.8), FxK.motes("$", 10, 4.0, 0.14, 0.3), FxK.ring("$", 0.8, 0.18), FxK.flash("$", 1.4, 3.0, 0.12)|

@@ -1,0 +1,8 @@
+^. Particle collisions
+^. Dynamic lighting
+^. Pulsating lights
+^. Blood decals
+^. Strobe effects
+^. Freezing effects
+^. Black smoke
+^. Blood mist

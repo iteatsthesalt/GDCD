@@ -1,0 +1,18 @@
+p_flare
+occlu
+line_of_sight
+los(
+Reverb
+AudioEffect
+func muffle
+func tension
+func set_space
+haze
+func thunder
+sun_flash
+light_energy =
+"crit"
+"charge"
+"block"
+"shield_up"
+"shield_break"

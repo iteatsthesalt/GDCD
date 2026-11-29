@@ -1,0 +1,5 @@
+### exp3d_oss_q2_s2_dual_d30 12:53:04
+exit=143 stopped_after_n=yes secs=189 quality=2 script_errors=0 peak_resident_mb=3271
+PERF play_knight_1_worn view=4822288 shadow=7920618 prims=12743531 draws=184 objects=457 vmem=1077 tex=613 buf=276 static=137
+PERF play_knight_2_failing view=4822288 shadow=7919702 prims=12742715 draws=185 objects=506 vmem=1077 tex=613 buf=276 static=137
+### chain done 12:56:13

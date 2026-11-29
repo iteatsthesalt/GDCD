@@ -1,0 +1,14 @@
+static func flames
+static func fireball
+static func smoke
+static func wisps
+static func rise
+static func motes
+static func pop
+static func pillar
+static func swirl
+const FIRE
+const HOT
+const EMBER
+const SMOKE
+const DUST

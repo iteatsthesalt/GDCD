@@ -1,0 +1,13 @@
+silence
+"fear"
+"stun"
+"root"
+stealth
+"haste"
+"fury"
+"regen"
+"shield"
+"bless"
+"might"
+"invuln"
+timestop

@@ -1,0 +1,6 @@
+d\["snow_puff"\]
+d\["land"\]
+d\["land_heavy"\]
+d\["splash"\]
+d\["triumph"\]
+d\["revive"\]

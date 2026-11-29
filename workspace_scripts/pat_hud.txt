@@ -1,0 +1,9 @@
+shield
+_jolt
+level_band
+_level
+heal_flash
+_heal
+combo
+gained(
+low

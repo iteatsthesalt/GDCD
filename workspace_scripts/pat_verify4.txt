@@ -1,0 +1,5 @@
+pulse = true
+"overcharge"
+fx_ice
+d_circle_arcane
+"freeze", "timestop":

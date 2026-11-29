@@ -1,0 +1,12 @@
+burn_timer
+poison_timer
+slow_timer
+weak_timer
+slow_factor
+burn_dps
+poison_dps
+burn_source
+damage_taken_mult
+apply_slow
+apply_burn
+apply_poison

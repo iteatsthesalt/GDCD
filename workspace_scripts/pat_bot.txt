@@ -1,0 +1,9 @@
+^func _ticks
+^func _wait
+^func _still
+^func say
+^func shot
+^func _room_view
+^func _finish
+^func _process
+^func _ready

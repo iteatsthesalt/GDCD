@@ -1,0 +1,7 @@
+tangential
+orbit
+PARTICLE_FLAG_ALIGN_Y
+radial_accel
+position_diff
+Vector3 diff
+PARTICLE_FLAG_DISABLE_Z

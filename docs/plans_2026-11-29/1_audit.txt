@@ -1,0 +1,326 @@
+Audit
+
+
+  ASHROOT audit and plans
+
+
+        Correction, 29 November, early afternoon. After writing this audit I found a handoff
+        note in your Google Drive, dated 17 November, written by a Claude session on your
+        PC. It describes a second line of work on ASHROOT that this audit did not know
+        about. I cannot check it from the cloud. If it is right:
+
+             The PC copy is newer than the copy audited here. It began from the same
+             archive, and 333 findings were fixed and committed there, with more under way.
+             The copy audited here is the older baseline.
+             The game has run on a graphics card. The note records rendered runs on your
+             PC and names the card as an RTX 5080. Finding 1 is wrong on that point, and 3.9
+             GB of video memory is no problem for a card with 16 GB.
+             The PC copy is under git and has backups. Finding 3 holds for the cloud
+             workspace only.
+             Godot 4.7.2 and a test harness are already on the PC, so parts of the plans
+             change. Each plan tab has a note.
+
+        What still stands: every number here is a true measurement of the baseline. The
+        texture and shadow findings probably carry over, because the note says the fix work
+        changed no asset, but they have to be measured again on the PC copy. The first step
+        now is to choose the real copy. I recommend the PC one.
+
+  The cloud copy of ASHROOT is intact and passes every test it has. No source file has
+  changed since 16 November, the whole battery passed again today, and the archive sent
+  to you matches the workspace file for file.
+
+  Three things stand between it and a game you can sit down and play:
+
+        1. This copy has never run on a graphics card, and nobody has played it. The PC copy
+           has run on yours, according to the note above.
+        2. At High it asks a card for 15 to 30 million triangles a frame and up to 3.9 GB of video
+           memory. Most of that is shadows and uncompressed textures. Tests on a copy today
+           cut the video memory to a third and the triangles by 40 to 48% in the two views tried,
+           without touching a model.
+        3. In the cloud the work exists in one copy, with no history, on a disk that is 98% full. The
+           PC copy is under git, according to the note.
+
+
+                                                                                                Page 1 of 7
+
+Audit
+
+
+  This tab is the audit. The three plans are the other tabs:
+
+            ​Continuation plan has five phases, from making the work safe to a build you start with
+          a double-click, and the decisions only you can make.
+            ​Implementation plan has the eight tasks behind those phases, with files, checks and
+          steps, written for whoever builds it.
+            ​Improvement plan has four ways to make the game better afterwards, from wild to
+          tidy.
+
+
+  What was checked today
+  Nothing in the source has changed since the 16 November tests, and the whole battery
+  passed again today in 36 minutes.
+
+
+        Check                                       Result on 29 November
+
+        Source files changed since the last tests   0
+
+        The archive you have, against the           1,009 of 1,009 files identical; the four parts
+        workspace                                   equal the single archive
+
+        Armour rules, as each of the three beings   36 of 36 pass
+
+        Town tests, as each being                   15 of 15 pass
+
+        Effects: rules, weather, lab, census        every scene passes; 202 effects played, none
+                                                    left behind
+
+        Self-play, 8 runs                           0 script errors, 0 animation failures; the bot
+                                                    died 3 times, each time to the Pit Warden
+
+        Code against the Godot 4.7.2 class          0 findings
+        reference
+
+        Rules broken on purpose (35 mutants)        35 of 35 caught; source identical afterwards
+
+        Newest stable Godot                         still 4.7.2 (18 August); 4.8 release candidate 1
+                                                    came out on 27 November
+
+        Meshy API balance                           12 credits
+
+        Your PC                                     not connected when I checked at 11:36
+
+
+                                                                                                       Page 2 of 7
+
+Audit
+
+
+        Check                                     Result on 29 November
+
+        Workspace disk                            98% full, 0.9 GB free. It was 94% this morning;
+                                                  the texture test described below added 1.7 GB
+                                                  to the test copy
+
+
+  Findings
+  Most serious first. The arrow at the end of each says where the plans deal with it.
+
+
+  Serious
+  1. Nobody has played it, and it has never run on a graphics card. Every test so far ran
+  without a screen, or was drawn in software to take pictures. Difficulty, camera, sound and
+  speed are all untried. → Continuation plan, phase 2.
+
+  Correction: this is true of the cloud copy only. The handoff note of 17 November records
+  rendered runs of the PC copy on an RTX 5080.
+
+  2. At High, the setting it starts in, it asks a lot of a graphics card. Measured today by
+  drawing it in software at 1280 by 720. That is slow, but it counts what a real card would be
+  asked for at the same settings. A bigger picture asks for somewhat more.
+
+
+        Place, at High   Triangles a        Share that is         Video memory
+                         frame              shadows
+
+        Lastlight, the   23 to 27 million   86 to 87%             3.7 GB
+        town
+
+        The Fall         19 million         82 to 88%             not measured before the test
+                                                                  below
+
+        Crimson          15 to 30 million   79 to 86%             3.2 to 3.4 GB
+        Ossuary
+
+        The Rootdeep     15 to 30 million   84 to 86%             3.7 to 3.9 GB
+
+
+  It has two causes, and neither is the detail of your models.
+
+  Shadows. Four of every five triangles are drawn for shadows, not for the picture. One
+  view of the Crimson Ossuary at each setting:
+
+
+                                                                                               Page 3 of 7
+
+Audit
+
+
+        Setting   What casts shadows               Triangles a frame
+
+        Low       nothing                          4.8 million
+
+        Medium    the sun, in four passes          16.7 million
+
+        High      the sun and the hero's lantern   24.6 million
+
+
+  I tried three settings on the test copy: the sun's shadow in two passes instead of four,
+  reaching 30 m instead of 60, and the lantern's shadow drawn as two halves instead of six
+  sides. That Ossuary view fell from 24.6 to 12.7 million triangles at High. In the town, with
+  the sun's reach left at 60 m, 23.3 million fell to 14.0 million. I could not see a difference in
+  either still. Longer views still have to be checked, because a shorter reach could show
+  there.
+
+  Textures. All 366 textures of your models go to the card uncompressed. Godot switches a
+  texture to a GPU format only when it sees it in its editor's 3D view, and this game is built in
+  code, so the editor never shows them. I tried the fix on the test copy: every model texture
+  stored in a GPU format. Video memory fell from 3.7 GB to 1.2 GB in the town and from 3.2
+  GB to 1.1 GB in the Ossuary. The re-import took 100 seconds with no errors, and the import
+  cache a fresh copy would build shrinks from 3.9 GB to 2.4 GB. The same stills before and
+  after differ by about 1 part in 255 on average, and I could not see the difference at this
+  picture size. GPU formats keep every pixel but store colour less exactly, so you should see
+  close-ups side by side before it ships.
+
+  I do not know your graphics card. As the game stands, a card with 4 GB of video memory
+  would be at or over its limit at High. → phase 1 makes it lighter; phase 2 measures it on your
+  card.
+
+  Correction: the handoff note names your card as an RTX 5080, which has 16 GB of video
+  memory. Memory is then not the limit. Frame rate is the open question, and the note itself
+  says frame time grows with the whole floor.
+
+  3. The work exists in one copy, with no history.
+
+  Correction: this describes the cloud workspace. The PC copy is under git and has
+  backups, according to the note.
+
+          There is no version control, so a change cannot be undone or compared.
+          The cloud disk is 98% full, with under 1 GB free. Today's texture test took 1.7 GB of
+          that. The test copy now holds 7.8 GB and is yours to delete (decision 1).
+
+
+                                                                                                  Page 4 of 7
+
+Audit
+
+
+        The 22 scripts that run the tests and pack the archive live outside the project folder,
+        so the archive sent to you cannot test or pack itself.
+        The raw Meshy downloads (3.6 GB) exist only in this workspace and in your Meshy
+        account, and their download links have lapsed. The finished game is in the four archive
+        parts in this chat.
+
+  → phase 0.
+
+
+  Worth fixing
+  4. Every death of the bot is to the Pit Warden. Three today, five of five since the lunge fix,
+  all on the first floor. Whether he is too hard for a person, nobody knows yet. → your first
+  play, then decision 6.
+
+  5. The same seed does not give the same run. Seed 72 died once today and not at all on 16
+  November. A test that can pass one day and fail the next will miss small breaks. →
+  Improvement plan, engine room.
+
+  6. Four of your models are not in the game: the Poison Mycelium Beastfolk, Neon
+  Voidfang, Neon Abyss Wyrm and Stormblood Dragon. A correction to 16 November: I said
+  your dragon-crab was missing too. It is in the game, as the Dragon Crab you can tame, in
+  two colours. → phase 3.
+
+  7. Fourteen of your characters fight with borrowed moves. Their clips come from the
+  game's own cast and sit 2.6 to 4.4 degrees off per bone. The Demon, the Mossbound
+  Knight and the Claude Knight strike with their donor's reach, not the reach of the blade
+  they hold. → Improvement plan, polish.
+
+  8. Models load when first needed, on the game's main thread. Most of that happens
+  behind a floor's loading screen; anything first seen later loads in the middle of play. The
+  function that would load a floor's models ahead exists and nothing calls it. How long a
+  floor takes to appear on a real PC is unmeasured. → phase 2 measures it; phase 3 fixes it
+  only if it shows.
+
+  9. There is no build. The game runs only from the Godot editor program, and a new
+  machine has to import everything first. That took 845 seconds here. → phase 4.
+
+
+  Small
+        Six numbers in the docs are stale. README.md says 26 characters (there are 38), 1.4
+        GB (1.6) and 198 effects (202). docs/ASSETS.md and docs/MESHY_NOTES.md say ten
+        models (24). → phase 3.
+
+
+                                                                                            Page 5 of 7
+
+Audit
+
+
+        Three helper scripts outside the project hold pieces of your e-mail address, as
+        patterns to scan for. Nothing in the project or the archive does. They have to stay out
+        when the scripts move into the project. → phase 0.
+        Saves carry a version number but no way to upgrade. Harmless until a save is worth
+        keeping.
+        A fifth of the code is test harness, and it ships inside the game (4,403 of 22,735
+        lines). → Improvement plan, engine room.
+        Memory. Without a screen the game peaked at 4.3 GB of RAM in today's runs. What it
+        needs with a real card is unmeasured. → phase 2.
+        Meshy credits. 12 API credits are left. Every planned step uses the free tools on the
+        website.
+        Licence. Meshy's pricing page says models made on a paid plan are private, and
+        models made on the Free plan are CC BY 4.0, which asks for credit. CREDITS.md
+        credits Meshy. Before the game is published, check which plan each model was made
+        under. This is a pointer, not legal advice.
+
+
+  What nobody has tested
+        The game on a graphics card. Every run in the cloud was without a screen, or drawn in
+        software. The PC copy has run on your card, according to the note at the top.
+        The game in a person's hands. Feel, difficulty, camera and sound. The bot plays;
+        nobody has.
+        A whole run without god mode. The bot's unprotected runs stop on floors 1 and 2.
+        Floors 3 to 6 and the last two bosses were only crossed with god mode on.
+        Real input devices. Keyboard, mouse, gamepad and touch were simulated.
+        An exported build. The game has only run from the Godot editor program, on Linux.
+        Your 14 foes against a player who moves. Their fight test uses a hero who stands still.
+        Any Godot but 4.7.2, and any renderer but Forward+.
+
+
+  The project in numbers
+  Counted from the files today.
+
+
+                                                                                             Page 6 of 7
+
+Audit
+
+
+        What                      Count
+
+        Floors, biomes, bosses    6, 3, 3
+
+        Playable beings           3
+
+        Enemy kinds               42, of which 15 are your own Meshy characters
+
+        Named effects, statuses   202, 24
+
+        Models                    122 (38 characters, 84 props), 11.85 million triangles
+
+        Animation clips           376
+
+        Textures                  472 files: 37 at 4096 px, 390 at 2048 px
+
+        Sounds                    103, all synthesised by script
+
+        Code                      58 scripts, 22,735 lines; 4,403 of those lines are the
+                                  test harness
+
+        Size                      1.24 GB zipped, 1.6 GB unpacked, 4.1 GB more once
+                                  Godot imports it
+
+
+  Sources
+  Everything about the project itself was measured in the cloud workspace today; the
+  scripts and logs are in /home/claude/audit and /home/claude/logs . The pages below
+  were opened today for the facts about Godot and Meshy.
+
+          Godot news: 4.8 beta 5 on 24 November and release candidate 1 on 27 November
+          2026; no 4.7.3.
+          Godot 4.7.2 maintenance release, 18 August 2026.
+          Godot 4.8 beta 1: texture streaming arrives in 4.8.
+          Meshy guide: Animate: preset motions cost no credits; four-legged characters get a
+          walk only.
+          Meshy guide: Rigging: the rig types, and what Smart Rig cannot do.
+          Meshy pricing: remesh, rig and preset motions at 0 credits; the licence per plan.
+
+
+                                                                                              Page 7 of 7

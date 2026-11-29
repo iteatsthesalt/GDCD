@@ -1,0 +1,26 @@
+### import 12:25:24
+import exit=0 secs=100 cache_before_mb=3920 cache_after_mb=5622
+errors=0 warnings=0
+ctex_s3tc=424 ctex_bptc=0 ctex_etc2=0 ctex_all=907
+### hub_after 12:27:04
+exit=143 stopped_after_n=yes secs=175 quality=2 script_errors=0 peak_resident_mb=3083
+PERF town_forge view=3260174 shadow=20021749 prims=23282363 draws=327 objects=504 vmem=1215 tex=758 buf=268 static=124
+PERF town_forge_stand view=3215964 shadow=21456204 prims=24672608 draws=338 objects=513 vmem=1215 tex=758 buf=268 static=124
+### ossuary_after_q2 12:29:59
+exit=143 stopped_after_n=yes secs=271 quality=2 script_errors=0 peak_resident_mb=3226
+PERF play_knight_1_worn view=4822288 shadow=19826248 prims=24649161 draws=275 objects=646 vmem=1084 tex=619 buf=277 static=137
+PERF play_knight_2_failing view=4822288 shadow=19826248 prims=24649261 draws=277 objects=696 vmem=1085 tex=619 buf=277 static=137
+PERF play_knight_3_break_a view=4970767 shadow=20974046 prims=25945910 draws=298 objects=817 vmem=1089 tex=620 buf=280 static=139
+### ossuary_after_q1 12:34:30
+exit=143 stopped_after_n=yes secs=244 quality=1 script_errors=0 peak_resident_mb=2964
+PERF play_knight_1_worn view=4822286 shadow=11829065 prims=16651976 draws=198 objects=565 vmem=1035 tex=571 buf=276 static=136
+PERF play_knight_2_failing view=4822286 shadow=11829065 prims=16652076 draws=200 objects=615 vmem=1035 tex=571 buf=276 static=137
+### ossuary_after_q0 12:38:34
+exit=143 stopped_after_n=yes secs=116 quality=0 script_errors=0 peak_resident_mb=2840
+PERF play_knight_1_worn view=4822286 shadow=0 prims=4822911 draws=121 objects=348 vmem=990 tex=528 buf=275 static=136
+PERF play_knight_2_failing view=4822286 shadow=0 prims=4823011 draws=123 objects=398 vmem=990 tex=528 buf=275 static=136
+### fall_after_q2 12:40:30
+exit=143 stopped_after_n=yes secs=151 quality=2 script_errors=0 peak_resident_mb=2578
+PERF f0_entry view=3539137 shadow=15903731 prims=19444325 draws=235 objects=924 vmem=893 tex=505 buf=199 static=124
+PERF f0_room1_chest view=2290301 shadow=16926524 prims=19217776 draws=231 objects=616 vmem=893 tex=505 buf=199 static=124
+### chain done 12:43:01

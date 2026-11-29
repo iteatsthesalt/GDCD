@@ -1,0 +1,13 @@
+"blink_out"
+"arcane_hit"
+"apparition"
+"necro_rise"
+"ricochet"
+"drip"
+"spawn_in"
+"curse_mark"
+"amb_spores"
+func material
+MATS.get
+"void_portal"
+"gust"

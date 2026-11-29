@@ -1,0 +1,6 @@
+hint_screen_texture
+hint_depth_texture
+proximity_fade
+distance_fade
+CompositorEffect
+BackBufferCopy

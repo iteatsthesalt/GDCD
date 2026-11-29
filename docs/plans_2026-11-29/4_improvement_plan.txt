@@ -1,0 +1,145 @@
+Improvement plan
+
+
+  Improvement plan
+  No number in this game has been felt by a person yet, so the biggest gain once it runs on
+  your PC is tuning it from recorded play. Below are four ways to spend the stretch after the
+  continuation plan, from wild to tidy. They can be mixed.
+
+
+  Four directions
+  Build time is a rough count of working sessions like this one.
+
+
+    Direction           You get               Your time         Build time        Main risk
+
+    1. The whole        Your Samurai          Little: look at   Most: 6 or        Breadth before
+    menagerie           playable, your        pictures, say     more              feel; balance
+    (chaotic)           creatures as          yes or no                           gets noisier
+                        bosses, your                                              with every
+                        weapons as things                                         addition
+                        you find and wield
+
+    2. Play-led         Numbers, camera       Most: 20 to 30    Small: under      Only moves
+    tuning              and bosses            minutes of        1 a round         when you play
+                        changed from          play a round
+                        what your play log
+                        shows
+
+    3. Polish what is   Own clips for your    Some: one         Medium: 3 to      Low
+    there (simple)      17 characters,        sitting with      4, a fixed list
+                        weapons that hit      your browser
+                        where they are, an    open
+                        options pass, a
+                        sound pass
+
+    4. Engine room      Foes as data files,   None              3 to 5, with      No visible gain
+    (streamlined)       one command to                          nothing new       at first
+                        build and test,                         on screen
+                        tests that cannot
+                        flake, Godot 4.8
+
+
+                                                                                               Page 1 of 4
+
+Improvement plan
+
+
+  1. The whole menagerie
+  Everything you made goes in and gets a job.
+
+        Your Samurai as a fourth playable being. She already has all 13 player clips, and her
+        armour, greaves and katana are in the game as models. She needs her gear cut into
+        the four pieces every being wears.
+        Your creatures as bosses. Neon Voidfang, Neon Abyss Wyrm, Stormblood Dragon and
+        the dragon-crab move by their own Smart Rig bones instead of sliding as one stiff
+        body.
+        Your weapons as finds. The hero can pick up and carry the Restored Knight Sword,
+        the lava sword or the katana, each with its own reach and effect.
+        How we know it worked: every model in your Meshy account that can stand in a game
+        is in this one, each with a test and a picture.
+        First step: the Samurai, because her body, clips and gear already exist.
+
+
+  2. Play-led tuning
+  You play; the game writes down what happened; changes follow the log. You never have to
+  describe a problem in words.
+
+        It uses the play log and the flag key built in phase 2 of the continuation plan.
+        After each sitting I read where you died, what hit you, where you stood still and what
+        you flagged.
+        Each round changes at most ten numbers (damage, health, wind-up, stamina, camera
+        distance and follow). The self-play runs then confirm nothing else moved.
+        Questions already waiting: the Pit Warden since the lunge fix, how often armour
+        breaks, how the camera feels in the hand.
+        How we know it worked: deaths per floor, minutes to the first boss kill and flags per
+        sitting. Targets are set after the first log.
+        First step: your first 20 minutes of play.
+
+
+  3. Polish what is there
+  A fixed list. No new systems.
+
+
+                                                                                            Page 2 of 4
+
+Improvement plan
+
+
+        Own clips for your 17 characters. Meshy's preset library costs no credits on the
+        website for humanoid rigs (a few motions on every plan, the rest on paid plans). In
+        your Chrome I add walk, run, attacks, hit and death to each one, fetch them, and
+        retime each foe's attacks to its own clips. They replace the carried clips, which are off
+        by 2.6 to 4.4 degrees a bone.
+        Weapons that hit where they are. The Demon, the Mossbound Knight and the Claude
+        Knight strike with the reach of the blade they hold. Today they strike with their
+        donor's reach.
+        Options: the graphics setting picked on first start from a short measurement instead
+        of always starting at High, resolution scale, key rebinding, text size.
+        Sound: you listen once with the flag key and I fix what you flag. Only if you say so:
+        voices for Codex and the Lamplighter from your ElevenLabs account, which spends
+        its credits.
+        Codex gets a walk and more to say. He has four clips today.
+        How we know it worked: no carried clips left on your characters, and every new
+        option is tested to reach the game.
+        First step: one character's own clips from start to finish, to time the routine.
+
+
+  4. Engine room
+  Nothing new on screen. Every later change gets cheaper.
+
+        Foes as data. One file per foe: model, moves, motion, what it is made of, what it
+        carries. Adding a character becomes one file and one command.
+        Smaller scripts. Enemy.gd is 1,948 lines. The test harness (4,403 lines) stays out of
+        the shipped game.
+        Tests at a fixed step, so one seed gives the same run on any machine. On 16
+        November one effects test failed in one run and passed in the next with the same
+        seed.
+        Godot 4.8 when it is stable. Release candidate 1 came out on 27 November. It loads
+        only as much texture detail as a view needs.
+        How we know it worked: adding the next character touches no script, and two runs
+        with one seed print the same log.
+        First step: fixed-step tests, because every other change leans on them.
+
+
+                                                                                              Page 3 of 4
+
+Improvement plan
+
+
+  Which first
+  Play-led tuning, for two rounds. Nobody has held this game, so two sittings of your play
+  will show more than a plan can guess.
+
+  After that, the log chooses between the menagerie and the polish list. The engine room
+  goes first only if you pick the menagerie, because that direction adds the most
+  characters.
+
+
+  Sources
+        Meshy animation guide: presets cost no credits; which plans get which motions.
+        Godot news: 4.8 release candidate 1, 27 November 2026.
+        Godot 4.8 beta 1 notes: mip-level texture streaming.
+
+
+                                                                                         Page 4 of 4

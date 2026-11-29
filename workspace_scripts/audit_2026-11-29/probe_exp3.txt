@@ -1,0 +1,16 @@
+patched: src/world/Level.gd
+patched: src/actors/Hero.gd
+patched: src/world/Hub.gd
+### exp3_oss_q2_s2_dual 12:43:04
+exit=143 stopped_after_n=yes secs=225 quality=2 script_errors=0 peak_resident_mb=3092
+PERF play_knight_1_worn view=4822288 shadow=14140610 prims=18963523 draws=212 objects=580 vmem=1077 tex=613 buf=276 static=137
+PERF play_knight_2_failing view=4822288 shadow=14059994 prims=18883007 draws=212 objects=628 vmem=1077 tex=613 buf=276 static=137
+### exp3_oss_q1_s2 12:46:49
+exit=143 stopped_after_n=yes secs=211 quality=1 script_errors=0 peak_resident_mb=3067
+PERF play_knight_1_worn view=4822286 shadow=10631650 prims=15454561 draws=181 objects=534 vmem=1035 tex=571 buf=276 static=136
+PERF play_knight_2_failing view=4822286 shadow=10631650 prims=15454661 draws=183 objects=584 vmem=1035 tex=571 buf=276 static=137
+### exp3_hub_q2_all 12:50:20
+exit=143 stopped_after_n=yes secs=159 quality=2 script_errors=0 peak_resident_mb=3174
+PERF town_forge view=3260174 shadow=10689534 prims=13950148 draws=239 objects=412 vmem=1205 tex=752 buf=265 static=123
+PERF town_forge_stand view=3215964 shadow=10708343 prims=13924747 draws=237 objects=408 vmem=1205 tex=752 buf=265 static=123
+### chain done 12:52:59
