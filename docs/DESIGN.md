@@ -1,0 +1,151 @@
+# Design notes (spoilers, numbers, where to change them)
+
+## The loop
+
+Lastlight → the road south → fall → six floors → Ember Wells bank what you carry → return, spend at the Orrery,
+go down again → die → Memorial → rise at level one into the same world.
+
+## Hidden rules
+
+* **Every death makes every later life slightly harder to kill.** +0.25% damage resistance per death, added to the
+  being's resist, capped only by the overall 80% resist cap. It is never shown anywhere in the game.
+  (`Save.end_life`, `Hero.recompute`)
+* **Emberbrand rediscovery.** While it is lost, each floor you enter rolls 16% + 7% per point of Luck to hold it,
+  and it is guaranteed after five dry floors. (`Dungeon._world_memory`)
+* **Chaos Lords grow.** A lord that kills again keeps those embers too. Its health multiplier is ×2.6, rising to
+  ×4.6 at 1,000 embers held, and its damage ×1.35 rising to ×1.75. (`Enemy.setup`)
+
+## Numbers
+
+| Thing | Rule | Where |
+|---|---|---|
+| Hero level | +9 health, +7% damage per level; XP to next = 55 × level^1.45 | `Hero.gd` |
+| Emberbrand | ×1.6 damage, burn on hit, lost on death | `Hero.recompute` |
+| Enemy scaling | health ×(1 + 0.25 per floor level), damage ×(1 + 0.13 per floor level) | `Enemy.setup` |
+| Floor levels | 1, 2, 4, 6, 8, 10, +4 per completed cycle | `G.FLOORS`, `Dungeon.setup_floor` |
+| Heat (0–4) | enemy health +50% each, ember gain +10% each | `Enemy.setup`, `Hero.recompute` |
+| Chaos mode | two beings, 2 melee attackers at once, +1–2 enemies per room, neighbours wake too, embers +25% | `Dungeon`, `Main` |
+| Elites | 5% + 3% per floor + 4% per Chaos point; health ×2.2, damage ×1.25, one affix | `Dungeon._spawn_all` |
+| Affixes | ten: Burning, Rimebound, Charged, Spore-ridden, Runed, Vampiric, Volatile, Deathless, Warded, Quickened (what each does is under Effects below and in `docs/EFFECTS.md`) | `Enemy.AFFIXES` |
+| Chaos / Luck | spending in one life: Chaos = spent / 900, Luck = spent / 1300, both capped at 3, applied to the next life | `Save.spend` |
+| Chaos effect | enemy damage +8% per point, extra enemies, more elites, ember gain +12% per point | `Enemy.setup`, `Dungeon` |
+| Luck effect | +2% crit per point, better chests, more flasks, faster sword rediscovery | `Hero.recompute`, `Dungeon` |
+| Town tiers | 400 / 1,600 / 5,000 embers spent in total | `Save.spend`, `Hub` |
+| Stars | cost = 30 × tier^1.5 (notables ×1.8, keystones ×4, bridges ×1.25) | `Stars._cost` |
+| Star gates | tier 3+: 1 triumph · tier 5+: 3 triumphs and 15 min lived · tier 7+: 6 and 45 min · bridges: 8 stars on each side | `Stars.gate_for` |
+| Triumphs | elite 1, champion 2, Chaos Lord 2, boss 3, emptying the Root Throne 5 | `Dungeon.on_enemy_death` |
+| Other beings' stars | count at half strength; keystones only for their own being | `Stars.bonuses` |
+| Dive | no life lost; all embers if you leave on foot, 50% if you fall (75% at town tier 2) | `Main.end_dive` |
+| Attack tokens | Normal: one melee enemy commits at a time, the rest circle | `Level.take_token` |
+| Camera | 4.0 m behind, pivot 1.5 m up, 0.42 m over the right shoulder, 56° field of view; looks up to 36° up and 60° down; stands back up to 32% further in a fight (more for tall foes) | constants in `CameraRig.gd` |
+| Lock-on | foes within 22 m with a clear line; straight ahead beats near; lost after 2 s out of sight or beyond 25 m | `CameraRig.find_lock`, `_track_lock` |
+| Aim assist | not locked: a swing turns to the foe nearest the point 1.5 m along its aim, within 4.2 m | `Hero._try_attack` |
+| Spacing | between attacks a foe is eased out of the hero's own footprint (attacks themselves are not touched) | `Enemy.move_body` |
+| Pits | walking in, or ending a dodge on one, is a fall (a dodge covers about 3.8 m, the Nightfox's 4.8 m; a pit is 4 m or 8 m across); the forward step of an attack and the Nightfox's pounce stop about a metre short of the edge | `Hero._physics_process`, `Hero._hold_at_edge` |
+
+## Effects: the rules and their numbers
+
+`docs/EFFECTS.md` has the whole list. These are the numbers behind it.
+
+| Thing | Rule | Where |
+|---|---|---|
+| Burning | 22% of the attacker's base damage a second for 3 s; water puts it out | `Status.inflict`, `Actor.add_status` |
+| Poisoned | 18% a second for 4 s; healing is worth 60% while it lasts | the same |
+| Bleeding | 9% a second per stack for 4 s, up to five stacks, half again as much while moving | `Actor.tick_status` |
+| Shocked | 12% for 3.2 s, landing as a jolt every second; ×1.4 on the drenched, and it leaps to others | `Actor._jolt` |
+| Chilled, Frozen | each chill slows; the third freezes for 2.2 s (at once if drenched); a real blow on the frozen does ×1.5 and ends it | `Actor.add_status`, `Actor.take_damage` |
+| Marks | Sundered +25% damage taken; Blessed −20%; Enraged ×1.3 dealt and +15% taken; a ward soaks damage first | `Actor.take_damage`, `Actor.dmg_out_mult` |
+| Control | stun, freeze, root, fear and time-stop last ×0.6 on heroes and on anything that never flinches, ×0.45 on champions and Chaos Lords, ×0.3 on bosses; afterwards the body cannot be controlled again for 4 s (heroes 6 s, bosses 8 s) | `cc_scale`, `cc_rest` |
+| Guard | three heavy blows or crits within 6 s of each other (five on a boss) on something that never flinches: staggered 1.2 s (boss 0.7 s) and Sundered 5 s; then the guard rests 5 s (boss 8 s) | `Enemy.on_damaged` |
+| Ember Art | fills to 100: +3.5 a light blow, +7 a heavy one, +4 more for a crit, +14 for a perfect dodge. Cinderstorm 4.5 s, Gloamstep 6 s, Unmaking 3.2 s | `Hero.charge_art`, `Hero.ARTS` |
+| Perfect dodge | a blow passing through a roll: +15 stamina, Emboldened for 2.5 s, +14 art; at most once every 1.2 s | `Hero.on_evade` |
+| Flask | 45% of health at once, washes off every affliction, then Mending: 1.2% of health a second for 5 s | `Hero._drink` |
+| Ember Well | resting: full health and flasks, afflictions gone, Blessed for 45 s and a ward worth a quarter of your health | `Hero.refill` |
+| Where a boss falls | healing ground, 3.2 m in radius, for 8 s: 7% of your health a second (at least 14) | `Enemy.on_death` |
+| Spore-sickness | builds while you stand in a spore cloud, fades out of it; past a little over half the air swims and phantoms appear until it has fallen back under a third | `Hero._feel`, `Zone` |
+| Chaos Lord waking | Terrified for 2.5 s (1.5 s on a hero) if you are within 9 m | `Enemy.wake` |
+| Deathless | falls for 2.8 s, rises at 45% health; fire reaching it on the floor ends it | `Enemy.cheat_death`, `Enemy.scorched` |
+| Warded, Vampiric, Runed | a ward that returns 9 s after it breaks; heals 60% of what it deals; takes 35% less | `Enemy._affix_tick`, `Enemy._hurt`, `Enemy.modify_incoming` |
+| Volatile | 1.1 s after dying the corpse goes off: 3.4 m, 1.6 × its damage to you, half that to its own side | `Enemy._go_off` |
+| Ember keg | fuse 0.9 s (0.3 s when another explosion lights it), blast 3.7 m, lights every keg and spore cloud in reach | `Breakable` |
+| Elite shots | a Burning, Rimebound or Spore-ridden elite's shots take that look, unless the shot already carries an effect of its own | `Enemy._shoot` |
+| Weather | six states in Lastlight, moving on every 70 to 120 s | `Ambience` |
+
+## Armour: where the numbers are
+
+`docs/ARMOUR.md` is written from the game's own tables, so it is the place to read them. To change them:
+
+| Thing | Where |
+|---|---|
+| Durability, how a blow is shared, wear, temper, prices | the constants at the top of `src/core/Gear.gd` |
+| What each piece gives and is called, the three forms, what a whole set does | `Gear.SETS` |
+| Where a blow lands (chest 40, shoulders 25, limbs 20, head 15) | `Gear.STRUCK` |
+| Where a piece sits on the body | `tools/armour_fit.py` (the `FITS` table), which writes `data/armour_fit.json` |
+| How the third forms look (which material, how large its pattern, how much it glows) | `GearRig.CLAD` |
+| What the player is told | `Gear.broke_text`, `Gear.failing_text`, `Hero._gear_break`, `Hero._gear_warn` |
+
+A fourth being needs a body with the standard bones, four piece models, a row for each in `FITS` and an entry in
+`Gear.SETS`. The owner's Samurai already carries the whole player clip set (idle, walk, run, three attacks, heavy,
+dodge, hit, death, rise, drink, cast), and her own armour, greaves and katana are in the game as models.
+
+## Encounter grammar
+
+Rooms wake when you step into them. Templates per biome sit at the top of `Dungeon.gd`:
+goblin scouts with one slinger, a skeleton procession with one archer, a cultist calling ghosts, golems with
+escorts, pods that lob spore clouds while something else keeps you busy. The Crimson Ossuary and the Red Nave also
+have the **Lava-Scaled Demon** with two Horned Skulls: the owner's own Demon Warrior on Meshy's own rig, carrying
+the owner's lava sword and shield, striking with the Obsidian Golem's three blows (swing, slam, both fists) at the
+golem's timing. It is stone and fire: it does not burn or bleed. Three more of the owner's characters come with the
+last packs of a biome's list, so only on deeper floors: **Drixelax** (fights like a Crimsontaken, sets you
+burning) with two **Cinder Imps** (quick and weak, like Goblin Scouts) or a second Drixelax and a Crimsontaken, and
+the **Sporebark Hulk** (a golem's blows, poison instead of fire, and it burns: it is wood) with two Spore Pods.
+
+Eleven more of the owner's characters come after those, at the very end of the lists. Each fights like a kind
+already here, with that kind's clips carried onto its own skeleton:
+
+| Foe | Biome | Fights like | With |
+|---|---|---|---|
+| Mosscap Goblin | mines, roots | the Goblin Scout (a quick stab); poisons | other Mosscaps, goblins, a slinger |
+| Crimson Slime Behemoth | mines | a golem (punch, slam, both fists); poisons | two Mosscaps |
+| Crimson Gearblade | mines, ossuary | the Reanimated Corpse (slash, heavy blow); makes you bleed | goblins, or a Wraith Archer |
+| Ashen Wraith Archer | ossuary | the Bone Archer (keeps 10 m away and shoots) | a second archer and a Bone Pilgrim |
+| Mycelial Warden | ossuary | the Gloam Cultist (hex bolts, calls help); sets you burning | two Bone Pilgrims |
+| The Claude Knight | ossuary | the Pit Warden's slash, combo and spin; carries the owner's sword and shield | two Horned Skulls |
+| Mossbound Knight | roots | the Bone Pilgrim (cleave, jab); carries the Restored Knight Sword | a second knight and a Mosscap |
+| The Spore Abbot | roots | the Gloam Cultist (hex bolts, calls help) | two Mycelium Wardens |
+| Mycelium Warden | roots | the Crimsontaken (slash, lunge); poisons | the Abbot, or Sillaex and a Mosscap |
+| Celestial Valkyrie | roots | the Gloom Champion's slash, combo, spin and glaive sweep | two Spore Pods |
+| Sillaex | roots | the Reanimated Corpse (slash, heavy blow); chills | a Mycelium Warden and a Mosscap |
+
+Every attack is drawn on the ground for exactly as long as its wind-up lasts (arc, circle, line or landing spot).
+If the mark is gone, the blow has landed.
+
+A lunge carries the attacker at its target, not through it: bodies do not collide, so a lunge stops a little short
+of the target's front (`Enemy._short_of_target`). Before this, a stab begun from a step away ran through and past a
+target standing still, and the blow, aimed the other way, missed.
+
+## Bosses
+
+* **The Pit Warden** (floor I): slash, three-hit combo, spin, a long judgment line, a leaping slam that leaves fire.
+  At half health it roars, calls goblins and catches fire, and from then on calls down five meteors.
+* **The Red Hierophant** (floor IV): keeps its distance, blinks away when cornered, homing bolts, novas, blood rain,
+  a repelling slam, ghosts; after its first phase change, a well that drags everything toward its middle. Two phase
+  changes.
+* **The Ascended** (floor VI): the Warden's kit plus novas and a grasp that roots; after its first phase change,
+  root spikes that chase you, summoned Gloomtaken and orbs that circle it before flying out; after its second,
+  turning beams of light. Two phase changes.
+
+Every phase change enrages the boss for 12 s, and when a boss falls whatever followed it runs.
+
+Champions guard the Ember Wells the first time (one per floor that has a well). The Gloom Champion throws its
+blade, which cuts on the way out and again on the way back; the Crimson Ascendant lets go a ring of fire bolts one
+after another.
+
+## Things worth tuning first
+
+The game has been exercised by the self-play bot, not balanced by human hands. If something feels off, look at:
+hero stamina costs and attack `dur` values (`Hero.ATTACKS`), enemy `hp` / `dmg` in `Enemy.TYPES`, wind-up lengths
+(`speed` in the attack tables: lower is slower and easier to read), and `FLOOR_TINT` / `KIT_TINT` / light energies
+in `Dungeon.gd`, `Level.PALETTES` and `Hero.LANTERN` for brightness. The camera has only been judged from still
+pictures and from numbers: how it feels in the hand (distance, look speed, how hard it follows) is the first
+thing to tune by playing.

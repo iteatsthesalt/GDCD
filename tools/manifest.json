@@ -1,0 +1,2181 @@
+{
+ "exit_when_idle": false,
+ "assets": [
+  {
+   "id": "nightfox",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "cba7aab1-c1d9-4b4b-bbb9-ab7ae0da7b59"
+     },
+     "polycount": 300000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 1.7
+    },
+    {
+     "op": "anim",
+     "actions": [
+      0,
+      613,
+      664,
+      97,
+      92,
+      242,
+      158,
+      178,
+      8,
+      344
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prop_mine_cart",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-541d-71e1-8f37-2abfc3fa8933"
+     },
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "goblin",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Full-body character concept art of a goblin scout for a dark fantasy action RPG: small wiry grey-green goblin with long ragged ears and yellow eyes, patched dark leather armor with rusty iron plates, a rusty cleaver gripped in the right hand, belt pouches, faint teal bioluminescent mycelium threads growing across the shoulders. Standing in a clean symmetrical neutral T-pose with arms straight out to the sides, facing the camera, entire body visible from head to toe. Plain light grey studio background, even soft lighting, no text. Detailed painterly realistic 3D game character render.",
+     "aspect": "3:4"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "2k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 1.2
+    },
+    {
+     "op": "anim",
+     "actions": [
+      11,
+      669,
+      673,
+      4,
+      219,
+      239,
+      226,
+      17,
+      178,
+      189
+     ]
+    }
+   ]
+  },
+  {
+   "id": "paladin",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "75dbd887-22bc-4dbd-b5eb-01452e67212c"
+     },
+     "polycount": 300000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 2.3
+    },
+    {
+     "op": "anim",
+     "actions": [
+      89,
+      112,
+      673,
+      242,
+      238,
+      105,
+      102,
+      88,
+      178,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "priest",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "366b6b5c-8af8-4130-adcc-a50160c848c0"
+     },
+     "polycount": 300000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 1.9
+    },
+    {
+     "op": "anim",
+     "actions": [
+      251,
+      626,
+      129,
+      133,
+      127,
+      131,
+      179,
+      186
+     ]
+    }
+   ]
+  },
+  {
+   "id": "golem_emerald",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "85f91aa1-a919-4053-8bfc-319cfc7d6291"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 2.6
+    },
+    {
+     "op": "anim",
+     "actions": [
+      245,
+      669,
+      128,
+      127,
+      214,
+      17,
+      179,
+      187
+     ]
+    }
+   ]
+  },
+  {
+   "id": "golem_amethyst",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "0bb81db8-3956-424a-ac55-60e92472d7f0"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 2.6
+    },
+    {
+     "op": "anim",
+     "actions": [
+      245,
+      669,
+      128,
+      127,
+      214,
+      17,
+      179,
+      187
+     ]
+    }
+   ]
+  },
+  {
+   "id": "golem_sapphire",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "bbf2f339-7e4c-492e-abf5-f921f107041c"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 2.6
+    },
+    {
+     "op": "anim",
+     "actions": [
+      245,
+      669,
+      128,
+      127,
+      214,
+      17,
+      179,
+      187
+     ]
+    }
+   ]
+  },
+  {
+   "id": "golem_obsidian",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "ccd6a60c-dba3-4116-a72d-5d2c4b6bcd74"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 2.6
+    },
+    {
+     "op": "anim",
+     "actions": [
+      245,
+      669,
+      128,
+      127,
+      214,
+      17,
+      179,
+      187
+     ]
+    }
+   ]
+  },
+  {
+   "id": "golem_topaz",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "0fb993a4-dd59-4af0-a596-de30f249d9ca"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 2.6
+    },
+    {
+     "op": "anim",
+     "actions": [
+      245,
+      669,
+      128,
+      127,
+      214,
+      17,
+      179,
+      187
+     ]
+    }
+   ]
+  },
+  {
+   "id": "golem_frost",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "ef737a4c-f513-46d0-861e-2765358cac35"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 2.6
+    },
+    {
+     "op": "anim",
+     "actions": [
+      245,
+      669,
+      128,
+      127,
+      214,
+      17,
+      179,
+      187
+     ]
+    }
+   ]
+  },
+  {
+   "id": "beastfolk",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "afd9b16e-621f-425a-a3b0-704ed4d53e3e"
+     },
+     "polycount": 200000,
+     "save": "model.glb"
+    },
+    {
+     "op": "rig",
+     "height": 2.1
+    },
+    {
+     "op": "anim",
+     "actions": [
+      11,
+      669,
+      673,
+      4,
+      219,
+      239,
+      226,
+      17,
+      178,
+      189
+     ]
+    }
+   ]
+  },
+  {
+   "id": "unwritten",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "cba13f07-b46d-4e40-85c0-83a47366bab6"
+     },
+     "polycount": 300000,
+     "tex": "4k",
+     "pose": "a-pose"
+    },
+    {
+     "op": "rig",
+     "height": 1.8
+    },
+    {
+     "op": "anim",
+     "actions": [
+      0,
+      613,
+      664,
+      97,
+      92,
+      242,
+      158,
+      178,
+      8,
+      344
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gloomtaken",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6da-8061-768b-8a15-d4ad0e21a6ea"
+     },
+     "polycount": 120000,
+     "tex": "2k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 1.9
+    },
+    {
+     "op": "anim",
+     "actions": [
+      11,
+      669,
+      673,
+      4,
+      219,
+      239,
+      226,
+      17,
+      178,
+      189
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crimsontaken",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-80e0-741d-870d-b56c14ba329e"
+     },
+     "polycount": 120000,
+     "tex": "2k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 1.9
+    },
+    {
+     "op": "anim",
+     "actions": [
+      11,
+      669,
+      673,
+      4,
+      219,
+      239,
+      226,
+      17,
+      178,
+      189
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gloom_champion",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6da-8570-75e7-880f-26be785bb4a8"
+     },
+     "polycount": 200000,
+     "tex": "2k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 2.1
+    },
+    {
+     "op": "anim",
+     "actions": [
+      89,
+      112,
+      673,
+      242,
+      238,
+      105,
+      102,
+      88,
+      178,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crimson_ascendant",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-88df-732b-8dbc-629b13875617"
+     },
+     "polycount": 250000,
+     "tex": "4k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 2.2
+    },
+    {
+     "op": "anim",
+     "actions": [
+      89,
+      112,
+      673,
+      242,
+      238,
+      105,
+      102,
+      88,
+      178,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ascended",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6da-87e2-72a6-85db-786d0bf4877c"
+     },
+     "polycount": 300000,
+     "tex": "4k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 2.4
+    },
+    {
+     "op": "anim",
+     "actions": [
+      89,
+      112,
+      673,
+      242,
+      238,
+      105,
+      102,
+      88,
+      178,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "knight",
+   "steps": [
+    {
+     "op": "i2i",
+     "from": {
+      "task": "01a1d6da-8061-768b-8a15-d4ad0e21a6ea"
+     },
+     "model": "gpt-image-2-5-sunburst",
+     "prompt": "The exact same knight from the first image restored to his living, uncorrupted form: clean weathered steel plate armor with a closed great helm, a dark red scarf and tabard, brown leather belts, no fungus, no mushrooms, no crystals, no glow. A plain steel longsword held in the right hand. Same symmetrical T-pose, same proportions, entire body visible from head to toe, plain light grey background."
+    },
+    {
+     "op": "i23d",
+     "polycount": 300000,
+     "tex": "4k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 1.85
+    },
+    {
+     "op": "anim",
+     "actions": [
+      0,
+      613,
+      664,
+      97,
+      92,
+      242,
+      158,
+      178,
+      8,
+      344
+     ]
+    }
+   ]
+  },
+  {
+   "id": "skeleton",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Full-body character concept art of an undead skeleton warrior of a crimson ossuary: yellowed bones bound with crimson fungal sinew and red moss, cracked skull with ember-red glowing eye sockets, one rusted pauldron and tattered burgundy rags, a notched rusty sword in the right hand. Standing in a clean symmetrical neutral T-pose with arms straight out to the sides, facing the camera, entire body visible from head to toe. Plain light grey studio background, even soft lighting, no text. Detailed painterly realistic 3D game character render, dark fantasy.",
+     "aspect": "3:4"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "2k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 1.8
+    },
+    {
+     "op": "anim",
+     "actions": [
+      11,
+      669,
+      673,
+      4,
+      219,
+      239,
+      226,
+      17,
+      178,
+      189
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cultist",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Full-body character concept art of a cultist of the god-molecule: tall gaunt figure in layered dark violet robes embroidered with psychedelic fractal sigils, a deep hood over a porcelain mask shaped like a mushroom cap with three eye-slits, glowing pink and teal spore lanterns hanging from the belt, a gnarled root staff in the right hand. Standing in a clean symmetrical neutral T-pose with arms straight out to the sides, facing the camera, entire body visible from head to toe. Plain light grey studio background, even soft lighting, no text. Detailed painterly realistic 3D game character render, dark fantasy.",
+     "aspect": "3:4"
+    },
+    {
+     "op": "i23d",
+     "polycount": 120000,
+     "tex": "2k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 1.9
+    },
+    {
+     "op": "anim",
+     "actions": [
+      251,
+      626,
+      129,
+      133,
+      127,
+      131,
+      179,
+      186
+     ]
+    }
+   ]
+  },
+  {
+   "id": "warden",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Full-body character concept art of an old lantern-warden alchemist: kindly stooped old man with a long grey beard and round brass goggles pushed up on his forehead, a heavy burgundy hooded coat with gold sigils, a leather apron full of potion vials, a glowing amber lantern hanging from his belt. Standing in a clean symmetrical neutral T-pose with arms straight out to the sides, facing the camera, entire body visible from head to toe. Plain light grey studio background, even soft lighting, no text. Detailed painterly realistic 3D game character render, dark fantasy.",
+     "aspect": "3:4"
+    },
+    {
+     "op": "i23d",
+     "polycount": 150000,
+     "tex": "2k",
+     "pose": "t-pose"
+    },
+    {
+     "op": "rig",
+     "height": 1.7
+    },
+    {
+     "op": "anim",
+     "actions": [
+      0,
+      243,
+      342,
+      28
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prop_gothic_arch",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "01a1de3d-681b-70dd-806b-f87dd3ef058b"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    }
+   ]
+  },
+  {
+   "id": "enemy_skull",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "01a1de3f-63c5-7316-977c-7ebeb694620e"
+     },
+     "polycount": 100000,
+     "save": "model.glb"
+    }
+   ]
+  },
+  {
+   "id": "item_sword",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "b5c6d8f8-384e-434e-a76b-9eede7972331"
+     },
+     "polycount": 80000,
+     "save": "model.glb"
+    }
+   ]
+  },
+  {
+   "id": "beast_crab",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "eca3683e-1202-41fb-ad35-4d1783b4cf1f"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    }
+   ]
+  },
+  {
+   "id": "beast_crab_iri",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "639a40de-1859-49a8-b897-b44e84567e39"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    }
+   ]
+  },
+  {
+   "id": "prop_mandala",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "01a1de43-2b7c-7448-84fb-9508c8d975f0"
+     },
+     "polycount": 120000,
+     "save": "model.glb"
+    }
+   ]
+  },
+  {
+   "id": "prop_knight_statue",
+   "steps": [
+    {
+     "op": "remesh",
+     "from": {
+      "task": "01a1de3c-0f64-709c-a3fa-fe6779b92b4b"
+     },
+     "polycount": 150000,
+     "save": "model.glb"
+    }
+   ]
+  },
+  {
+   "id": "kit_mine_wall",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6df-3d23-7487-9015-b610be5c3ad4"
+     },
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "kit_mine_wall_door",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-4edf-70c8-adfa-d6d0509e8d60"
+     },
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "kit_mine_floor",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-5073-77cf-83a6-77691b1ead5b"
+     },
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "kit_mine_pillar",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-522e-754e-a383-6312e68b8503"
+     },
+     "polycount": 50000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "kit_cata_wall",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-0a61-71a4-8434-7b10858006e5"
+     },
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "kit_cata_floor",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-0bf0-776b-abea-9f058e42eadf"
+     },
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "kit_cata_pillar",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-0d71-77f4-9f01-cd0af63182e5"
+     },
+     "polycount": 50000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "prop_hazard_basin",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-0f42-7250-aa98-d28ba6346adf"
+     },
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "prop_throne_teal",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6da-30ef-71c4-82a7-ed62fc4c9818"
+     },
+     "polycount": 200000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "prop_throne_crimson",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d6d9-cbe2-7777-9ea4-8785aa27886c"
+     },
+     "polycount": 200000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "item_ember_token",
+   "steps": [
+    {
+     "op": "i23d",
+     "from": {
+      "task": "01a1d848-031c-7067-8f01-f3ad6961f2b7"
+     },
+     "polycount": 20000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_house_a",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a narrow two-storey gothic alchemist's townhouse about nine metres tall: weathered grey stone ground floor, dark timber frame upper floor, very steep red-brown tiled roof with a small chimney, a round amber-glowing rose window, an iron hanging lantern by the door, a burgundy banner with a gold sigil. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 150000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "town_house_b",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a wide gothic guild shop building about eight metres tall: weathered grey stone walls, dark timber beams, steep red-brown roof with two dormers, a striped awning over a counter of potion bottles and blue crystals, amber-lit leaded windows, burgundy banners with gold sigils. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 150000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "town_lantern_tower",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a tall slender gothic stone lantern tower about fourteen metres tall, weathered grey stone with dark timber braces, an open belfry at the top holding a huge glowing amber lantern, a pointed red-brown roof. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 120000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "town_stall",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a small wooden market stall about three metres wide with a burgundy cloth canopy, shelves of glowing potion bottles, baskets of blue crystals and dried mushrooms, a hanging brass lantern. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_lamp",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a wrought iron street lantern post about three metres tall with a glowing amber glass lantern on a curled bracket, mossy stone base. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 30000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_banner",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a tall dark wooden banner pole about four metres tall with a long burgundy cloth banner bearing a gold alchemical sigil, iron fittings, stone base. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 30000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_barrels",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a cluster of old oak barrels and iron-bound wooden crates stacked together with a coil of rope and a small lantern on top. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_well",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of an old round stone well about two metres wide with a small steep wooden roof on two posts, an iron winch and bucket, moss between the stones. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_tree",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a gnarled leafless old tree about six metres tall with twisted dark branches and thick exposed roots, a few amber paper lanterns hanging from the branches. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_board",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a wooden notice board about two and a half metres tall on two posts with a little shingled roof, parchment notices pinned to it and an iron lantern hanging at the side. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 30000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "sys_ember_well",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of an ember well shrine: a low ring of dark carved stone about two metres wide around a pit of glowing orange embers, an iron cage brazier arching over it, small offering bowls and melted candles on the rim. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "sys_orrery",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of an ancient constellation orrery about three metres tall: a weathered stone pedestal carved with roots holding nested brass rings and arms tipped with small glowing ember-orange crystal stars. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 120000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "sys_memorial",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a weathered stone grave monument about two metres tall: a cairn of dark stones with an old sword driven point-down into the top, a small iron lantern with an ember glow and a worn engraved plaque. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "sys_memorial_wall",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a long dark stone memorial wall about six metres wide and three metres tall carved with rows of names, small alcoves holding melted candles, a carved root motif along the top. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "sys_cocoon",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a large open mycelium cocoon about two and a half metres tall, a split chrysalis pod of pale woven fungal fibres torn open down the front, glowing teal threads and roots anchoring it to a mound of earth, empty hollow inside. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "sys_rootway",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a wide circular hole in the ground about four metres across rimmed with thick twisted dark roots and small glowing teal mushrooms, stone rubble around the edge, pitch black inside. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "sys_chest",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a heavy iron-bound dark wooden treasure chest about one metre wide with a rounded lid, rusty lock, glowing ember light leaking from the seams. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "item_flask",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a round glass flask of glowing amber liquid with a cork stopper wrapped in a leather strap harness, about the size of a hand. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 15000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "cave_mushrooms_teal",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a cluster of large bioluminescent cave mushrooms about two metres tall with broad glowing teal caps and pale stalks growing from a dark rock base with fine mycelium threads. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "cave_mushrooms_crimson",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a cluster of sinister crimson fungal growths about two metres tall: red shelf fungi and tall thin red-capped mushrooms growing from a pile of old bones and dark stone. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "cave_stalagmites",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a cluster of dark blue-grey stalagmites about two and a half metres tall with thin glowing teal crystal veins, rough wet rock. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 50000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "cave_rubble",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a pile of collapsed dark rock rubble and broken timber beams about three metres wide. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "cave_crystals",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a cluster of large glowing blue crystals about one and a half metres tall growing from dark rock. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 50000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "cata_bones",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a heap of old yellowed bones and skulls about two metres wide with crimson moss creeping over it. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "cata_sarcophagus",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a heavy stone sarcophagus about two and a half metres long with a carved knight effigy on the lid, cracked and overgrown with crimson fungus. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "cata_brazier",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a tall wrought iron brazier about one and a half metres tall with a wide bowl of burning coals and flames on three clawed legs. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "root_tendrils",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a mass of thick twisting pale mycelium roots about three metres tall rising from the ground like a gnarled arch, with glowing violet and teal nodes. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "root_heart",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a colossal heart-shaped fungal mass about five metres tall woven from pale roots and mycelium, pulsing with violet, pink and teal bioluminescent veins, thick roots spreading from its base. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 250000,
+     "tex": "4k"
+    }
+   ]
+  },
+  {
+   "id": "root_censer",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of an ornate brass censer on a tall tripod about two metres tall engraved with psychedelic fractal patterns, violet glowing embers inside, small mushrooms growing on the feet. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "trap_spikes",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a square iron floor trap plate about two metres wide studded with long rusty spikes pointing up, bolted dark iron frame, old bloodstains. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 30000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "enemy_slime",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a slime creature about one metre wide: a glossy translucent teal blob with glowing spores and thin white mycelium threads suspended inside, two dim glowing eyes. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "enemy_bat",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a large cave bat creature with wings spread wide, about one and a half metres wingspan, dark leathery wings, glowing teal eyes, small fangs, patches of pale fungus on its fur. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "enemy_sporepod",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a bulbous fungal pod creature about one and a half metres tall rooted to the ground, a puckered mouth-like opening at the top, glowing violet spots, thick root legs. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "enemy_ghost",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a spectral wraith: a floating hooded ghost with a hollow skull face, long tattered pale robes fading into wisps at the bottom, thin outstretched bony hands, pale blue-white. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "tex_mine_floor",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of dark blue-grey cave rock floor with thin glowing teal mineral veins and fine gravel. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_mine_wall",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of rough dark blue-grey mine rock wall with chisel marks and thin teal veins. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_cata_floor",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of old dark grey flagstone floor with worn square slabs and crimson moss growing in the cracks. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_cata_wall",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of ancient dark stone brick wall with small skulls and bones set into the mortar and crimson lichen. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_root_floor",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of a floor woven of pale mycelium roots and fibres over dark soil with faint violet and teal bioluminescent specks. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_root_wall",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of a wall of dense tangled pale fungal roots and dark earth with faint violet glowing nodes. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_town_cobble",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of warm grey cobblestone street with moss between rounded stones. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_town_dirt",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of trodden dark earth path with small pebbles and patches of dry grass. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "ui_title",
+   "steps": [
+    {
+     "op": "t2i",
+     "aspect": "16:9",
+     "prompt": "Epic dark fantasy key art, wide cinematic shot: a lone armored knight with a dark red scarf seen from behind stands at the edge of a vast collapsed sinkhole in the ground outside a warm gothic alchemy town with steep red roofs and amber lantern light. From the darkness of the pit rise glowing teal mycelium threads that reach toward the knight. Night sky, embers drifting upward, moody volumetric light, painterly realistic, no text, no logo."
+    }
+   ]
+  },
+  {
+   "id": "kit_root_wall",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single modular dungeon wall segment, a flat rectangular slab four metres wide and four metres tall and half a metre thick, made of densely woven thick pale mycelium roots over dark earth with glowing violet and teal bioluminescent nodes, straight vertical side edges so that copies tile seamlessly side by side, seen straight from the front. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "kit_root_pillar",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single thick column of twisted pale fungal roots four metres tall and one metre wide, with glowing violet nodes and small teal mushrooms, standing upright on a small root base. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 50000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_wall",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single modular segment of a gothic town rampart wall, a straight rectangular slab four metres long, five metres tall and one metre thick, built of large weathered grey stone blocks with moss in the joints, a crenellated battlement along the top and a dark timber brace across the middle, straight flat vertical side edges so that copies tile seamlessly side by side, seen straight from the front. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "town_gate_tower",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a square gothic stone gate tower about nine metres tall and three metres wide: weathered grey stone blocks, narrow arrow slits, dark timber bracing, a steep pointed red-brown tiled roof, an iron hanging lantern glowing amber, a long burgundy banner with a gold sigil. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 90000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "fx_ice_spikes",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a tight cluster of jagged ice crystal spikes bursting straight up out of the ground, the tallest about two metres, sharp faceted pale blue ice shards leaning outward, white frost and cracked frozen ground around the narrow base. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "fx_rock_spikes",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a tight cluster of jagged dark basalt stone spikes thrust up out of broken ground, the tallest about two metres, sharp angular shards leaning outward, rubble and cracked earth around the base. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "fx_root_spikes",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a tight cluster of sharp thorned pale mycelium root spikes bursting up out of dark soil, the tallest about two metres, twisted barbed roots tapering to points with glowing violet tips. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "fx_meteor",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single rough craggy meteor boulder about one metre across, dark cracked volcanic rock with deep glowing orange molten fissures. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 30000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "prop_ember_keg",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single stout wooden powder keg about one metre tall bound with black iron hoops, charred dark staves with glowing orange ember cracks, a short rope fuse on the lid and a painted red flame warning sigil. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "prop_urn",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single tall ancient burial urn of dark cracked clay about 1.2 metres tall with a domed lid, bands of crimson glaze, small skull reliefs around the shoulder, dusty cobwebs. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "prop_crate",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single rough wooden mining supply crate, a one metre cube of dark weathered planks with rusted iron corner brackets, a rope handle and a stencilled teal pickaxe mark. Single object, centered, three-quarter view from slightly above, entire object visible. Plain light grey studio background, even soft lighting, no text, no characters. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 40000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_circle_arcane",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "A glowing arcane magic circle: three thin concentric rings filled with small runes, a seven-pointed star and fine geometric construction lines, symmetrical line art, seen flat from directly above, bright white on a pure black background, perfectly centred, empty black margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_circle_summon",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "A sinister summoning circle: a ring of jagged thorn-like glyphs, an inverted five-pointed star, dripping sigils and claw marks, symmetrical line art, seen flat from directly above, bright white on a pure black background, perfectly centred, empty black margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_circle_holy",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "A radiant holy seal: a sunburst of long straight rays, a ring of small crosses and laurel leaves, fine concentric circles, symmetrical line art, seen flat from directly above, bright white on a pure black background, perfectly centred, empty black margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_frost",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Frost crystals: feathery ice fern patterns radiating from the centre, delicate branching hoarfrost, seen flat from directly above, bright white on a pure black background, perfectly centred, empty black margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_roots",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "A patch of thin twisting roots and mycelium threads spreading outward from the centre, seen flat from directly above, bright white on a pure black background, perfectly centred, empty black margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_scorch",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "A scorch mark: an irregular burnt black soot stain with charred streaks radiating outward and scattered ash flecks, pure black seen flat from directly above, on a pure white background, perfectly centred, empty white margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_cracks",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "A shattered impact crater in stone: jagged black fracture lines radiating from the centre with broken concentric rings, thin and thick cracks, pure black lines seen flat from directly above, on a pure white background, perfectly centred, empty white margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_blood",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "A splatter of dark red blood: one irregular pool with long spatter droplets flung outward, seen flat from directly above, on a pure white background, perfectly centred, empty white margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "knight_body",
+   "steps": [
+    {
+     "op": "i2i",
+     "from": {
+      "task": "01a1de89-c867-77ba-ba03-c16651ffbd90"
+     },
+     "model": "gpt-image-2-5-sunburst",
+     "prompt": "The exact same knight from the first image with every piece of steel plate armour and the helm taken off, the same man in only his arming clothes: a close-fitting quilted dark grey-brown padded gambeson with a high collar, a chainmail coif hood covering his head and neck and framing a weathered bearded face, brown leather belts, dark trousers, plain brown leather boots and gloves, and the same dark red scarf. No plate armour, no pauldrons, no helmet, no shield, no sword, empty open hands. Standing in a clean symmetrical neutral T-pose with arms straight out to the sides, facing the camera, entire body visible from head to toe. Plain light grey studio background, even soft lighting, no text."
+    },
+    {
+     "op": "i23d",
+     "polycount": 300000,
+     "tex": "4k",
+     "pose": "t-pose"
+    }
+   ]
+  },
+  {
+   "id": "arm_knight_head",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a closed medieval knight's great helm of clean weathered grey steel: a rounded skull with a raised central ridge, a narrow horizontal eye slit, small breathing holes on the pointed faceplate, a riveted brass brow band and a short dark red horsehair crest along the ridge, hollow inside. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_knight_shoulder",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single knight's shoulder pauldron for the wearer's left shoulder, of clean weathered grey steel: a large domed plate over three overlapping curved lames with riveted edges, a low upright guard ridge on the neck side, brown leather straps and a strip of dark red cloth lining. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_knight_chest",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a knight's steel cuirass with no helmet and no arms: a clean weathered grey steel breastplate and backplate with a raised central ridge, a riveted waist plate, a steel collar at the neck, short plate skirts at the hips, brown leather side straps with brass buckles and a narrow dark red cloth tabard hanging at the front, hollow with open neck and arm holes. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_knight_legs",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single knight's plate greave for one lower leg, of clean weathered grey steel: a long shin plate with a central ridge, an articulated knee guard with a small fan plate at the side, brown leather straps behind the calf, hollow inside. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_fox_head",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a kitsune fox war mask of polished pale silver-violet moonsteel: a stylised fox face plate with a short pointed snout, narrow slanted eye slits glowing cyan, an engraved cyan crescent moon on the brow, fine engraved whisker lines on the cheeks, no ears, dark leather strap ends at the sides. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_fox_shoulder",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single small shoulder guard for the wearer's left shoulder, of polished pale silver-violet moonsteel: two layered leaf-shaped plates curved like a crescent moon over the shoulder, engraved glyphs glowing cyan, a trim of dark violet fur along the lower edge, thin dark leather straps. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_fox_chest",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a light chest harness for a small slender fox-person, with no head and no arms: a small sculpted breastplate of polished pale silver-violet moonsteel with a crescent moon inlay glowing cyan in the centre, a narrow backplate, crossing dark leather straps with silver buckles over the shoulders and around the ribs, hollow with open neck and arm holes. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_fox_arms",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single forearm bracer of polished pale silver-violet moonsteel standing upright with the wrist end down: a slim curved plate around the forearm with engraved glyphs glowing cyan, dark leather lacing at the back, and three short curved claw blades reaching down past the wrist end. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_nil_head",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of an open-faced helm grown from pale ivory root-bone: a smooth skull cap with a crown of five short root antlers curling up and back, layered bone cheek guards, an open face, thin mycelium veins glowing teal in the cracks, dark cord bindings, hollow inside. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_nil_shoulder",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single shoulder guard for the wearer's left shoulder, grown from pale ivory root-bone: a curved shell of fused bone plates with three short upward thorn spurs, dark cord lashing, mycelium veins glowing teal and tiny teal mushrooms along the edge. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_nil_chest",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a chest guard grown from pale ivory root-bone in the shape of an outer rib cage, with no head and no arms: curved rib plates wrapping round the chest and back from a ridged breastbone, a woven lattice of dark roots between the ribs, mycelium veins glowing teal, dark cord bindings at the sides, hollow with open neck and arm holes. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 100000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_nil_legs",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Concept art of a single shin greave for one lower leg, grown from pale ivory root-bone: a long curved bone shin plate with a knee cap like a knuckle of root, wound with thin pale roots and dark cord, mycelium veins glowing teal, hollow inside. One single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front at eye level, centred, the whole piece visible with an empty margin all around. No person, no body, no mannequin, no stand, no weapon, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy.",
+     "aspect": "1:1"
+    },
+    {
+     "op": "i23d",
+     "polycount": 80000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_knight_head_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_knight_head"
+     },
+     "prompt": "blackened soot-dark steel plate armour with deep cracks and seams glowing molten ember orange, scorched edges, charred dark red cloth, dark brass rivets, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_knight_shoulder_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_knight_shoulder"
+     },
+     "prompt": "blackened soot-dark steel plate armour with deep cracks and seams glowing molten ember orange, scorched edges, charred dark red cloth, dark brass rivets, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_knight_chest_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_knight_chest"
+     },
+     "prompt": "blackened soot-dark steel plate armour with deep cracks and seams glowing molten ember orange, scorched edges, charred dark red cloth, dark brass rivets, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_knight_legs_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_knight_legs"
+     },
+     "prompt": "blackened soot-dark steel plate armour with deep cracks and seams glowing molten ember orange, scorched edges, charred dark red cloth, dark brass rivets, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_fox_head_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_fox_head"
+     },
+     "prompt": "matte black-indigo steel with crescent glyphs and thin edge lines glowing bright magenta and cyan, black leather straps, dark purple fur trim, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_fox_shoulder_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_fox_shoulder"
+     },
+     "prompt": "matte black-indigo steel with crescent glyphs and thin edge lines glowing bright magenta and cyan, black leather straps, dark purple fur trim, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_fox_chest_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_fox_chest"
+     },
+     "prompt": "matte black-indigo steel with crescent glyphs and thin edge lines glowing bright magenta and cyan, black leather straps, dark purple fur trim, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_fox_arms_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_fox_arms"
+     },
+     "prompt": "matte black-indigo steel with crescent glyphs and thin edge lines glowing bright magenta and cyan, black leather straps, dark purple fur trim, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_nil_head_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_nil_head"
+     },
+     "prompt": "pale bone and root armour overgrown with lush fungus glowing teal and green, small glowing mushroom caps, moss, bright bioluminescent veins, dark cord, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_nil_shoulder_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_nil_shoulder"
+     },
+     "prompt": "pale bone and root armour overgrown with lush fungus glowing teal and green, small glowing mushroom caps, moss, bright bioluminescent veins, dark cord, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_nil_chest_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_nil_chest"
+     },
+     "prompt": "pale bone and root armour overgrown with lush fungus glowing teal and green, small glowing mushroom caps, moss, bright bioluminescent veins, dark cord, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "arm_nil_legs_t2",
+   "steps": [
+    {
+     "op": "retex",
+     "from": {
+      "asset": "arm_nil_legs"
+     },
+     "prompt": "pale bone and root armour overgrown with lush fungus glowing teal and green, small glowing mushroom caps, moss, bright bioluminescent veins, dark cord, dark fantasy",
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "tex_arm_knight_t3",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of polished white-gold armour plate: smooth ivory enamel panels framed by engraved golden filigree scrollwork with small sunburst motifs and tiny golden rivets. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_arm_fox_t3",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of mirror-polished silver steel inlaid with deep blue night-sky enamel full of tiny bright white stars, thin silver constellation lines and a few small pale cyan crescent moons. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "tex_arm_nil_t3",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "Seamless tileable texture, flat top-down orthographic view of polished obsidian-black bone engraved with dense rows of tiny golden script and runes, hairline cracks filled with gold leaf. Uniform even lighting, no cast shadows, no perspective, no objects, no border, fills the whole frame edge to edge. Game PBR albedo texture, highly detailed.",
+     "aspect": "1:1"
+    }
+   ]
+  },
+  {
+   "id": "item_knight_sword",
+   "steps": [
+    {
+     "op": "t2i",
+     "aspect": "1:1",
+     "prompt": "Concept art of a plain knight's longsword of clean weathered grey steel standing perfectly upright with the point up: a long straight double-edged blade with a shallow fuller, a simple straight steel crossguard, a grip wrapped in dark brown leather and a round steel wheel pommel. Single object, centred, seen straight from the front, the entire sword visible with an empty margin all around. No hand, no person, no stand, no other objects. Plain light grey studio background, even soft lighting, no cast shadow, no text. Detailed painterly realistic 3D game asset render, dark fantasy."
+    },
+    {
+     "op": "i23d",
+     "polycount": 60000,
+     "tex": "2k"
+    }
+   ]
+  },
+  {
+   "id": "fxtex_armourer",
+   "steps": [
+    {
+     "op": "t2i",
+     "prompt": "An armourer's guild sigil: a blacksmith's anvil with a hammer crossed over a knight's helm, inside a ring of small round rivets, bold clean symmetrical emblem line art, seen flat from directly above, bright white on a pure black background, perfectly centred, empty black margin all around, no perspective, no other objects, no text, high contrast.",
+     "aspect": "1:1"
+    }
+   ]
+  }
+ ]
+}

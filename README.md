@@ -1,0 +1,275 @@
+# ASHROOT
+
+**One life. One character.** A third-person 3D action roguelite for Godot 4.7.
+
+Every model, texture, rig and animation clip was generated with Meshy (see `docs/MESHY_NOTES.md` and
+`docs/ASSETS.md`). The game is new; it is built on the ideas of the Cinderdeep / Magnum Opus of Ashes handoff,
+not on its code or its rules.
+
+## Run it
+
+1. Install **Godot 4.7.2** (standard build, not .NET). That is the version this project was converted to,
+   imported with and tested on.
+2. Open `project.godot`. The first import takes several minutes: there is about 1.4 GB of high-poly models, and
+   Godot builds LODs and compresses textures for each one. Wait for it to finish.
+3. Press **F5**.
+
+It needs a real GPU (Forward+ renderer). If it runs slowly, set **Settings → Graphics** to Medium or Low: that
+turns off volumetric fog, ambient occlusion and most shadows. The models themselves are never reduced.
+
+### Godot versions
+
+* **4.7.2** is the version everything here was run on: the import, the self-play tests and every picture in
+  `docs/screenshots`.
+* **Older versions (4.4 to 4.6)** have not been run with this build. The project file says 4.7, so an older editor
+  will warn before opening it.
+* Three things changed in Godot between 4.4 and 4.7 that this game had to answer, in case you are moving your own
+  project the same way:
+  * **Skinned meshes no longer find their skeleton by default** (4.6). A project upgraded by hand can end up with
+    every character frozen in its T-pose while the bones animate unseen. `CharModel.setup` now ties each skinned
+    mesh to its skeleton by name, whichever way the scenes were imported, and the self-test checks it.
+  * **Volumetric fog adds its light in full** (4.6) instead of scaling it by the fog's thickness, which is several
+    times brighter in thin fog. `Level.fog_scatter` scales it back.
+  * **Bloom is added before tone mapping** (4.6) instead of after. Glow around flames, trails and telegraphs can
+    read a little softer; **Settings → Bloom** goes from 0 to 200% (100% is the designed strength).
+
+## The camera
+
+A close third-person camera: behind the hero and a little over the right shoulder, the way action RPGs do it.
+
+* The **mouse**, the **right stick** or a **finger on the right half of the screen** turns it. Leave it alone and
+  it swings round behind you as you run (that can be turned off in Settings).
+* Movement is by the camera: up on the stick runs away from it.
+* **Lock on** (F, L, middle mouse, or click the right stick) holds the view on a foe. Your swings go at it and you
+  square up to it when you stand still. A flick left or right moves to the next foe. When the foe dies the lock
+  moves to the next one in view, or lets go; it also lets go of a foe that gets away. With nothing to lock, the same
+  button swings the camera round behind you.
+* It pulls in rather than pass through a wall, slides along the ground when you look up, and steps back a little
+  when there is a fight to see, further for big things.
+* Not locked on, a swing goes the way you are moving. Standing still it goes where you are looking (mouse and keys)
+  or the way the hero faces (controller), and leans toward a foe that is close to that line.
+* Red arrows round the middle of the view point at foes that are about to strike from where you cannot see them.
+* **Settings**: look speed, invert up / down, camera follow. Screen shake has its switch under
+  **Settings → Effects and accessibility**.
+
+Models are drawn part-way between physics steps, so the hero glides at any frame rate instead of hopping at 60.
+
+## Controls
+
+| | Keyboard / mouse | Gamepad |
+|---|---|---|
+| Move | WASD or arrows | left stick |
+| Look | mouse | right stick |
+| Lock on / swing camera behind | F, L or middle mouse | click right stick |
+| Attack (three-hit chain) | left mouse or J | X |
+| Heavy attack | right mouse or K | Y |
+| Dodge (brief invulnerability) | Space | B |
+| Flask | Q | LB |
+| Ember Art (when its bar is full) | R or V | RT |
+| Use / hold to use | E | A |
+| Swap being (Chaos mode) | Tab | RB |
+| Constellation | C | Back |
+| Pause | Esc or P | Start |
+
+The mouse is captured while you play and is a pointer again in every menu. Touch controls appear on touch screens,
+or turn them on in Settings.
+
+## What happens
+
+You wake in **Lastlight**, a walled town above something called the Root. There is one road out, through the gate.
+The first time you take it, the ground gives way.
+
+* **Six floors**, three biomes, three bosses: The Fall, Gloomvein Mines, Crimson Ossuary, The Red Nave, The Rootdeep,
+  The Root Throne. Layouts come from the world seed, so every life walks the same halls.
+* **Embers** are everything. What you carry is lost when you die. What you put into an **Ember Well** is banked for
+  good, and a kindled well can be reached again from the Old Well in town.
+* **Death is the end of that character.** It goes on the Memorial. You rise as a new, level-one incarnation of the
+  same being, and the world below is exactly as you left it.
+* **Whatever killed you keeps your embers** and becomes a named **Chaos Lord** on that floor, larger and stronger
+  for what it took. Kill it and they are yours again. Bosses add yours to their hoard.
+* **Falling** into a pit leaves a glowing pit and a reanimated body that guards what it carried, and pulls at what
+  you carry if you come near. Walking or dodging into a pit is a fall. Your own swing is not: the forward step of
+  an attack stops at the edge.
+* **Monuments** mark where lives ended and wear away as new lives begin.
+* **Emberbrand** waits in the first hall. It is far stronger than your own blade and it is lost when you die. It
+  turns up again somewhere below; never where it was.
+* **The Orrery** holds a shared constellation of **277 stars**: one branch per being, bridged where neighbours meet.
+  Embers alone do not open it. Stars also need triumphs (elites, champions, Chaos Lords, bosses slain) and time
+  actually lived by that branch's being.
+* **Spending stirs the dark.** The more banked embers you spend in one life, the more Chaos and Luck the next one
+  wakes with: more and meaner enemies, better finds.
+* **Lastlight grows** as embers are spent: an apothecary, a braced Dive shaft, a lit lantern tower.
+* **Three beings**, each with one life at a time: the Ashen Knight (heavy, sturdy), the Nightfox (fast, fragile,
+  pounces), the Unwritten (spore bursts, ember-greedy).
+* **Normal or Chaos** (the Ordeal Board): alone with room to breathe, or a human-and-beast pair you swap between,
+  with more enemies and no pauses. **Heat** (0 to 4) is separate and only inflates enemy health.
+* **The Dive** is a bottomless practice shaft: nothing there can end your life, and only experience and embers
+  come back.
+* **Dragon crabs** can be tamed instead of killed: wear one down until it cowers, then hold Use. It fights for
+  you and waits in town afterwards.
+* When the Root Throne is emptied the Root regrows: a new cycle, everything back and stronger.
+
+## Armour
+
+Every being wears its own set of four separate pieces: head, shoulders, chest, limbs. Each piece is a model of its
+own on the body, with its own durability. `docs/ARMOUR.md` has every rule and number.
+
+* **It takes blows.** A blow lands on one of the four places. A whole piece there takes a share of it on itself
+  and wears down. Poison, fire, bleeding and falls go past armour.
+* **It breaks apart.** Below 30% a piece hangs loose and you are told. At nothing it comes off the body and
+  flies, and what it gave you (health, stamina, crit, speed, embers ...) is gone. It stays broken across floors
+  and across lives until it is mended.
+* **The Armourer's Forge** in Lastlight (west of the plaza) mends pieces, reforges them into their next form, and
+  lets you change between the forms you have forged. An Ember Well can patch the worst piece once a visit.
+* **Three forms a piece**, unique to its being, earned by kills while it is worn: the Knight's Ashen, Cinder and
+  Dawn plate; the Nightfox's Moonsteel, Eclipse and Starfall; the Unwritten's Graftshell, Bloomshell and Written.
+* The four squares beside the health bar are the four pieces: whole, failing (pulsing), or broken (struck through).
+
+**The Armourer** who stands at the forge is the owner's own Samurai, wearing the owner's own black-and-red
+armour and greaves with the serrated katana at her hip. The **Lava-Scaled Demon** you meet in the Crimson Ossuary is
+the owner's Demon Warrior, with the owner's burning sword in his hand and shield on his arm (a second sword and
+shield stand on the rack beside the forge). **Codex**, a paladin unmade, reads the names on the Memorial and will
+talk to you. Fourteen more of the owner's characters are foes met deeper down: **Drixelax**, the **Sporebark Hulk**
+and the **Cinder Imp**; in the mines the **Mosscap Goblin**, the **Crimson Slime Behemoth** and the **Crimson
+Gearblade**; in the Ossuary the **Ashen Wraith Archer**, the fire-casting **Mycelial Warden** and **the Claude Knight**
+with the owner's own sword and lettered shield; in the Rootdeep the **Mossbound Knight** (carrying the owner's
+Restored Knight Sword), **the Spore Abbot**, the **Mycelium Warden**, the **Celestial Valkyrie** and **Sillaex**. All
+were made on the Meshy website and stand on Meshy's own rigs (`docs/MESHY_NOTES.md` says how they were brought in).
+
+## Effects
+
+Every effect in the game is the look and sound of a rule, and both are written down in `docs/EFFECTS.md`: the
+reference list the effects pass worked from (722 items), item by item, and the game's own library of 202 named
+effects. In short:
+
+* **Statuses** (24 of them: burning, poisoned, bleeding, chilled, frozen, shocked, drenched, stunned, rooted,
+  terrified, silenced, warded, blessed ...) show on the body, as a picture with a timer on the HUD, and as a tint
+  at the rim of the screen. They meet: water puts fire out in steam, three chills freeze, a blow on something
+  frozen shatters it, shock leaps between the drenched, fire lights spore clouds and ember kegs.
+* **What a thing is made of** decides how a blow on it looks and sounds, how it dies and what cannot take hold of
+  it: flesh, bone, stone, plate, ghost, slime, fungus, shell.
+* **Elites** carry one of ten affixes (Burning, Rimebound, Charged, Spore-ridden, Runed, Vampiric, Volatile,
+  Deathless, Warded, Quickened). Golems throw up and call down their own element. Bosses have meteors, turning
+  beams, orbiting orbs, a well that pulls and a grasp that roots.
+* **Guard.** What never flinches can still be broken: three heavy blows or crits close together (five on a boss).
+* **Ember Arts.** Each being has one great working, filled by landing blows and rolling through attacks: the
+  Knight's Cinderstorm, the Nightfox's Gloamstep, the Unwritten's Unmaking.
+* **Things break**: crates, urns, ember kegs (which chain), glowing fungus, bone piles, rubble, stalagmites.
+* **The air and the weather.** Each place has its own air. Lastlight has six weathers that move on by themselves;
+  rain wets the ground, snow takes footprints and shows your breath.
+* **Wells and flasks.** A flask washes off what ails you and goes on mending. Resting at an Ember Well leaves you
+  Blessed and Warded for a while. Where a boss falls, the ground mends whoever stands on it.
+* **Settings → Effects and accessibility** has switches for screen effects, flashes, screen shake, controller
+  rumble, blood and damage numbers, a film-grain slider and screen filters (Film, Noir, CRT, Pixel). Nothing
+  strobes; lightning is two soft flashes.
+
+## Effects Lab
+
+On the title screen. Every effect in the library, by group or by search (`fire`, `sound thunder`, `decals`,
+`gamepad`). Picking one plays it on a stage and shows where the game uses it, what it is made of, what a caller can
+pass to it, what it needs, what it costs and where it draws. It can repeat, be tinted, be slowed down and be seen
+through each screen filter. The same data is in `tools/effects_library.json`.
+
+## Rig Lab
+
+On the title screen. Any of the 26 characters, any of its clips, and ten bone-driven effects (aura, trails, sparks,
+circuit, frost, flame, halo, dissolve, wisps, electric) with emitter presets for full body, hands, feet, head and
+spine. It is the Lumen Rig studio running on the real Meshy rigs; the same effects are used all through the game.
+For the three beings there is also an **Armour** button: bare, or any of the three forms of the set.
+
+## Project layout
+
+```
+project.godot
+scenes/Main.tscn            the only scene; everything else is built in code
+src/autoload/               G (constants, input), Save, Sfx, Assets (Meshy asset registry), Stars (constellation)
+src/core/                   Main (game flow), CameraRig (third-person camera, lock-on), AutoBot (self-play test),
+                            Gear (the armour rules), FxTest / FxRules / FxShots (the effects tests and photo scenes),
+                            GearRules / GearShots (the armour tests and photo scenes)
+src/actors/                 Actor (health, statuses), Status (the 24 statuses), Hero, Enemy (bestiary, attacks, elites,
+                            bosses), CharModel, GearRig (armour pieces on a rig), Projectile
+src/world/                  Level, Dungeon (floor generator), Hub (Lastlight), Ambience (air and weather), Zone (ground
+                            fields), Breakable, RigLab, SpikeTrap, Pickup, Interactable
+src/fx/                     FxLib (plays a named effect), FxK (the kit effects are written with), defs/ (the 198 effects),
+                            FxParts (the parts they are made of), PostFx (screen effects), FxDebris, FxBolt, FxBeam,
+                            FxFall, BeamSweep, FxFlicker; Fx (telegraphs), RigFx (the ten rig effects), Trail, BoneAura
+src/ui/                     Hud, Screens (menus), ArmourScreen (the forge), StarsScreen, RiseScreen, RigLabPanel, FxLabPanel,
+                            Touch, UI, Modal
+assets/chars  assets/props  Meshy GLBs
+assets/tex    assets/ui     Meshy textures and pictures; assets/tex/fx holds the effect sprites and ground marks
+assets/audio                synthesised sound and music (tools/make_audio.py)
+data/assets.json            registry: path, size, clips for every asset
+data/armour_fit.json        where every armour piece sits on its being (tools/armour_fit.py)
+tools/                      the Meshy pipeline and helper scripts; the effects list, its map and the library as data
+docs/                       ARMOUR.md, EFFECTS.md, MESHY_NOTES.md, ASSETS.md, DESIGN.md
+```
+
+To add an effect: write it in one of the files in `src/fx/defs/` with the kit in `src/fx/FxK.gd`, then play it by
+name with `FxLib.play(level, "its_id", position, {"color": ..., "scale": ..., "dir": ...})`. It appears in the
+Effects Lab by itself.
+
+To retune: stats and attacks are tables at the top of `src/actors/Enemy.gd` and `src/actors/Hero.gd`; floors and
+beings are in `src/autoload/G.gd`; encounters are at the top of `src/world/Dungeon.gd`; the constellation is
+generated in `src/autoload/Stars.gd`; the camera's distance, height, shoulder offset and limits are the constants at
+the top of `src/core/CameraRig.gd`.
+
+Dungeon walls stand full height on every side (the Meshy wall kit as their face, rock rising into the dark above),
+and each floor carries an occluder made from those walls, so rooms on the far side of a wall are not drawn. Run with
+`-- --no-occlusion` to switch that off.
+
+## Self-test
+
+```
+godot --headless --path . -- --autotest --at-time=240 --at-speed=4 --at-seed=11
+```
+
+A bot opens every menu, starts a life, walks out of town, falls, draws the sword, fights through floors, dies and
+rises again, printing a log. Along the way it checks:
+
+* the camera: turning, steering by it, a few hundred views from the corners and walls of a room (never inside a
+  wall, never under the floor), lock-on, and the mouse and right stick reaching it; and on every frame of play that
+  the camera is somewhere real;
+* every character: its clips still loop after each change of place, its skeleton is actually posed by them, and
+  its meshes are bound to that skeleton;
+* that the Bloom setting reaches the scene, and that a (simulated) controller works on any device slot.
+
+It uses its own save file and never touches yours. Add `--at-chaos` for Chaos mode, `--at-dive` for the Dive.
+
+The motion test draws more pictures a second than there are physics steps and measures whether the hero glides or
+hops in front of the camera:
+
+```
+godot --headless --fixed-fps 144 --path . -- --autotest --at-scene=smooth
+```
+
+(add `--at-nosmooth` to see what it measures with the smoothing off).
+
+The effects have their own scenes. Each prints lines beginning `FX TEST` that end in `ok` or `FAILED`:
+
+```
+godot --headless --path . -- --autotest --at-speed=5 --at-scene=fxrules     the rules, in a dungeon (twelve tests)
+godot --headless --path . -- --autotest --at-speed=5 --at-scene=fxweather   the six weathers, in town
+godot --headless --path . -- --autotest --at-speed=5 --at-scene=fxlab       the Effects Lab and the six facets
+godot --headless --path . -- --autotest --at-speed=5 --at-scene=fxcensus    every effect played once; nothing left behind
+godot --headless --path . -- --autotest --at-scene=fxdump                   writes tools/effects_library.json
+python3 tools/make_effects_doc.py                                           writes docs/EFFECTS.md from it
+```
+
+`fxrules` takes `--at-only=dots,rules,control,kegs,shots,deaths,hero,switches,bosses,place,hooks` to run some of
+them, and `--at-being=nightfox` (or `unwritten`) to run them as another being.
+
+So has the armour. Its lines begin `GEAR TEST`:
+
+```
+godot --headless --path . -- --autotest --at-speed=5 --at-time=300 --at-scene=gearrules   the rules, blows, breaking, what is drawn, the Demon, the owner's cast, and the cast fighting (twelve tests)
+godot --headless --path . -- --autotest --at-speed=5 --at-scene=gearhub     the forge, its screen, the Armourer in her armour, her collection, Codex (five tests)
+godot --headless --path . -- --autotest --at-scene=geardump                 writes tools/armour_rules.json
+python3 tools/make_armour_doc.py                                            writes docs/ARMOUR.md from it
+```
+
+Both take `--at-being=`; `gearrules` takes `--at-only=rules,gifts,words,forge,soak,breaks,rig,temper,play,demon,cast,brawl`
+(`brawl` alone runs about 150 game seconds, hence the longer `--at-time`).
+
+## Save file
+
+`user://ashroot_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\ASHROOT`). Settings → "Burn the save" wipes it.

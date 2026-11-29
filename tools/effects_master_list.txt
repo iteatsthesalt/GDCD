@@ -1,0 +1,1490 @@
+### Master List of Game Effects
+
+This is a comprehensive breakdown of effects used in video games, covering visual effects (VFX), particle systems, combat, magic, physics, animation, environments, audio, UI, gameplay status effects, and advanced rendering.
+
+It's organized as a reference for building games in Unreal Engine, Unity, Godot, Blender, or custom engines.
+
+### 1\. Visual Effects (VFX)
+
+Particle effects
+
+* Sparks
+
+* Smoke
+
+* Fire
+
+* Flames
+
+* Embers
+
+* Ash
+
+* Dust
+
+* Dirt
+
+* Sand
+
+* Debris
+
+* Shrapnel
+
+* Glowing particles
+
+* Floating particles
+
+* Energy particles
+
+* Particle trails
+
+* Particle bursts
+
+* Particle explosions
+
+* Particle attraction
+
+* Particle repulsion
+
+* Particle swirls
+
+* Particle spirals
+
+* Particle vortexes
+
+* Particle ribbons
+
+* Particle streams
+
+* Particle clouds
+
+* Particle collisions
+
+* Particle disintegration
+
+* Particle reconstruction
+
+* Particle morphing
+
+* Particle spawning
+
+* Particle fading
+
+* Particle dissolving
+
+* Particle scattering
+
+Lighting effects
+
+* Dynamic lighting
+
+* Global illumination
+
+* Ray-traced lighting
+
+* Path-traced lighting
+
+* Volumetric lighting
+
+* God rays
+
+* Light shafts
+
+* Bloom
+
+* Lens flares
+
+* Light flickering
+
+* Pulsating lights
+
+* Strobe effects
+
+* Light trails
+
+* Light beams
+
+* Energy beams
+
+* Lightning illumination
+
+* Emissive glow
+
+* Bioluminescence
+
+* Rim lighting
+
+* Backlighting
+
+* Contact shadows
+
+* Ambient occlusion
+
+* Screen-space reflections
+
+* Light scattering
+
+* Caustics
+
+### 2\. Combat Effects
+
+Melee combat
+
+* Sword slashes
+
+* Weapon trails
+
+* Blade glows
+
+* Impact sparks
+
+* Hit flashes
+
+* Slash waves
+
+* Shockwaves
+
+* Ground slams
+
+* Weapon clashes
+
+* Parry sparks
+
+* Block effects
+
+* Critical hit effects
+
+* Armor breaking
+
+* Shield impacts
+
+* Stagger effects
+
+* Knockback effects
+
+* Execution effects
+
+* Finisher effects
+
+* Combo effects
+
+* Weapon charging
+
+Ranged combat
+
+* Muzzle flashes
+
+* Bullet tracers
+
+* Projectile trails
+
+* Bullet impacts
+
+* Ricochet sparks
+
+* Shell ejection
+
+* Gun smoke
+
+* Recoil effects
+
+* Laser beams
+
+* Plasma bolts
+
+* Energy projectiles
+
+* Explosive rounds
+
+* Piercing projectiles
+
+* Homing projectiles
+
+* Charged shots
+
+* Projectile splitting
+
+* Projectile bouncing
+
+* Projectile explosions
+
+Damage effects
+
+* Blood splatter
+
+* Blood mist
+
+* Blood decals
+
+* Wounds
+
+* Bruising
+
+* Burns
+
+* Scorch marks
+
+* Bullet holes
+
+* Cracks
+
+* Armor dents
+
+* Shield fractures
+
+* Limb damage
+
+* Destruction effects
+
+* Enemy disintegration
+
+* Enemy vaporization
+
+* Death explosions
+
+* Ragdoll impacts
+
+* Damage numbers
+
+* Critical damage indicators
+
+### 3\. Magic and Spell Effects
+
+Fire magic
+
+* Fireballs
+
+* Flame waves
+
+* Fire tornadoes
+
+* Meteor strikes
+
+* Burning ground
+
+* Fire pillars
+
+* Flame explosions
+
+* Infernos
+
+* Phoenix effects
+
+* Hellfire
+
+* Fire auras
+
+* Lava eruptions
+
+Ice magic
+
+* Ice spikes
+
+* Frost blasts
+
+* Freezing effects
+
+* Ice shards
+
+* Ice walls
+
+* Ice storms
+
+* Frozen ground
+
+* Icicle rain
+
+* Snow explosions
+
+* Crystal formation
+
+* Ice shattering
+
+Lightning magic
+
+* Lightning bolts
+
+* Chain lightning
+
+* Electric arcs
+
+* Thunder strikes
+
+* Static electricity
+
+* Electrical fields
+
+* Energy discharges
+
+* Lightning storms
+
+* Electric explosions
+
+* Overcharge effects
+
+Water magic
+
+* Water jets
+
+* Water whips
+
+* Water spheres
+
+* Tidal waves
+
+* Water vortexes
+
+* Healing water
+
+* Water explosions
+
+* Bubble effects
+
+* Whirlpool attacks
+
+Earth magic
+
+* Rock spikes
+
+* Stone walls
+
+* Earthquakes
+
+* Ground cracks
+
+* Boulder projectiles
+
+* Sandstorms
+
+* Crystal spikes
+
+* Rock explosions
+
+* Terrain deformation
+
+Wind magic
+
+* Tornadoes
+
+* Wind blades
+
+* Air blasts
+
+* Cyclones
+
+* Gust waves
+
+* Vacuum effects
+
+* Wind tunnels
+
+* Air distortion
+
+Dark magic
+
+* Shadow flames
+
+* Black smoke
+
+* Void portals
+
+* Dark energy
+
+* Shadow tendrils
+
+* Soul extraction
+
+* Life draining
+
+* Dark explosions
+
+* Corruption spreading
+
+* Black holes
+
+Light magic
+
+* Holy beams
+
+* Divine explosions
+
+* Healing light
+
+* Radiant auras
+
+* Light shields
+
+* Angelic wings
+
+* Purification effects
+
+* Blinding flashes
+
+Arcane magic
+
+* Magic circles
+
+* Runes
+
+* Glyphs
+
+* Sigils
+
+* Spell casting circles
+
+* Arcane projectiles
+
+* Magic shields
+
+* Mana explosions
+
+* Energy portals
+
+* Teleportation effects
+
+* Summoning effects
+
+* Reality distortion
+
+* Spatial tearing
+
+* Time manipulation
+
+### 4\. Environmental Effects
+
+Weather
+
+* Rain
+
+* Snow
+
+* Hail
+
+* Fog
+
+* Mist
+
+* Wind
+
+* Thunderstorms
+
+* Lightning storms
+
+* Dust storms
+
+* Sandstorms
+
+* Blizzards
+
+* Tornadoes
+
+* Hurricanes
+
+* Heatwaves
+
+* Falling leaves
+
+* Ashfall
+
+* Acid rain
+
+Atmosphere
+
+* Volumetric fog
+
+* Ground fog
+
+* Cloud shadows
+
+* Atmospheric scattering
+
+* Heat haze
+
+* Humidity effects
+
+* Smog
+
+* Pollution
+
+* Floating spores
+
+* Pollen
+
+* Fireflies
+
+* Atmospheric dust
+
+Water
+
+* Ocean waves
+
+* River currents
+
+* Waterfalls
+
+* Water splashes
+
+* Ripples
+
+* Foam
+
+* Bubbles
+
+* Underwater distortion
+
+* Underwater caustics
+
+* Water reflections
+
+* Refraction
+
+* Wet surfaces
+
+* Water droplets
+
+* Wake trails
+
+* Water displacement
+
+Terrain
+
+* Footprints
+
+* Tire tracks
+
+* Mud splashes
+
+* Snow deformation
+
+* Sand deformation
+
+* Craters
+
+* Ground cracks
+
+* Rockslides
+
+* Avalanches
+
+* Erosion
+
+* Destructible terrain
+
+* Grass bending
+
+* Vegetation interaction
+
+### 5\. Physics and Destruction Effects
+
+* Ragdoll physics
+
+* Cloth simulation
+
+* Hair physics
+
+* Soft-body physics
+
+* Rigid-body physics
+
+* Fluid simulation
+
+* Smoke simulation
+
+* Fire simulation
+
+* Destructible buildings
+
+* Destructible walls
+
+* Fracturing
+
+* Shattering glass
+
+* Wood splintering
+
+* Concrete destruction
+
+* Metal deformation
+
+* Explosive forces
+
+* Shockwave propagation
+
+* Debris physics
+
+* Chain reactions
+
+* Rope simulation
+
+* Chain simulation
+
+* Vehicle suspension
+
+* Collision reactions
+
+* Buoyancy
+
+* Wind forces
+
+* Gravity manipulation
+
+* Zero-gravity effects
+
+* Magnetic forces
+
+### 6\. Character Effects
+
+Movement
+
+* Motion trails
+
+* Speed lines
+
+* Dash effects
+
+* Sprint dust
+
+* Jump bursts
+
+* Double-jump effects
+
+* Landing shockwaves
+
+* Sliding effects
+
+* Wall-running effects
+
+* Grappling trails
+
+* Teleport dashes
+
+* Afterimages
+
+* Ghost trails
+
+Character transformation
+
+* Morphing
+
+* Shapeshifting
+
+* Growth
+
+* Shrinking
+
+* Mutation
+
+* Evolution
+
+* Demon transformation
+
+* Angel transformation
+
+* Mechanical transformation
+
+* Elemental transformation
+
+* Invisibility
+
+* Camouflage
+
+* Holographic appearance
+
+* Disintegration
+
+* Reconstruction
+
+Character states
+
+* Burning
+
+* Frozen
+
+* Electrified
+
+* Poisoned
+
+* Bleeding
+
+* Stunned
+
+* Confused
+
+* Slowed
+
+* Hasted
+
+* Shielded
+
+* Invulnerable
+
+* Regenerating
+
+* Cursed
+
+* Blessed
+
+* Enraged
+
+* Stealthed
+
+### 7\. Advanced Shader and Material Effects
+
+* Dissolve shaders
+
+* Hologram shaders
+
+* Force-field shaders
+
+* Energy shield shaders
+
+* Water shaders
+
+* Lava shaders
+
+* Glass shaders
+
+* Ice shaders
+
+* Crystal shaders
+
+* Metal shaders
+
+* Skin shaders
+
+* Subsurface scattering
+
+* Parallax mapping
+
+* Displacement mapping
+
+* Normal mapping
+
+* Bump mapping
+
+* Tessellation
+
+* Vertex animation
+
+* Procedural textures
+
+* Animated textures
+
+* Flow maps
+
+* Triplanar mapping
+
+* Refraction
+
+* Reflection
+
+* Fresnel effects
+
+* Iridescence
+
+* Chromatic dispersion
+
+* Heat distortion
+
+* Cloaking shaders
+
+* Portal shaders
+
+* Outline shaders
+
+* Cel shading
+
+* Toon shading
+
+* Pixelation shaders
+
+* Glitch shaders
+
+* Corruption shaders
+
+* Wetness shaders
+
+* Snow accumulation
+
+* Dirt accumulation
+
+* Damage masks
+
+### 8\. Post-Processing and Camera Effects
+
+* Motion blur
+
+* Depth of field
+
+* Bloom
+
+* Chromatic aberration
+
+* Film grain
+
+* Vignette
+
+* Lens distortion
+
+* Barrel distortion
+
+* Color grading
+
+* Exposure adaptation
+
+* Tone mapping
+
+* Screen shake
+
+* Camera recoil
+
+* Camera zoom
+
+* Camera tilt
+
+* Camera roll
+
+* Camera sway
+
+* Camera bob
+
+* Camera lag
+
+* Camera smoothing
+
+* Slow-motion effects
+
+* Time-freeze effects
+
+* Speed ramping
+
+* Radial blur
+
+* Directional blur
+
+* Screen flashes
+
+* Damage vignette
+
+* Hit-stop effects
+
+* Screen distortion
+
+* Glitch effects
+
+* VHS effects
+
+* CRT effects
+
+* Pixelation
+
+* Retro filters
+
+### 9\. Sci-Fi and Futuristic Effects
+
+* Laser beams
+
+* Plasma weapons
+
+* Railgun effects
+
+* Particle cannons
+
+* Energy shields
+
+* Force fields
+
+* Holograms
+
+* Hard-light constructs
+
+* Warp drives
+
+* Hyperspace travel
+
+* Wormholes
+
+* Teleportation
+
+* Quantum distortion
+
+* Gravity wells
+
+* Antigravity fields
+
+* Tractor beams
+
+* Nanobot swarms
+
+* Nanotechnology reconstruction
+
+* EMP blasts
+
+* Electromagnetic pulses
+
+* Shield collapse
+
+* Reactor explosions
+
+* Fusion energy
+
+* Cybernetic activation
+
+* Digital corruption
+
+* Data streams
+
+* Matrix-style effects
+
+* Digital disintegration
+
+### 10\. Horror and Supernatural Effects
+
+* Ghost apparitions
+
+* Spectral trails
+
+* Haunted fog
+
+* Shadow creatures
+
+* Possession effects
+
+* Demonic portals
+
+* Blood rituals
+
+* Summoning circles
+
+* Reality glitches
+
+* Hallucination effects
+
+* Screen warping
+
+* Darkness spreading
+
+* Paranormal activity
+
+* Floating objects
+
+* Poltergeist effects
+
+* Soul particles
+
+* Spirit flames
+
+* Necromancy effects
+
+* Undead resurrection
+
+* Flesh mutation
+
+* Organic growth
+
+* Tentacle effects
+
+### 11\. UI and HUD Effects
+
+* Health bar animations
+
+* Mana bar animations
+
+* Shield indicators
+
+* Damage numbers
+
+* Critical hit numbers
+
+* XP gain effects
+
+* Level-up animations
+
+* Skill unlock effects
+
+* Achievement notifications
+
+* Quest completion effects
+
+* Item pickup effects
+
+* Loot rarity glows
+
+* Inventory highlights
+
+* Cursor trails
+
+* Button hover effects
+
+* Menu transitions
+
+* Screen wipes
+
+* HUD distortion
+
+* Holographic interfaces
+
+* Radar pulses
+
+* Minimap effects
+
+* Target lock indicators
+
+* Cooldown animations
+
+* Buff icons
+
+* Debuff indicators
+
+* Combo counters
+
+### 12\. Audio Effects
+
+Combat audio
+
+* Weapon swings
+
+* Sword clashes
+
+* Gunshots
+
+* Explosions
+
+* Impact sounds
+
+* Armor hits
+
+* Shield impacts
+
+* Critical hit sounds
+
+* Death sounds
+
+Magic audio
+
+* Spell casting
+
+* Elemental bursts
+
+* Energy charging
+
+* Teleportation
+
+* Summoning
+
+* Magical humming
+
+* Arcane resonance
+
+* Supernatural whispers
+
+Environmental audio
+
+* Rain
+
+* Thunder
+
+* Wind
+
+* Fire crackling
+
+* Water flowing
+
+* Footsteps
+
+* Ambient wildlife
+
+* Cave echoes
+
+* Machinery
+
+* Destruction
+
+Advanced audio
+
+* Spatial audio
+
+* 3D positional audio
+
+* Doppler effects
+
+* Reverb
+
+* Echo
+
+* Occlusion
+
+* Obstruction
+
+* Audio distortion
+
+* Dynamic mixing
+
+* Adaptive music
+
+* Procedural audio
+
+* Physics-driven sound
+
+* Low-health audio filtering
+
+### 13\. Gameplay Status Effects
+
+| Category         | Effects                                           |
+| ---------------- | ------------------------------------------------- |
+| Damage over time | Burn, poison, bleed, corrosion, curse             |
+| Crowd control    | Stun, freeze, root, silence, fear, charm          |
+| Movement         | Slow, haste, dash, knockback, pull                |
+| Defense          | Shield, armor, barrier, invulnerability           |
+| Offensive buffs  | Damage boost, critical boost, attack speed        |
+| Healing          | Regeneration, lifesteal, healing over time        |
+| Resource effects | Mana regeneration, energy drain, resource steal   |
+| Special          | Invisibility, resurrection, time stop, reflection |
+| Elemental        | Ignite, freeze, shock, wet, electrify             |
+| Psychological    | Panic, confusion, hallucination, berserk          |
+
+### 14\. Procedural and Simulation Effects
+
+* Procedural destruction
+
+* Procedural animation
+
+* Procedural weather
+
+* Procedural terrain
+
+* Procedural vegetation
+
+* Procedural fire
+
+* Procedural smoke
+
+* Procedural clouds
+
+* Procedural oceans
+
+* Procedural physics interactions
+
+* Procedural character deformation
+
+* Procedural material generation
+
+* Procedural particles
+
+* Procedural sound generation
+
+* Procedural spell generation
+
+* Procedural environmental reactions
+
+### 15\. Animation Effects
+
+* Animation blending
+
+* Additive animation
+
+* Inverse kinematics
+
+* Forward kinematics
+
+* Motion matching
+
+* Motion warping
+
+* Root motion
+
+* Animation retargeting
+
+* Animation layering
+
+* Procedural animation
+
+* Secondary motion
+
+* Facial animation
+
+* Lip synchronization
+
+* Cloth animation
+
+* Hair animation
+
+* Muscle simulation
+
+* Squash and stretch
+
+* Anticipation
+
+* Follow-through
+
+* Hit reactions
+
+* Death animations
+
+* Transition effects
+
+### 16\. Specialized Effects for Next-Generation Games
+
+Realistic physical effects
+
+* Real-time destruction
+
+* Dynamic fluid interaction
+
+* Volumetric explosions
+
+* Physically simulated fire
+
+* Physically simulated smoke
+
+* Dynamic material damage
+
+* Real-time surface deformation
+
+* Persistent environmental damage
+
+* Interactive vegetation
+
+* Real-time weather accumulation
+
+Advanced rendering
+
+* Hardware ray tracing
+
+* Path tracing
+
+* Real-time global illumination
+
+* Virtualized geometry
+
+* Neural rendering
+
+* Neural upscaling
+
+* Frame generation
+
+* Advanced temporal reconstruction
+
+* Volumetric rendering
+
+* Spectral rendering
+
+* Procedural geometry generation
+
+Reality manipulation
+
+* Time reversal
+
+* Time dilation
+
+* Spatial distortion
+
+* Dimensional portals
+
+* Gravity inversion
+
+* Reality fragmentation
+
+* World morphing
+
+* Object reconstruction
+
+* Environment transformation
+
+* Non-Euclidean visual illusions
+
+### 17\. Additional Effects for Roguelikes and Bullet-Hell Games
+
+Especially relevant to games inspired by Halls of Torment.
+
+Offensive effects
+
+* Projectile duplication
+
+* Projectile splitting
+
+* Projectile chaining
+
+* Projectile piercing
+
+* Projectile bouncing
+
+* Orbiting projectiles
+
+* Seeking projectiles
+
+* Returning projectiles
+
+* Exploding projectiles
+
+* Expanding projectiles
+
+* Rotating beams
+
+* Sweeping lasers
+
+* Radial bursts
+
+* Spiral barrages
+
+* Area explosions
+
+* Damage pulses
+
+* Chain explosions
+
+* Delayed detonations
+
+Enemy and swarm effects
+
+* Mass enemy spawning
+
+* Enemy mutation
+
+* Enemy evolution
+
+* Horde waves
+
+* Enemy merging
+
+* Enemy splitting
+
+* Swarm behavior
+
+* Elite enemy auras
+
+* Boss phase transitions
+
+* Enemy death chains
+
+* Corpse explosions
+
+* Necromantic resurrection
+
+Progression effects
+
+* Weapon evolution
+
+* Skill evolution
+
+* Ability fusion
+
+* Elemental combinations
+
+* Passive effect stacking
+
+* Synergy activation
+
+* Legendary transformations
+
+* Ultimate ability activation
+
+* Permanent upgrade effects
+
+Area-of-effect mechanics
+
+* Persistent fire fields
+
+* Poison clouds
+
+* Lightning zones
+
+* Ice fields
+
+* Gravity fields
+
+* Healing zones
+
+* Damage auras
+
+* Rotating blade fields
+
+* Expanding shockwaves
+
+* Collapsing fields
+
+* Black hole zones
+
+* Meteor storms
+
+### 18\. Effects Often Overlooked
+
+* Footstep dust based on surface
+
+* Different impact effects for different materials
+
+* Weapon heat and cooling
+
+* Reload feedback
+
+* Environmental object reactions
+
+* Dynamic blood decals
+
+* Footprints that fade over time
+
+* Character breathing vapor
+
+* Clothing getting wet
+
+* Mud sticking to characters
+
+* Snow sticking to surfaces
+
+* Reactive foliage
+
+* Insect swarms
+
+* Interactive fire spread
+
+* Environmental chain reactions
+
+* Persistent scorch marks
+
+* Dynamic weather transitions
+
+* Object aging and decay
+
+* Dynamic cracks and fractures
+
+* Crowd reaction effects
+
+* Camera feedback tied to damage
+
+* Controller vibration
+
+* Adaptive triggers
+
+* Directional damage feedback
+
+* Accessibility alternatives to flashing effects
+
+### How all game effects fit together
+
+An advanced effect generally combines multiple systems rather than relying on a single particle emitter.
+
+For example, a meteor impact might involve:
+
+* Animation: Meteor falling and rotating.
+
+* Particles: Fire, smoke, sparks, and debris.
+
+* Lighting: Dynamic illumination from the meteor.
+
+* Physics: Impact force throwing nearby objects.
+
+* Shaders: Heat distortion, glowing cracks, and molten surfaces.
+
+* Audio: Falling whistle, impact explosion, and rumbling.
+
+* Camera: Screen shake and brief hit-stop.
+
+* Gameplay: Area damage, burning, knockback, and lingering fire.
+
+* Environment: Crater formation, scorch marks, and persistent smoke.
+
+* Optimization: Distance-based detail, particle limits, and effect pooling.
+
+The important distinction is that visual effects, gameplay effects, animation effects, physics effects, and audio effects are separate systems that can be combined into a single ability or event.
+
+For an advanced game engine or AI-assisted game-building system, these categories can become a searchable Master Effects Library, with each effect defined by its components, parameters, triggers, dependencies, performance cost, and supported engines. That is far more useful than just keeping a giant list of impressive explosions.

@@ -1,0 +1,13 @@
+# Godot 4 import cache (rebuilt automatically on first open)
+.godot/
+*.translation
+export_presets.cfg
+# textures Godot extracts from the GLBs at import (the originals live inside the .glb files)
+assets/chars/*.jpg
+assets/chars/*.jpg.import
+assets/chars/*.png
+assets/chars/*.png.import
+assets/props/*.jpg
+assets/props/*.jpg.import
+assets/props/*.png
+assets/props/*.png.import

@@ -1,0 +1,746 @@
+# The master list of game effects, item by item, against this game.
+# One line per item, in the order of tools/effects_master_list.txt (tools/make_effects_doc.py checks the order):
+#   <code> <item> :: <note>
+#   =  was in the game before the effects pass      +  added in the effects pass
+#   ~  partly: the note says what is and is not      x  not in this game: the note says why
+## 1
++ Sparks :: stretched spark sprites thrown by steel, stone and parries (`hit_metal`, `parry`, `ricochet`)
++ Smoke :: billowing smoke sprites: explosions, braziers, chimneys, bodies burning away
++ Fire :: flame sprites with a flickering light: fire fields, the `fire_*` effects
++ Flames :: a standing flame on every brazier and street lamp (`FxParts.flame`); flame worn by anything burning
+= Embers :: ember motes over the town and the wells, ember pickups (now the `amb_embers` emitter)
++ Ash :: ashfall weather (`amb_ash`); flesh burning away to ash (`death_ash`)
++ Dust :: `step_dust` under running feet, `land` as a roll ends, `dust_fall` off the roof, dust in the air of the mines and catacombs
+~ Dirt :: dust and chips take the colour of the ground underfoot; there are no separate clods of dirt
+x Sand :: there is no sand in this world (mines, catacombs, the Root, a walled town)
++ Debris :: chunks of rock, bone, wood and crystal thrown on real arcs and left lying (`FxDebris`)
++ Shrapnel :: shards from explosions, shattering ice and crystal (`st_shatter`, `crystal_burst`)
+= Glowing particles :: every bright mote is additive and blooms
+= Floating particles :: motes over fixtures; now also the air of each biome (`amb_*`)
+= Energy particles :: the rig effects' sparks and circuits; now also `mana_burst`, `arcane_hit`
+= Particle trails :: behind every shot; now a different trail for each kind of shot
+= Particle bursts :: `Fx.burst`; now about two hundred composed effects
++ Particle explosions :: `fire_explosion`, `proj_explode`, `death_explode`
++ Particle attraction :: particles drawn in to a point: `charge_up`, `implosion`, `spawn_in`
++ Particle repulsion :: particles driven out from a point: `air_blast`
++ Particle swirls :: `cinderstorm`, `cyclone`, the gravity well
++ Particle spirals :: a swirl that climbs: `fire_tornado`
++ Particle vortexes :: `cyclone`, `void_portal`, the Hierophant's well
+= Particle ribbons :: the blade's trail ribbon; now also lightning ribbons (`FxBolt`) and the crescent of each swing
++ Particle streams :: standing emitters: flames, chimney smoke, the breath of the pits, weather
++ Particle clouds :: spore clouds, ground fog, smoke
+~ Particle collisions :: thrown chunks land and lie on the floor; sprite particles pass through things (they are CPU particles, which do not collide)
++ Particle disintegration :: a body burns away from the edges into ash and embers (`dissolve`, `death_ash`)
++ Particle reconstruction :: motes gathering into a body: `spawn_in`, `necro_rise`
+~ Particle morphing :: colour and size change over each particle's life; there are no shape-to-shape morphs
+= Particle spawning ::
+= Particle fading ::
++ Particle dissolving :: the dissolve shader on dying bodies and fading ghosts
+= Particle scattering :: bursts; now also bones scattering and crates splintering
+= Dynamic lighting :: the hero's lantern, lamps, fixtures; now a light in about sixty of the effects, and one on every shot
+x Global illumination :: not used: flat ambient light and a fill light instead. Godot's SDFGI costs more than weak GPUs can pay and every level is built in code, so nothing can be baked
+x Ray-traced lighting :: Godot 4.7 has no hardware ray tracing
+x Path-traced lighting :: Godot 4.7 has no path tracer at run time
+= Volumetric lighting :: volumetric fog lit by every lamp (High quality, Forward+ renderer)
+~ God rays :: lamps throw visible shafts through the volumetric fog; there is no separate god-ray pass
++ Light shafts :: columns of light: `holy_beam`, `loot_beam`, `level_up`, `fire_pillar`
+= Bloom :: with a Bloom slider in Settings
++ Lens flares :: a flare sprite on the hardest hits (`hit_crit`, `finisher`); not a screen-space lens flare
+= Light flickering :: the lantern; now every flame, fire field and keg (`FxFlicker`)
++ Pulsating lights :: glowing fungus breathes (`FxFlicker`)
+x Strobe effects :: left out on purpose (photosensitivity). Lightning is two brief lifts of the town's light; with Flashes switched off the light does not flicker at all
+~ Light trails :: the blade's ribbon and every shot's trail glow; there are no long-exposure streaks
++ Light beams :: the Ascended's turning beams (`FxBeam`, `BeamSweep`)
++ Energy beams :: the draining tether of `soul_drain`
++ Lightning illumination :: a storm's lightning lights the whole town for an instant
+= Emissive glow ::
+= Bioluminescence :: glowing fungus and Root growths; now fireflies and drifting spores too
+= Rim lighting :: a rim shader on every character (auras, the flash when struck); now status tints as well
+= Backlighting :: a second, shadowless light opposite the sun
+x Contact shadows :: not switched on: directional shadows and ambient occlusion only
+= Ambient occlusion :: SSAO on Medium and High
+x Screen-space reflections :: not switched on: almost nothing in these places is glossy
+= Light scattering :: fog and volumetric fog scatter the lamplight
+x Caustics :: there are no bodies of water
+## 2
++ Sword slashes :: a crescent swept along every swing (`slash`, `slash_heavy`, `slash_spin`, `slash_enemy`)
+= Weapon trails :: a ribbon from the blade's bones (Trail.gd)
+= Blade glows :: the Emberbrand's aura along the blade
++ Impact sparks :: sparks by what was struck (`hit_metal`, `hit_stone`)
+= Hit flashes :: a white rim flash on anything struck; now also a pop of light at the point of impact
++ Slash waves :: the Gloom Champion throws its blade: it cuts on the way out and again on the way back
++ Shockwaves :: a ring that bends the air under slams and explosions (screen-space refraction)
++ Ground slams :: `ground_slam`, `slam_small`, and each golem's element thrown up with it
++ Weapon clashes :: `parry`: your blow meeting a blow that was on its way
++ Parry sparks :: the same
+~ Block effects :: `block` plays when a ward soaks a blow; there is no block button (this game dodges)
++ Critical hit effects :: `hit_crit`, gold numbers
++ Armor breaking :: guard break: three heavy blows or crits on something that never flinches stagger it and leave it Sundered (`poise_break`)
++ Shield impacts :: `block` on a ward, `shield_break` when it goes
+= Stagger effects :: the stagger state and its animation; now `hit_heavy` with it
+= Knockback effects ::
+~ Execution effects :: `finisher` on a killing heavy blow or crit; there are no scripted execution animations
++ Finisher effects :: `finisher`
++ Combo effects :: a combo counter on the HUD, `combo_burst` every tenth blow
+~ Weapon charging :: `charge_up` gathers on an enemy's heavy wind-up and when your Ember Art fills; there is no hold-to-charge attack
++ Muzzle flashes :: `muzzle` where a stone, arrow or bolt is loosed
+x Bullet tracers :: no guns; arrows and stones have their own shapes and trails
+= Projectile trails ::
+~ Bullet impacts :: by kind of shot (`arrow_hit`, `stone_hit`, `proj_hit`, `fire_hit`); there are no bullets
++ Ricochet sparks :: `ricochet`: a slinger's stone glances off a wall once
+x Shell ejection :: no guns
+x Gun smoke :: no guns
+x Recoil effects :: no guns
+~ Laser beams :: the Ascended's turning beams of light; not lasers
+x Plasma bolts :: not this world; hex and arcane bolts are the nearest thing
+= Energy projectiles :: hex bolts, arcane bolts
++ Explosive rounds :: the Horned Skull's spit bursts where it lands
+= Piercing projectiles :: the pierce flag (now used by the thrown blade)
+= Homing projectiles ::
+x Charged shots :: the heroes have no ranged attack to charge
++ Projectile splitting :: a Crimsontaken's shards each break in two
++ Projectile bouncing :: sling stones
++ Projectile explosions :: `proj_explode`
++ Blood splatter :: `hit_flesh` (and a Blood switch in Settings)
++ Blood mist :: a red haze with the drops
++ Blood decals :: `d_blood` marks from blows on flesh, from bleeding and from the Hierophant's rain
+x Wounds :: the models are not changed by damage
+x Bruising :: the same
+~ Burns :: something burning wears flame and an orange tint; no burn marks stay on its skin
++ Scorch marks :: `d_scorch` under explosions and fire
+x Bullet holes :: no guns
++ Cracks :: `d_cracks` under slams and craters; glowing cracks under an Obsidian Golem's slam
+x Armor dents :: the models are not changed by damage
++ Shield fractures :: `shield_break`
+x Limb damage :: no dismemberment
++ Destruction effects :: crates, kegs, urns, glowing fungus, bone piles, rubble and stalagmites break
++ Enemy disintegration :: flesh burns away from the edges inward
++ Enemy vaporization :: `vaporize`: something small hit far harder than it could take
++ Death explosions :: Volatile elites; `death_boss`
+x Ragdoll impacts :: no ragdolls: deaths are animations and effects chosen by what the thing was made of
+= Damage numbers :: now with a switch
+= Critical damage indicators :: gold numbers with a mark; now `hit_crit`
+## 3
+~ Fireballs :: fire bolts (the Horned Skull's spit, the ring the Crimson Ascendant and the Ascended let go, a Burning elite's shots) with `fire_hit`; nothing the size of a thrown fireball
++ Flame waves :: `fire_nova`: a ring of fire running outward
++ Fire tornadoes :: `fire_tornado`; the Knight's `cinderstorm`
++ Meteor strikes :: the Pit Warden's meteors: a Meshy model falling with a trail, an explosion, a crater and fire left burning
+= Burning ground :: fire fields; now with flames and scorch, and spreading to spore clouds and kegs
++ Fire pillars :: `fire_pillar`
++ Flame explosions :: `fire_explosion`
+~ Infernos :: the Cinderstorm and a chain of kegs are as large as fire gets here
+~ Phoenix effects :: Kindled Heart: rise once from a killing blow in fire (`revive`)
+~ Hellfire :: `shadow_flame` is the dark fire of hexes; there is no separate hellfire
+= Fire auras :: flame on Burning elites; now on anything that is burning
+~ Lava eruptions :: `lava_cracks`: an Obsidian Golem's slam leaves the floor glowing; there are no pools of lava
++ Ice spikes :: `ice_spikes` (a Meshy model bursting up)
++ Frost blasts :: `ice_nova`: a Rimebound elite's pulse of cold
++ Freezing effects :: three chills freeze; ice grows up round a frozen body, which stops mid-motion
++ Ice shards :: `ice_hit`, `st_shatter`; a Rimebound elite's shots are shards of ice
+x Ice walls :: nothing raises walls in a fight
++ Ice storms :: a Frost Golem's call: three icicles on where you stand
++ Frozen ground :: chill fields with a frost mark
++ Icicle rain :: `icicle`
+~ Snow explosions :: `snow_puff` under running feet in the snow; nothing bursts in snow as an attack
+~ Crystal formation :: ice closing round a frozen body, spikes growing out of the floor
++ Ice shattering :: `st_shatter`: a blow on something frozen deals half again as much
++ Lightning bolts :: `lightning_strike`: a jagged ribbon from above
++ Chain lightning :: `chain_zap`: Charged bolts arc on to two more bodies; shock leaps between the drenched
++ Electric arcs :: `static_crackle`
++ Thunder strikes :: thunder over the town in a storm; a Topaz Golem's call
++ Static electricity :: small arcs crawling over anything shocked
++ Electrical fields :: shock fields left by a Topaz Golem's slam
++ Energy discharges :: `spark_nova`
++ Lightning storms :: the storm in Lastlight
++ Electric explosions :: `spark_nova`, `overcharge`
++ Overcharge effects :: `overcharge`: a shock that reaches two or more others at once
+~ Water jets :: `water_burst`: a geyser
+x Water whips :: nothing in this world fights with water
+x Water spheres :: the same
+x Tidal waves :: no open water
+x Water vortexes :: the same
++ Healing water :: `heal_water`: drinking a flask
++ Water explosions :: `water_burst`
++ Bubble effects :: `bubbles`; bubbles off anything poisoned
+x Whirlpool attacks :: no open water
++ Rock spikes :: `rock_spikes` (a Meshy model) along a golem's fists
+x Stone walls :: nothing raises walls in a fight (rooms do seal with gates)
++ Earthquakes :: `quake`; grit off the roof (`dust_fall`)
++ Ground cracks :: `d_cracks`
+~ Boulder projectiles :: rock called down by Amethyst and Obsidian Golems; sling stones
+x Sandstorms :: no sand
+~ Crystal spikes :: `crystal_burst`; standing crystal is scenery
++ Rock explosions :: golems crumble (`death_crumble`); `break_rubble`
+x Terrain deformation :: floors are fixed meshes; a crater is marks and rubble, not a dent
+~ Tornadoes :: `cyclone` round a spin attack; nothing roams
++ Wind blades :: `wind_blade`
++ Air blasts :: `air_blast`: the Hierophant's repelling slam
++ Cyclones :: `cyclone`
++ Gust waves :: `gust`
++ Vacuum effects :: `implosion`; the gravity well pulls
+x Wind tunnels :: nothing here blows you along
++ Air distortion :: the air bends in shock rings and over flames
++ Shadow flames :: `shadow_flame`
++ Black smoke :: the dark smoke of `dark_nova` and explosions
++ Void portals :: `void_portal`
++ Dark energy :: hex bolts, `dark_nova`
++ Shadow tendrils :: `tendrils`: the Ascended's grasp roots you where you stand, and the patch holds whoever steps in for a moment after
++ Soul extraction :: `soul_rise`, `soul_drain`
++ Life draining :: Vampiric elites heal on what they deal; the corpse that drinks your embers
++ Dark explosions :: `dark_nova`
++ Corruption spreading :: `corruption`
+~ Black holes :: the Hierophant's well: a field that drags everything toward its middle
++ Holy beams :: `holy_beam`: the Pit Warden's and the Ascended's judgment
++ Divine explosions :: `radiant_burst`
++ Healing light :: `heal_light`
+= Radiant auras :: the halo rig effect; now on anyone Blessed
++ Light shields :: the ward bubble
+x Angelic wings :: no winged forms
++ Purification effects :: `st_cleanse`: a flask washes off what ails you, and so does resting at a well
+~ Blinding flashes :: flashes are capped and reduced by the Flashes switch; nothing blinds the player as a rule of the game
++ Magic circles :: `magic_circle` under every caster while it casts
++ Runes :: eight glyph sprites (`p_rune0`-`p_rune7`); `rune_burst`
++ Glyphs :: the same sheet
++ Sigils :: ground marks drawn by Meshy: `d_circle_arcane`, `d_circle_summon`, `d_circle_holy`
++ Spell casting circles :: the same `magic_circle`
+= Arcane projectiles :: homing bolts; now with their own look and `arcane_hit`
++ Magic shields :: wards
++ Mana explosions :: `mana_burst`
++ Energy portals :: `portal`, `void_portal`
++ Teleportation effects :: `blink_out`, `blink_in`, and the afterimage left behind
++ Summoning effects :: `summon`, `spawn_in`, `apparition`
++ Reality distortion :: `rift`; the picture warps and tears
++ Spatial tearing :: `rift`
++ Time manipulation :: the Unwritten's Unmaking stops time for everything near; hit-stop and slow motion
+## 4
++ Rain ::
++ Snow ::
+x Hail :: not among the six weathers
+= Fog :: distance fog and volumetric fog; now fog as weather, and ground fog
+= Mist :: mist in the pits; now ground fog
+~ Wind :: a wind bed in the sound, gusts, leaves coming down; the wind pushes nothing
++ Thunderstorms ::
++ Lightning storms ::
+x Dust storms :: no open ground for one
+x Sandstorms :: no sand
+~ Blizzards :: snow falls quietly; there is no blizzard
+x Tornadoes ::
+x Hurricanes ::
+x Heatwaves :: heat shows only as haze over flames
++ Falling leaves ::
++ Ashfall ::
+x Acid rain :: (the Hierophant's blood rain is an attack, not weather)
+= Volumetric fog ::
++ Ground fog ::
+x Cloud shadows :: it is always night; the sky is a shader of stars
+~ Atmospheric scattering :: fog only
++ Heat haze :: over flames (High quality)
+~ Humidity effects :: rain wets the ground and it dries again; there is no model of humidity
+x Smog ::
+x Pollution ::
+= Floating spores :: in spore clouds; now the air of the Root
+~ Pollen :: the spores stand in for it
++ Fireflies ::
++ Atmospheric dust ::
+x Ocean waves :: there is no body of water anywhere in the game
+x River currents :: the same
+x Waterfalls :: the same
++ Water splashes :: `splash` (a Sapphire Golem's drenching; a roll ending on wet ground), `rain_splash`
++ Ripples :: `ripple`: slow steps on wet ground, rain, drips
+x Foam ::
++ Bubbles ::
+x Underwater distortion ::
+x Underwater caustics ::
+x Water reflections ::
+~ Refraction :: the picture is refracted in shock rings and heat haze, not by water
+~ Wet surfaces :: puddles (dark marks) where a Sapphire Golem strikes; in rain the ground splashes underfoot and takes prints, but surfaces do not change their look
++ Water droplets :: drips from the roofs of the mines and catacombs; rain
+x Wake trails ::
+x Water displacement ::
++ Footprints ::
+x Tire tracks :: no vehicles
+~ Mud splashes :: splashes underfoot on rain-wet ground
+~ Snow deformation :: footprints in the snow are marks, not dents
+x Sand deformation ::
++ Craters :: `crater`: cracks, scorch and thrown rubble
++ Ground cracks ::
+~ Rockslides :: grit and stones off the roof when something heavy lands
+x Avalanches ::
+x Erosion ::
+~ Destructible terrain :: what stands on it breaks (crates, rubble, stalagmites); walls and floors do not
+x Grass bending :: no grass
+~ Vegetation interaction :: trees shed leaves as you brush past; fungus bursts when struck
+## 5
+x Ragdoll physics :: deaths are animations and effects, chosen by material
+x Cloth simulation :: Meshy's rigs carry no cloth bones
+x Hair physics :: the same
+~ Soft-body physics :: slimes squash and stretch in code; nothing is simulated
+~ Rigid-body physics :: characters are kinematic; thrown chunks fly on arcs and come to rest; there are no stacked rigid bodies
+x Fluid simulation ::
+x Smoke simulation :: smoke is sprites
+~ Fire simulation :: fire spreads by rule (spore clouds, kegs, a Deathless corpse); the flames are sprites
+x Destructible buildings ::
+x Destructible walls ::
++ Fracturing :: what breaks goes to chunks of what it was made of
+x Shattering glass :: no glass; ice and crystal shatter
++ Wood splintering :: `break_wood`
+~ Concrete destruction :: stone: `break_rubble`, golems crumbling
+x Metal deformation ::
++ Explosive forces :: an explosion throws back everything in reach
++ Shockwave propagation :: shock rings; a keg chain runs outward a beat at a time
++ Debris physics :: `FxDebris`
++ Chain reactions :: keg to keg to crate to spore cloud to a Deathless thing on the floor
+x Rope simulation ::
+x Chain simulation ::
+x Vehicle suspension :: no vehicles
+= Collision reactions :: knockback, stagger, bodies eased apart
+x Buoyancy ::
+x Wind forces ::
++ Gravity manipulation :: the gravity well
+x Zero-gravity effects ::
+~ Magnetic forces :: embers fly to you when you come near
+## 6
+= Motion trails :: the blade's ribbon; now afterimages too
++ Speed lines :: lines at the edge of the screen while Quickened
++ Dash effects :: `dodge`, `dash_burst`
++ Sprint dust :: `step_dust`, `sprint_dust`
+x Jump bursts :: there is no jump; you drop into every floor instead (`land_heavy`)
+x Double-jump effects :: the same
++ Landing shockwaves :: `land_heavy` when you arrive; `slam_small` under anything that leaps
+x Sliding effects ::
+x Wall-running effects ::
+x Grappling trails ::
+~ Teleport dashes :: the Red Hierophant steps out of the world and back in; the Nightfox's Gloamstep begins by vanishing; nobody dashes by teleport
++ Afterimages :: ghost copies left by dodges, dashes, blinks and the Gloamstep
++ Ghost trails :: the same copies
+x Morphing ::
+x Shapeshifting ::
+~ Growth :: elites and Chaos Lords are spawned larger; nothing grows while you watch
+x Shrinking ::
+~ Mutation :: an elite's affix changes what a creature is and does
+x Evolution ::
+x Demon transformation ::
+x Angel transformation ::
+x Mechanical transformation ::
+~ Elemental transformation :: a status re-skins a body: cased in ice, burning, crawling with arcs
++ Invisibility :: Gloamstep: unseen, and lost to anything not close enough to touch
+~ Camouflage :: the same
+~ Holographic appearance :: ghosts and afterimages are drawn see-through with a bright rim
++ Disintegration ::
++ Reconstruction :: `spawn_in`, `necro_rise`, `revive`
+= Burning :: now worn on the body, with a picture on the HUD
++ Frozen ::
++ Electrified :: Shocked
+= Poisoned ::
++ Bleeding ::
++ Stunned ::
+x Confused :: left out: reversed controls are unfair with one life. Terrified takes your legs instead
+= Slowed ::
++ Hasted :: Quickened
++ Shielded :: Warded
+= Invulnerable :: the frames of a dodge; now also the Untouchable status
++ Regenerating :: Mending
++ Cursed ::
++ Blessed ::
++ Enraged ::
++ Stealthed :: Unseen
+## 7
++ Dissolve shaders :: `CharModel.dissolve`
+~ Hologram shaders :: the ghost shader of afterimages
++ Force-field shaders :: the ward bubble: fresnel rim and moving cells
++ Energy shield shaders :: the same
+x Water shaders :: no water
+~ Lava shaders :: glowing crack marks, not a flowing surface
+x Glass shaders :: no glass
+~ Ice shaders :: ice is a Meshy model round a frost-tinted body
+~ Crystal shaders :: crystal is a Meshy model with emission
+= Metal shaders :: PBR metal from Meshy's textures
+= Skin shaders :: PBR, no subsurface layer
+x Subsurface scattering ::
+x Parallax mapping ::
+x Displacement mapping ::
+= Normal mapping ::
+= Bump mapping :: by normal maps
+x Tessellation :: Godot 4 has none
+~ Vertex animation :: billboards and strips are built in vertex shaders; no mesh is animated by one
++ Procedural textures :: every particle sprite and status picture is drawn by tools/make_fx_textures.py (eight of the ground marks are painted by Meshy and cut into masks there)
+~ Animated textures :: scrolling beams and noise
+x Flow maps ::
+= Triplanar mapping :: floors and walls
++ Refraction :: screen-space, in shock rings and heat haze
+~ Reflection :: from the ambient light only
+= Fresnel effects :: the rim shader; now the ward and expanding shells
+~ Iridescence :: the Opal Dragon Crab's shell is painted so; no thin-film shader
++ Chromatic dispersion :: a colour fringe on crits and blasts
++ Heat distortion ::
+~ Cloaking shaders :: the Unseen are drawn ghosted
+x Portal shaders :: portals are particles, rings and marks
+~ Outline shaders :: rim light stands in for outlines
+x Cel shading :: not this look
+x Toon shading :: not this look
++ Pixelation shaders :: the Pixel screen filter
++ Glitch shaders :: on death and at rifts
+~ Corruption shaders :: `corruption` is particles and a root mark
+x Wetness shaders :: puddles are marks
+x Snow accumulation ::
+x Dirt accumulation ::
+x Damage masks ::
+## 8
+x Motion blur :: Godot 4.7 has none built in; a radial blur stands in on dodges and when a boss falls
+~ Depth of field :: the game behind a menu goes soft; there is no lens model
+= Bloom ::
++ Chromatic aberration ::
++ Film grain :: a slider, off unless you turn it up
+= Vignette :: now part of the screen layer, and it closes in at low health
++ Lens distortion ::
++ Barrel distortion ::
+= Color grading :: the environment's own; now filters and colour draining
+x Exposure adaptation :: exposure is fixed
+= Tone mapping :: ACES
+= Screen shake :: with a switch
+~ Camera recoil :: your own heavy blows shake the view
+= Camera zoom :: draws back as a fight grows
+x Camera tilt ::
+x Camera roll ::
+x Camera sway ::
+x Camera bob :: left out on purpose for a third-person view
+= Camera lag ::
+= Camera smoothing ::
+= Slow-motion effects :: on a boss's death and your own; now on perfect dodges and finishers
++ Time-freeze effects :: the Unmaking; hit-stop
+~ Speed ramping :: slow motion eases back to full speed; there are no authored ramps
++ Radial blur ::
+x Directional blur ::
++ Screen flashes ::
++ Damage vignette :: a red rim on the side the blow came from
+= Hit-stop effects ::
++ Screen distortion ::
++ Glitch effects ::
+~ VHS effects :: the nearest are the Film filter (grain, a vignette, a little colour fringe) and the CRT filter (scan lines, a bulged picture); no tape artefacts
++ CRT effects ::
++ Pixelation ::
++ Retro filters :: Noir, CRT, Pixel
+## 9
+~ Laser beams :: the Ascended's turning beams
+x Plasma weapons :: this is not a science-fiction world
+x Railgun effects :: the same
+x Particle cannons :: the same
++ Energy shields :: wards
++ Force fields :: the ward bubble; fields on the ground
+x Holograms ::
+x Hard-light constructs ::
+x Warp drives ::
+x Hyperspace travel ::
+~ Wormholes :: `rift`, `void_portal`
++ Teleportation :: blinks
+x Quantum distortion ::
++ Gravity wells :: the Hierophant's well
+x Antigravity fields ::
+~ Tractor beams :: the `soul_drain` tether takes embers, not bodies
+x Nanobot swarms ::
+x Nanotechnology reconstruction ::
+~ EMP blasts :: `spark_nova`; Silenced is the nearest rule
+~ Electromagnetic pulses :: the same
++ Shield collapse :: `shield_break`
+~ Reactor explosions :: a chain of kegs
+x Fusion energy ::
+x Cybernetic activation ::
+~ Digital corruption :: the screen glitch
+x Data streams ::
+x Matrix-style effects ::
+~ Digital disintegration :: the dissolve
+## 10
++ Ghost apparitions :: `apparition`: called ghosts, haunted urns, phantoms in spore-sickness
++ Spectral trails :: afterimages; lost wisps
++ Haunted fog :: ground fog and lost wisps in the catacombs
+~ Shadow creatures :: ghosts and the Gloomtaken; nothing made only of shadow
++ Possession effects :: `possess`: what was you standing up again
+~ Demonic portals :: `void_portal`
+~ Blood rituals :: the Hierophant's blood rain and the circles of its rite
++ Summoning circles :: `d_circle_summon`
++ Reality glitches :: `rift`; the screen tearing
++ Hallucination effects :: spore-sickness: the air swims and things that are not there appear
++ Screen warping ::
+~ Darkness spreading :: weather thickens the fog; `dread` drains the colour
++ Paranormal activity :: things in the catacombs shift when you are not looking at them
+~ Floating objects :: they rattle and shift; they do not rise
++ Poltergeist effects :: `poltergeist`
++ Soul particles :: `soul_rise`
++ Spirit flames :: a cold flame on every memorial
++ Necromancy effects :: `necro_rise`; bone piles that stand up
++ Undead resurrection :: Deathless elites
+x Flesh mutation ::
+~ Organic growth :: roots bursting from the floor (`root_spikes`, `tendrils`, `corruption`)
+~ Tentacle effects :: `tendrils`
+## 11
+= Health bar animations :: the trailing bar; now a green flash on healing and a pulse at low health
+~ Mana bar animations :: there is no mana; the Ember Art bar fills, flashes when ready and runs down while the art burns
++ Shield indicators :: a ward shows over the health bar (yours, and a boss's)
+= Damage numbers ::
+= Critical hit numbers ::
++ XP gain effects :: `xp_motes` from each kill
++ Level-up animations :: a band across the HUD and `level_up` round you
++ Skill unlock effects :: `star_bought` at the Orrery
+~ Achievement notifications :: toasts and banners; there is no achievement list
+~ Quest completion effects :: banners (a boss destroyed, a floor cleared); there are no quests
++ Item pickup effects :: `pickup_item`, `pickup_ember`, and a running count of what you gained
++ Loot rarity glows :: `loot_beam` over a dropped flask (there is one rarity)
+x Inventory highlights :: no inventory
+x Cursor trails ::
+= Button hover effects ::
+~ Menu transitions :: an iris and a fade between places; menus themselves appear at once
++ Screen wipes :: the iris
++ HUD distortion :: the HUD jolts when you are hit
+x Holographic interfaces ::
+x Radar pulses ::
+= Minimap effects :: rooms appear as you find them
+= Target lock indicators ::
+~ Cooldown animations :: the Ember Art bar; a timer under every status
++ Buff icons ::
++ Debuff indicators ::
++ Combo counters ::
+## 12
+= Weapon swings ::
++ Sword clashes :: the clash of a parry
+x Gunshots :: no guns
++ Explosions ::
+= Impact sounds :: now by material
++ Armor hits :: `hit_metal`
++ Shield impacts ::
++ Critical hit sounds ::
+= Death sounds :: now by material (bones rattle, stone crumbles, slime splats)
+= Spell casting ::
++ Elemental bursts ::
+~ Energy charging :: a chime when your Ember Art comes ready and a heavy sound on big wind-ups; there is no rising charge tone
++ Teleportation ::
+= Summoning ::
+~ Magical humming :: the Root's bed of sound hums
+~ Arcane resonance :: the same bed
+~ Supernatural whispers :: the catacombs' bed is breath and a low drone; no voices
++ Rain ::
++ Thunder ::
++ Wind ::
++ Fire crackling :: on every brazier, from where it stands
+~ Water flowing :: drips only
+= Footsteps :: now by what is underfoot (stone, earth, soft ground, wet)
+x Ambient wildlife ::
++ Cave echoes :: each place has its own reverb
+x Machinery ::
++ Destruction :: wood, pottery, bone and stone breaking
++ Spatial audio :: every sound in the world is played from where it happens
++ 3D positional audio :: the same
+x Doppler effects :: left off: nothing here moves fast enough to need it
++ Reverb ::
+~ Echo :: as reverb
++ Occlusion :: a sound with no line of sight to you is duller and quieter
++ Obstruction :: the same rule
+x Audio distortion ::
++ Dynamic mixing :: the music opens up in a fight; everything dulls when you are near death or in a menu
+= Adaptive music :: a theme for each biome and for bosses; now it also follows the fight
+= Procedural audio :: every sound in the game is synthesised by tools/make_audio.py
+x Physics-driven sound ::
++ Low-health audio filtering ::
+## 13
+= Burn ::
+= poison ::
++ bleed :: stacks five times; worse while you move
+x corrosion :: Sundered (more damage taken) already does this job
++ curse :: deals a quarter less; healing halved
++ Stun ::
++ freeze ::
++ root ::
++ silence :: no casting (for you: the Ember Art will not come)
++ fear :: Terrified: runs from what frightened it
+x charm :: taming is how you win a beast over here, and it is permanent
+= Slow ::
++ haste ::
+= dash :: the dodge
+= knockback ::
++ pull :: the gravity well
++ Shield ::
+~ armor :: a resistance stat from boons; no armour meter
++ barrier :: the same ward
+= invulnerability ::
++ Damage boost :: Emboldened (a perfect dodge gives it)
+~ critical boost :: crit chance comes from boons and stars; a blow from hiding always crits
++ attack speed :: Fury
++ Regeneration :: Mending
+= lifesteal :: health on kill from the constellation; now Vampiric elites
++ healing over time :: Mending after a flask; the field a fallen boss leaves
+~ Mana regeneration :: stamina plays this part
+~ energy drain :: the corpse of your last life drinks your embers
+~ resource steal :: the same
++ Invisibility ::
+= resurrection :: Kindled Heart; now Deathless elites too
++ time stop ::
+x reflection :: nothing turns damage back
++ Ignite :: fire lights spore clouds, kegs and the Deathless
++ freeze ::
++ shock ::
++ wet ::
++ electrify :: shock on something drenched leaps to others
++ Panic :: Terrified
+x confusion :: see Confused above
++ hallucination :: spore-sickness
++ berserk :: Enraged
+## 14
+~ Procedural destruction :: what breaks and what it sets off follow rules; the pieces are effect chunks
+= Procedural animation :: slimes, bats, ghosts, skulls, crabs and spore pods are moved by code
++ Procedural weather :: the weather moves through six states on its own clock
+= Procedural terrain :: every floor is generated; the Dive goes on for ever
+~ Procedural vegetation :: fungus and roots are scattered by rule
+~ Procedural fire :: fire spreads by rule
+x Procedural smoke ::
+x Procedural clouds ::
+x Procedural oceans ::
+~ Procedural physics interactions :: knockback into pits; chain reactions
+~ Procedural character deformation :: squash on landing and in slimes
++ Procedural material generation :: particle sprites and status pictures are generated by script
++ Procedural particles :: every effect is data: a list of parts run by one player
+= Procedural sound generation :: all sound is synthesised by script
+~ Procedural spell generation :: a golem's call is put together from its element; any elite affix goes on any creature
++ Procedural environmental reactions :: roofs shed grit, braziers flare, trees rustle, things in the catacombs shift
+## 15
+= Animation blending ::
+x Additive animation ::
+x Inverse kinematics ::
+= Forward kinematics :: skeletal clips
+x Motion matching ::
+~ Motion warping :: a swing turns and lunges toward its target while the clip plays
+~ Root motion :: taken out of the clips on purpose; code moves the body
+= Animation retargeting :: every character shares Meshy's Mixamo-style skeleton and one clip library
+x Animation layering ::
+= Procedural animation ::
+x Secondary motion ::
+x Facial animation ::
+x Lip synchronization :: nobody speaks aloud
+x Cloth animation ::
+x Hair animation ::
+x Muscle simulation ::
+= Squash and stretch :: slimes; now landings too
+= Anticipation :: every enemy attack is wound up and drawn on the ground first; now casting circles and `charge_up`
+= Follow-through :: a recovery after every attack
+= Hit reactions ::
+= Death animations :: now eight ways to die
+~ Transition effects :: clip blends; the iris between places
+## 16
+~ Real-time destruction :: breakable things
+x Dynamic fluid interaction ::
+x Volumetric explosions :: sprites
+x Physically simulated fire ::
+x Physically simulated smoke ::
+x Dynamic material damage ::
+x Real-time surface deformation ::
+~ Persistent environmental damage :: scorch, cracks, blood and craters stay for ten to forty seconds (at most 56 marks at once)
+~ Interactive vegetation :: leaves and fungus
+~ Real-time weather accumulation :: rain wets the ground over time and it dries; snow does not pile up
+x Hardware ray tracing :: not in Godot 4.7
+x Path tracing :: the same
+x Real-time global illumination :: Godot has SDFGI; it is left off here (cost)
+x Virtualized geometry :: not in Godot (it makes mesh levels of detail on import, which this game uses)
+x Neural rendering ::
+x Neural upscaling ::
+x Frame generation ::
+x Advanced temporal reconstruction ::
+= Volumetric rendering :: volumetric fog
+x Spectral rendering ::
+= Procedural geometry generation :: floors, walls and pits are built as meshes in code
+x Time reversal ::
++ Time dilation :: slow motion; the Unmaking
++ Spatial distortion :: the picture warps and the air bends
+~ Dimensional portals :: `rift`; the Dive
+x Gravity inversion ::
+~ Reality fragmentation :: the screen tearing
+x World morphing ::
+~ Object reconstruction :: `spawn_in`
+~ Environment transformation :: the town grows tier by tier; the weather changes
+x Non-Euclidean visual illusions ::
+## 17
+~ Projectile duplication :: volleys of three, rings of twelve to fourteen
++ Projectile splitting ::
++ Projectile chaining ::
+= Projectile piercing ::
++ Projectile bouncing ::
++ Orbiting projectiles :: the Ascended's orbs circle it, then fly out
+= Seeking projectiles ::
++ Returning projectiles :: the Gloom Champion's blade
++ Exploding projectiles ::
+x Expanding projectiles ::
++ Rotating beams :: the Ascended's last attack
++ Sweeping lasers :: the same beams
+= Radial bursts :: rings of bolts
++ Spiral barrages :: the ring of fire the Crimson Ascendant and the Ascended throw is let go one bolt after another
++ Area explosions ::
++ Damage pulses :: a Rimebound elite's pulse; the Cinderstorm's ticks
++ Chain explosions :: kegs
++ Delayed detonations :: a keg's fuse; a Volatile corpse
+~ Mass enemy spawning :: a room wakes all at once; bosses call help
+~ Enemy mutation :: elite affixes; an elite's shots show what it carries (fire, shards of ice, spores)
+~ Enemy evolution :: a Chaos Lord: what killed you comes back stronger, fed on your embers
+~ Horde waves :: rooms, not timed waves
+x Enemy merging ::
+= Enemy splitting :: slimes
+= Swarm behavior :: one leads the attack while the rest circle
+= Elite enemy auras ::
+= Boss phase transitions :: now with `enrage` and the Enraged status
++ Enemy death chains :: a Volatile corpse sets off kegs and clouds
++ Corpse explosions :: Volatile
++ Necromantic resurrection :: Deathless; bone piles
+~ Weapon evolution :: the Emberbrand: found once a life, and it changes every blow after
+x Skill evolution ::
+x Ability fusion ::
++ Elemental combinations :: water against fire (`steam`), cold on the drenched, shock through the wet, fire in spores
+= Passive effect stacking :: boons stack; now bleed and chill stack too
+= Synergy activation :: boon flags; now the element reactions
+x Legendary transformations ::
++ Ultimate ability activation :: the Ember Arts
+= Permanent upgrade effects :: the constellation; now `star_bought`
+= Persistent fire fields ::
+= Poison clouds :: now they catch fire
++ Lightning zones ::
++ Ice fields ::
++ Gravity fields ::
++ Healing zones :: where a boss falls, the ground mends you for a few seconds
++ Damage auras :: the Cinderstorm
+~ Rotating blade fields :: the turning beams are the nearest thing
++ Expanding shockwaves ::
+x Collapsing fields ::
+~ Black hole zones :: the gravity well
++ Meteor storms :: the Pit Warden's
+## 18
++ Footstep dust based on surface ::
++ Different impact effects for different materials :: flesh, bone, stone, metal, ghost, slime, plant, shell
+x Weapon heat and cooling ::
+x Reload feedback :: nothing to reload
++ Environmental object reactions :: braziers flare, roofs shed grit, trees rustle, urns rattle
++ Dynamic blood decals ::
++ Footprints that fade over time ::
++ Character breathing vapor :: in the snow
+~ Clothing getting wet :: Drenched tints the whole body; cloth itself does not change
+x Mud sticking to characters ::
+x Snow sticking to surfaces ::
+~ Reactive foliage :: trees shed leaves; fungus bursts
+~ Insect swarms :: moths round the lamps, fireflies
++ Interactive fire spread ::
++ Environmental chain reactions ::
++ Persistent scorch marks ::
++ Dynamic weather transitions ::
+x Object aging and decay ::
++ Dynamic cracks and fractures :: crack marks under heavy blows
+~ Crowd reaction effects :: a boss's followers flee when it falls; the town does not react to you
++ Camera feedback tied to damage :: the shake and the red rim grow with the blow; a heavy one adds a colour fringe
++ Controller vibration :: with a switch
+x Adaptive triggers :: Godot has no way to drive them
++ Directional damage feedback :: a red rim and a HUD arc on the side the blow came from
++ Accessibility alternatives to flashing effects :: switches for flashes, screen effects, shake, rumble and blood
+## 19
++ Animation: Meteor falling and rotating. :: the Warden's meteor is a Meshy model that falls, gathering speed, and tumbles
++ Particles: Fire, smoke, sparks, and debris. :: a trail on the way down; fireball, smoke, sparks and thrown rock where it lands
++ Lighting: Dynamic illumination from the meteor. :: it carries a light, and the blast flashes
+~ Physics: Impact force throwing nearby objects. :: bodies are thrown back and crates break; loose objects are not flung about
+~ Shaders: Heat distortion, glowing cracks, and molten surfaces. :: the blast bends the air; cracks and scorch are left, but not glowing
+~ Audio: Falling whistle, impact explosion, and rumbling. :: a rush of fire as it falls and the explosion; no long rumble
+~ Camera: Screen shake and brief hit-stop. :: shake, falling off with distance; hit-stop is kept for your own blows
++ Gameplay: Area damage, burning, knockback, and lingering fire. :: all four
++ Environment: Crater formation, scorch marks, and persistent smoke. :: crater marks and rubble, scorch, a whirl of fire on the first, grit off the roof
+~ Optimization: Distance-based detail, particle limits, and effect pooling. :: far effects play only their sound; at most 260 emitters and 56 marks; counts follow the quality setting; nothing is pooled

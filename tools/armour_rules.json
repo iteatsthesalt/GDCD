@@ -1,0 +1,449 @@
+{
+ "forms": 3,
+ "heavy_wear": 1.5,
+ "low": 0.3,
+ "patch": 0.5,
+ "reforge_cost": [
+  150,
+  400
+ ],
+ "repair_min": 5,
+ "repair_rate": [
+  0.5,
+  0.8,
+  1.2
+ ],
+ "sets": {
+  "knight": {
+   "forms": [
+    "Ashen",
+    "Cinder",
+    "Dawn"
+   ],
+   "pieces": {
+    "chest": {
+     "asset": "arm_knight_chest",
+     "durability": [
+      130.0,
+      182.0,
+      247.0
+     ],
+     "gift": "resist",
+     "gives": [
+      "4% less damage from everything",
+      "6% less damage from everything",
+      "9% less damage from everything"
+     ],
+     "mend_from_broken": [
+      65,
+      146,
+      297
+     ],
+     "names": [
+      "Ashen Cuirass",
+      "Cinder Cuirass",
+      "Dawn Cuirass"
+     ],
+     "noun": "Cuirass",
+     "soak": [
+      0.35,
+      0.42,
+      0.49
+     ]
+    },
+    "head": {
+     "asset": "arm_knight_head",
+     "durability": [
+      100.0,
+      140.0,
+      190.0
+     ],
+     "gift": "hp",
+     "gives": [
+      "+12 health",
+      "+20 health",
+      "+30 health"
+     ],
+     "mend_from_broken": [
+      50,
+      112,
+      228
+     ],
+     "names": [
+      "Ashen Helm",
+      "Cinder Helm",
+      "Dawn Helm"
+     ],
+     "noun": "Helm",
+     "soak": [
+      0.3,
+      0.36,
+      0.42
+     ]
+    },
+    "limbs": {
+     "asset": "arm_knight_legs",
+     "durability": [
+      90.0,
+      126.0,
+      171.0
+     ],
+     "gift": "stamina",
+     "gives": [
+      "+10 stamina",
+      "+16 stamina",
+      "+24 stamina"
+     ],
+     "mend_from_broken": [
+      45,
+      101,
+      206
+     ],
+     "names": [
+      "Ashen Greaves",
+      "Cinder Greaves",
+      "Dawn Greaves"
+     ],
+     "noun": "Greaves",
+     "soak": [
+      0.25,
+      0.3,
+      0.35
+     ]
+    },
+    "shoulders": {
+     "asset": "arm_knight_shoulder",
+     "durability": [
+      100.0,
+      140.0,
+      190.0
+     ],
+     "gift": "stagger_pct",
+     "gives": [
+      "blows stagger 15% longer",
+      "blows stagger 25% longer",
+      "blows stagger 40% longer"
+     ],
+     "mend_from_broken": [
+      50,
+      112,
+      228
+     ],
+     "names": [
+      "Ashen Pauldrons",
+      "Cinder Pauldrons",
+      "Dawn Pauldrons"
+     ],
+     "noun": "Pauldrons",
+     "soak": [
+      0.3,
+      0.36,
+      0.42
+     ]
+    }
+   },
+   "set": "the Ashen Plate",
+   "whole_name": "Bulwark",
+   "whole_text": "every piece takes a tenth more of each blow"
+  },
+  "nightfox": {
+   "forms": [
+    "Moonsteel",
+    "Eclipse",
+    "Starfall"
+   ],
+   "pieces": {
+    "chest": {
+     "asset": "arm_fox_chest",
+     "durability": [
+      130.0,
+      182.0,
+      247.0
+     ],
+     "gift": "stam_regen_pct",
+     "gives": [
+      "stamina returns 10% faster",
+      "stamina returns 16% faster",
+      "stamina returns 24% faster"
+     ],
+     "mend_from_broken": [
+      65,
+      146,
+      297
+     ],
+     "names": [
+      "Moonsteel Harness",
+      "Eclipse Harness",
+      "Starfall Harness"
+     ],
+     "noun": "Harness",
+     "soak": [
+      0.35,
+      0.42,
+      0.49
+     ]
+    },
+    "head": {
+     "asset": "arm_fox_head",
+     "durability": [
+      100.0,
+      140.0,
+      190.0
+     ],
+     "gift": "crit",
+     "gives": [
+      "+4% critical chance",
+      "+6% critical chance",
+      "+9% critical chance"
+     ],
+     "mend_from_broken": [
+      50,
+      112,
+      228
+     ],
+     "names": [
+      "Moonsteel Mask",
+      "Eclipse Mask",
+      "Starfall Mask"
+     ],
+     "noun": "Mask",
+     "soak": [
+      0.3,
+      0.36,
+      0.42
+     ]
+    },
+    "limbs": {
+     "asset": "arm_fox_arms",
+     "durability": [
+      90.0,
+      126.0,
+      171.0
+     ],
+     "gift": "dmg_pct",
+     "gives": [
+      "+6% damage",
+      "+9% damage",
+      "+13% damage"
+     ],
+     "mend_from_broken": [
+      45,
+      101,
+      206
+     ],
+     "names": [
+      "Moonsteel Claws",
+      "Eclipse Claws",
+      "Starfall Claws"
+     ],
+     "noun": "Claws",
+     "soak": [
+      0.25,
+      0.3,
+      0.35
+     ]
+    },
+    "shoulders": {
+     "asset": "arm_fox_shoulder",
+     "durability": [
+      100.0,
+      140.0,
+      190.0
+     ],
+     "gift": "speed_pct",
+     "gives": [
+      "3% faster on foot",
+      "5% faster on foot",
+      "8% faster on foot"
+     ],
+     "mend_from_broken": [
+      50,
+      112,
+      228
+     ],
+     "names": [
+      "Moonsteel Mantle",
+      "Eclipse Mantle",
+      "Starfall Mantle"
+     ],
+     "noun": "Mantle",
+     "soak": [
+      0.3,
+      0.36,
+      0.42
+     ]
+    }
+   },
+   "set": "the Moonsteel",
+   "whole_name": "Moonstep",
+   "whole_text": "dodging costs a fifth less stamina"
+  },
+  "unwritten": {
+   "forms": [
+    "Graftshell",
+    "Bloomshell",
+    "Written"
+   ],
+   "pieces": {
+    "chest": {
+     "asset": "arm_nil_chest",
+     "durability": [
+      130.0,
+      182.0,
+      247.0
+     ],
+     "gift": "hp",
+     "gives": [
+      "+10 health",
+      "+16 health",
+      "+24 health"
+     ],
+     "mend_from_broken": [
+      65,
+      146,
+      297
+     ],
+     "names": [
+      "Graftshell Ribs",
+      "Bloomshell Ribs",
+      "Written Ribs"
+     ],
+     "noun": "Ribs",
+     "soak": [
+      0.35,
+      0.42,
+      0.49
+     ]
+    },
+    "head": {
+     "asset": "arm_nil_head",
+     "durability": [
+      100.0,
+      140.0,
+      190.0
+     ],
+     "gift": "ember_pct",
+     "gives": [
+      "+8% embers",
+      "+12% embers",
+      "+18% embers"
+     ],
+     "mend_from_broken": [
+      50,
+      112,
+      228
+     ],
+     "names": [
+      "Graftshell Crown",
+      "Bloomshell Crown",
+      "Written Crown"
+     ],
+     "noun": "Crown",
+     "soak": [
+      0.3,
+      0.36,
+      0.42
+     ]
+    },
+    "limbs": {
+     "asset": "arm_nil_legs",
+     "durability": [
+      90.0,
+      126.0,
+      171.0
+     ],
+     "gift": "magnet",
+     "gives": [
+      "embers come to you from 0.6 m further",
+      "embers come to you from 1.0 m further",
+      "embers come to you from 1.5 m further"
+     ],
+     "mend_from_broken": [
+      45,
+      101,
+      206
+     ],
+     "names": [
+      "Graftshell Greaves",
+      "Bloomshell Greaves",
+      "Written Greaves"
+     ],
+     "noun": "Greaves",
+     "soak": [
+      0.25,
+      0.3,
+      0.35
+     ]
+    },
+    "shoulders": {
+     "asset": "arm_nil_shoulder",
+     "durability": [
+      100.0,
+      140.0,
+      190.0
+     ],
+     "gift": "dot_pct",
+     "gives": [
+      "poison, burn and bleed you deal do 15% more",
+      "poison, burn and bleed you deal do 25% more",
+      "poison, burn and bleed you deal do 40% more"
+     ],
+     "mend_from_broken": [
+      50,
+      112,
+      228
+     ],
+     "names": [
+      "Graftshell Spurs",
+      "Bloomshell Spurs",
+      "Written Spurs"
+     ],
+     "noun": "Spurs",
+     "soak": [
+      0.3,
+      0.36,
+      0.42
+     ]
+    }
+   },
+   "set": "the Graftshell",
+   "whole_name": "Closed Circuit",
+   "whole_text": "the Ember Art fills a quarter faster"
+  }
+ },
+ "slots": [
+  "head",
+  "shoulders",
+  "chest",
+  "limbs"
+ ],
+ "struck": [
+  [
+   "chest",
+   40
+  ],
+  [
+   "shoulders",
+   25
+  ],
+  [
+   "limbs",
+   20
+  ],
+  [
+   "head",
+   15
+  ]
+ ],
+ "temper": {
+  "boss": 10,
+  "elite": 3,
+  "kill": 1,
+  "need": [
+   30,
+   70
+  ]
+ },
+ "wear_per_blow": 2.0,
+ "wear_per_point": 2.0
+}

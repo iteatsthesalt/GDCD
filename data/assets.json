@@ -1,0 +1,1865 @@
+{
+ "props": {
+  "arm_fox_arms": {
+   "path": "res://assets/props/arm_fox_arms.glb",
+   "aabb": [
+    -0.2534,
+    -0.9527,
+    -0.2979,
+    0.2525,
+    0.9507,
+    0.2948
+   ],
+   "tris": 81470
+  },
+  "arm_fox_chest": {
+   "path": "res://assets/props/arm_fox_chest.glb",
+   "aabb": [
+    -0.8625,
+    -0.9527,
+    -0.6903,
+    0.8614,
+    0.951,
+    0.6909
+   ],
+   "tris": 102064
+  },
+  "arm_fox_head": {
+   "path": "res://assets/props/arm_fox_head.glb",
+   "aabb": [
+    -0.8792,
+    -0.9517,
+    -0.6972,
+    0.8789,
+    0.9509,
+    0.7086
+   ],
+   "tris": 101214
+  },
+  "arm_fox_shoulder": {
+   "path": "res://assets/props/arm_fox_shoulder.glb",
+   "aabb": [
+    -0.5974,
+    -0.9546,
+    -0.9313,
+    0.608,
+    0.9498,
+    0.9342
+   ],
+   "tris": 81950
+  },
+  "arm_knight_chest": {
+   "path": "res://assets/props/arm_knight_chest.glb",
+   "aabb": [
+    -0.4963,
+    -0.9517,
+    -0.3342,
+    0.4964,
+    0.9509,
+    0.3387
+   ],
+   "tris": 100957
+  },
+  "arm_knight_head": {
+   "path": "res://assets/props/arm_knight_head.glb",
+   "aabb": [
+    -0.4547,
+    -0.9517,
+    -0.7476,
+    0.4542,
+    0.9526,
+    0.7524
+   ],
+   "tris": 102449
+  },
+  "arm_knight_legs": {
+   "path": "res://assets/props/arm_knight_legs.glb",
+   "aabb": [
+    -0.2857,
+    -0.9521,
+    -0.3421,
+    0.2813,
+    0.9511,
+    0.3409
+   ],
+   "tris": 81538
+  },
+  "arm_knight_shoulder": {
+   "path": "res://assets/props/arm_knight_shoulder.glb",
+   "aabb": [
+    -0.6315,
+    -0.9518,
+    -0.772,
+    0.6329,
+    0.9507,
+    0.7653
+   ],
+   "tris": 79702
+  },
+  "arm_nil_chest": {
+   "path": "res://assets/props/arm_nil_chest.glb",
+   "aabb": [
+    -0.6871,
+    -0.9504,
+    -0.518,
+    0.6866,
+    0.951,
+    0.5247
+   ],
+   "tris": 103766
+  },
+  "arm_nil_head": {
+   "path": "res://assets/props/arm_nil_head.glb",
+   "aabb": [
+    -0.6904,
+    -0.9523,
+    -0.6428,
+    0.6896,
+    0.9504,
+    0.6483
+   ],
+   "tris": 103518
+  },
+  "arm_nil_legs": {
+   "path": "res://assets/props/arm_nil_legs.glb",
+   "aabb": [
+    -0.265,
+    -0.9511,
+    -0.2303,
+    0.2596,
+    0.9512,
+    0.2285
+   ],
+   "tris": 82657
+  },
+  "arm_nil_shoulder": {
+   "path": "res://assets/props/arm_nil_shoulder.glb",
+   "aabb": [
+    -0.4978,
+    -0.9507,
+    -0.8249,
+    0.4953,
+    0.95,
+    0.8235
+   ],
+   "tris": 82779
+  },
+  "beast_crab": {
+   "path": "res://assets/props/beast_crab.glb",
+   "aabb": [
+    -0.7011,
+    -0.7524,
+    -0.9522,
+    0.6917,
+    0.7496,
+    0.9507
+   ],
+   "tris": 154058
+  },
+  "beast_crab_iri": {
+   "path": "res://assets/props/beast_crab_iri.glb",
+   "aabb": [
+    -0.8058,
+    -0.7876,
+    -0.9516,
+    0.8036,
+    0.7862,
+    0.9511
+   ],
+   "tris": 154160
+  },
+  "cata_bones": {
+   "path": "res://assets/props/cata_bones.glb",
+   "aabb": [
+    -0.9468,
+    -0.4404,
+    -0.82,
+    0.9258,
+    0.4233,
+    0.8343
+   ],
+   "tris": 39384
+  },
+  "cata_brazier": {
+   "path": "res://assets/props/cata_brazier.glb",
+   "aabb": [
+    -0.6369,
+    -0.9527,
+    -0.6528,
+    0.6354,
+    0.9507,
+    0.655
+   ],
+   "tris": 41516
+  },
+  "cata_sarcophagus": {
+   "path": "res://assets/props/cata_sarcophagus.glb",
+   "aabb": [
+    -0.9524,
+    -0.4614,
+    -0.3944,
+    0.9519,
+    0.4615,
+    0.4019
+   ],
+   "tris": 81852
+  },
+  "cave_crystals": {
+   "path": "res://assets/props/cave_crystals.glb",
+   "aabb": [
+    -0.6104,
+    -0.952,
+    -0.6039,
+    0.6014,
+    0.951,
+    0.6138
+   ],
+   "tris": 50818
+  },
+  "cave_mushrooms_crimson": {
+   "path": "res://assets/props/cave_mushrooms_crimson.glb",
+   "aabb": [
+    -0.7837,
+    -0.9527,
+    -0.7983,
+    0.7821,
+    0.949,
+    0.8008
+   ],
+   "tris": 62491
+  },
+  "cave_mushrooms_teal": {
+   "path": "res://assets/props/cave_mushrooms_teal.glb",
+   "aabb": [
+    -0.7336,
+    -0.9521,
+    -0.8044,
+    0.7434,
+    0.9512,
+    0.8006
+   ],
+   "tris": 62193
+  },
+  "cave_rubble": {
+   "path": "res://assets/props/cave_rubble.glb",
+   "aabb": [
+    -0.8971,
+    -0.4253,
+    -0.9498,
+    0.8569,
+    0.4252,
+    0.9509
+   ],
+   "tris": 40972
+  },
+  "cave_stalagmites": {
+   "path": "res://assets/props/cave_stalagmites.glb",
+   "aabb": [
+    -0.6539,
+    -0.952,
+    -0.5891,
+    0.6539,
+    0.9503,
+    0.5916
+   ],
+   "tris": 52085
+  },
+  "enemy_bat": {
+   "path": "res://assets/props/enemy_bat.glb",
+   "aabb": [
+    -0.9513,
+    -0.7677,
+    -0.5641,
+    0.9507,
+    0.7596,
+    0.5771
+   ],
+   "tris": 62291
+  },
+  "enemy_ghost": {
+   "path": "res://assets/props/enemy_ghost.glb",
+   "aabb": [
+    -0.5516,
+    -0.9517,
+    -0.482,
+    0.5524,
+    0.951,
+    0.4897
+   ],
+   "tris": 82573
+  },
+  "enemy_skull": {
+   "path": "res://assets/props/enemy_skull.glb",
+   "aabb": [
+    -0.4594,
+    -0.3048,
+    -0.4746,
+    0.4598,
+    0.3033,
+    0.4637
+   ],
+   "tris": 99906
+  },
+  "enemy_slime": {
+   "path": "res://assets/props/enemy_slime.glb",
+   "aabb": [
+    -0.952,
+    -0.4108,
+    -0.9085,
+    0.9508,
+    0.4097,
+    0.9083
+   ],
+   "tris": 41299
+  },
+  "enemy_sporepod": {
+   "path": "res://assets/props/enemy_sporepod.glb",
+   "aabb": [
+    -0.9534,
+    -0.9051,
+    -0.9077,
+    0.9498,
+    0.8941,
+    0.8866
+   ],
+   "tris": 62604
+  },
+  "fx_ice_spikes": {
+   "path": "res://assets/props/fx_ice_spikes.glb",
+   "aabb": [
+    -0.7961,
+    -0.9527,
+    -0.8375,
+    0.8747,
+    0.9507,
+    0.8652
+   ],
+   "tris": 40214
+  },
+  "fx_meteor": {
+   "path": "res://assets/props/fx_meteor.glb",
+   "aabb": [
+    -0.948,
+    -0.9459,
+    -0.9399,
+    0.9501,
+    0.9447,
+    0.9421
+   ],
+   "tris": 31174
+  },
+  "fx_rock_spikes": {
+   "path": "res://assets/props/fx_rock_spikes.glb",
+   "aabb": [
+    -0.9341,
+    -0.9523,
+    -0.9146,
+    0.948,
+    0.9434,
+    0.8906
+   ],
+   "tris": 40923
+  },
+  "fx_root_spikes": {
+   "path": "res://assets/props/fx_root_spikes.glb",
+   "aabb": [
+    -0.646,
+    -0.9527,
+    -0.5861,
+    0.661,
+    0.9499,
+    0.6295
+   ],
+   "tris": 41401
+  },
+  "item_ember_token": {
+   "path": "res://assets/props/item_ember_token.glb",
+   "aabb": [
+    -0.8858,
+    -0.9518,
+    -0.3349,
+    0.8892,
+    0.9507,
+    0.3402
+   ],
+   "tris": 20594
+  },
+  "item_flask": {
+   "path": "res://assets/props/item_flask.glb",
+   "aabb": [
+    -0.6535,
+    -0.9517,
+    -0.6543,
+    0.6505,
+    0.9505,
+    0.6544
+   ],
+   "tris": 15092
+  },
+  "item_knight_sword": {
+   "path": "res://assets/props/item_knight_sword.glb",
+   "aabb": [
+    -0.1964,
+    -0.9519,
+    -0.0495,
+    0.1961,
+    0.9512,
+    0.0485
+   ],
+   "tris": 61664
+  },
+  "item_sword": {
+   "path": "res://assets/props/item_sword.glb",
+   "aabb": [
+    -0.2339,
+    -0.9517,
+    -0.0974,
+    0.2338,
+    0.9509,
+    0.0933
+   ],
+   "tris": 82778
+  },
+  "kit_cata_floor": {
+   "path": "res://assets/props/kit_cata_floor.glb",
+   "aabb": [
+    -0.9518,
+    -0.1378,
+    -0.9527,
+    0.9513,
+    0.1373,
+    0.9524
+   ],
+   "tris": 40507
+  },
+  "kit_cata_pillar": {
+   "path": "res://assets/props/kit_cata_pillar.glb",
+   "aabb": [
+    -0.2112,
+    -0.9518,
+    -0.2036,
+    0.2055,
+    0.951,
+    0.2027
+   ],
+   "tris": 51827
+  },
+  "kit_cata_wall": {
+   "path": "res://assets/props/kit_cata_wall.glb",
+   "aabb": [
+    -0.9522,
+    -0.8432,
+    -0.1905,
+    0.9508,
+    0.8477,
+    0.1894
+   ],
+   "tris": 40734
+  },
+  "kit_mine_floor": {
+   "path": "res://assets/props/kit_mine_floor.glb",
+   "aabb": [
+    -0.94,
+    -0.2129,
+    -0.9508,
+    0.9331,
+    0.2094,
+    0.9507
+   ],
+   "tris": 41194
+  },
+  "kit_mine_pillar": {
+   "path": "res://assets/props/kit_mine_pillar.glb",
+   "aabb": [
+    -0.5986,
+    -0.9519,
+    -0.1988,
+    0.5979,
+    0.9504,
+    0.215
+   ],
+   "tris": 51844
+  },
+  "kit_mine_wall": {
+   "path": "res://assets/props/kit_mine_wall.glb",
+   "aabb": [
+    -0.8956,
+    -0.952,
+    -0.3387,
+    0.8959,
+    0.9504,
+    0.3345
+   ],
+   "tris": 40037
+  },
+  "kit_mine_wall_door": {
+   "path": "res://assets/props/kit_mine_wall_door.glb",
+   "aabb": [
+    -0.9505,
+    -0.8688,
+    -0.1645,
+    0.9509,
+    0.869,
+    0.1733
+   ],
+   "tris": 39988
+  },
+  "kit_root_pillar": {
+   "path": "res://assets/props/kit_root_pillar.glb",
+   "aabb": [
+    -0.4195,
+    -0.9528,
+    -0.4095,
+    0.4143,
+    0.9502,
+    0.4226
+   ],
+   "tris": 52124
+  },
+  "kit_root_wall": {
+   "path": "res://assets/props/kit_root_wall.glb",
+   "aabb": [
+    -0.951,
+    -0.9521,
+    -0.228,
+    0.9712,
+    0.9514,
+    0.238
+   ],
+   "tris": 40657
+  },
+  "prop_crate": {
+   "path": "res://assets/props/prop_crate.glb",
+   "aabb": [
+    -0.9507,
+    -0.9172,
+    -0.9105,
+    0.9499,
+    0.9147,
+    0.916
+   ],
+   "tris": 36519
+  },
+  "prop_ember_keg": {
+   "path": "res://assets/props/prop_ember_keg.glb",
+   "aabb": [
+    -0.5718,
+    -0.9523,
+    -0.5704,
+    0.5713,
+    0.9508,
+    0.5694
+   ],
+   "tris": 39817
+  },
+  "prop_gothic_arch": {
+   "path": "res://assets/props/prop_gothic_arch.glb",
+   "aabb": [
+    -0.268,
+    -0.5001,
+    -0.2084,
+    0.2837,
+    0.2075,
+    0.2336
+   ],
+   "tris": 151042
+  },
+  "prop_hazard_basin": {
+   "path": "res://assets/props/prop_hazard_basin.glb",
+   "aabb": [
+    -0.9495,
+    -0.2138,
+    -0.9516,
+    0.946,
+    0.2152,
+    0.9508
+   ],
+   "tris": 39446
+  },
+  "prop_knight_statue": {
+   "path": "res://assets/props/prop_knight_statue.glb",
+   "aabb": [
+    -0.1723,
+    -0.4552,
+    -0.1103,
+    0.1684,
+    0.4164,
+    0.1313
+   ],
+   "tris": 153823
+  },
+  "prop_mandala": {
+   "path": "res://assets/props/prop_mandala.glb",
+   "aabb": [
+    -0.9214,
+    -0.6497,
+    -0.0259,
+    0.9426,
+    0.6564,
+    0.0278
+   ],
+   "tris": 123522
+  },
+  "prop_mine_cart": {
+   "path": "res://assets/props/prop_mine_cart.glb",
+   "aabb": [
+    -0.9517,
+    -0.6507,
+    -0.5112,
+    0.9496,
+    0.6431,
+    0.5076
+   ],
+   "tris": 61719
+  },
+  "prop_throne_crimson": {
+   "path": "res://assets/props/prop_throne_crimson.glb",
+   "aabb": [
+    -0.4913,
+    -0.9521,
+    -0.4767,
+    0.4838,
+    0.9512,
+    0.4761
+   ],
+   "tris": 205906
+  },
+  "prop_throne_teal": {
+   "path": "res://assets/props/prop_throne_teal.glb",
+   "aabb": [
+    -0.6053,
+    -0.9521,
+    -0.46,
+    0.6032,
+    0.9497,
+    0.4579
+   ],
+   "tris": 196278
+  },
+  "prop_urn": {
+   "path": "res://assets/props/prop_urn.glb",
+   "aabb": [
+    -0.4297,
+    -0.9516,
+    -0.4292,
+    0.429,
+    0.9512,
+    0.4289
+   ],
+   "tris": 40809
+  },
+  "root_censer": {
+   "path": "res://assets/props/root_censer.glb",
+   "aabb": [
+    -0.493,
+    -0.9445,
+    -0.4287,
+    0.4965,
+    0.9507,
+    0.4302
+   ],
+   "tris": 62261
+  },
+  "root_heart": {
+   "path": "res://assets/props/root_heart.glb",
+   "aabb": [
+    -0.9587,
+    -0.8152,
+    -0.9645,
+    0.9383,
+    0.8074,
+    0.9245
+   ],
+   "tris": 259268
+  },
+  "root_tendrils": {
+   "path": "res://assets/props/root_tendrils.glb",
+   "aabb": [
+    -0.8423,
+    -0.9524,
+    -0.7048,
+    0.824,
+    0.9506,
+    0.7046
+   ],
+   "tris": 82027
+  },
+  "sys_chest": {
+   "path": "res://assets/props/sys_chest.glb",
+   "aabb": [
+    -0.951,
+    -0.775,
+    -0.726,
+    0.9507,
+    0.7877,
+    0.724
+   ],
+   "tris": 37033
+  },
+  "sys_cocoon": {
+   "path": "res://assets/props/sys_cocoon.glb",
+   "aabb": [
+    -0.6813,
+    -0.9527,
+    -0.6528,
+    0.688,
+    0.9503,
+    0.6425
+   ],
+   "tris": 103718
+  },
+  "sys_ember_well": {
+   "path": "res://assets/props/sys_ember_well.glb",
+   "aabb": [
+    -0.9515,
+    -0.8267,
+    -0.9487,
+    0.9488,
+    0.8245,
+    0.9508
+   ],
+   "tris": 101769
+  },
+  "sys_memorial": {
+   "path": "res://assets/props/sys_memorial.glb",
+   "aabb": [
+    -0.6152,
+    -0.9527,
+    -0.6021,
+    0.5963,
+    0.9508,
+    0.5969
+   ],
+   "tris": 61670
+  },
+  "sys_memorial_wall": {
+   "path": "res://assets/props/sys_memorial_wall.glb",
+   "aabb": [
+    -0.9517,
+    -0.605,
+    -0.1362,
+    0.9507,
+    0.6039,
+    0.136
+   ],
+   "tris": 76433
+  },
+  "sys_orrery": {
+   "path": "res://assets/props/sys_orrery.glb",
+   "aabb": [
+    -0.7282,
+    -0.9524,
+    -0.4448,
+    0.7281,
+    0.9491,
+    0.4648
+   ],
+   "tris": 122645
+  },
+  "sys_rootway": {
+   "path": "res://assets/props/sys_rootway.glb",
+   "aabb": [
+    -0.9517,
+    -0.1568,
+    -0.9145,
+    0.9321,
+    0.151,
+    0.9232
+   ],
+   "tris": 61852
+  },
+  "town_banner": {
+   "path": "res://assets/props/town_banner.glb",
+   "aabb": [
+    -0.2623,
+    -0.9523,
+    -0.16,
+    0.2604,
+    0.9512,
+    0.1617
+   ],
+   "tris": 30122
+  },
+  "town_barrels": {
+   "path": "res://assets/props/town_barrels.glb",
+   "aabb": [
+    -0.9126,
+    -0.81,
+    -0.9526,
+    0.9167,
+    0.7993,
+    0.9499
+   ],
+   "tris": 38276
+  },
+  "town_board": {
+   "path": "res://assets/props/town_board.glb",
+   "aabb": [
+    -0.8677,
+    -0.9519,
+    -0.3042,
+    0.857,
+    0.9504,
+    0.3033
+   ],
+   "tris": 27597
+  },
+  "town_gate_tower": {
+   "path": "res://assets/props/town_gate_tower.glb",
+   "aabb": [
+    -0.2237,
+    -0.952,
+    -0.2955,
+    0.2245,
+    0.9509,
+    0.3003
+   ],
+   "tris": 87543
+  },
+  "town_house_a": {
+   "path": "res://assets/props/town_house_a.glb",
+   "aabb": [
+    -0.432,
+    -0.9525,
+    -0.4852,
+    0.4367,
+    0.9508,
+    0.483
+   ],
+   "tris": 151474
+  },
+  "town_house_b": {
+   "path": "res://assets/props/town_house_b.glb",
+   "aabb": [
+    -0.9527,
+    -0.902,
+    -0.538,
+    0.9496,
+    0.8987,
+    0.5494
+   ],
+   "tris": 145814
+  },
+  "town_lamp": {
+   "path": "res://assets/props/town_lamp.glb",
+   "aabb": [
+    -0.3238,
+    -0.9521,
+    -0.156,
+    0.3295,
+    0.9501,
+    0.1568
+   ],
+   "tris": 30434
+  },
+  "town_lantern_tower": {
+   "path": "res://assets/props/town_lantern_tower.glb",
+   "aabb": [
+    -0.2152,
+    -0.9522,
+    -0.2212,
+    0.2165,
+    0.9517,
+    0.2257
+   ],
+   "tris": 118438
+  },
+  "town_stall": {
+   "path": "res://assets/props/town_stall.glb",
+   "aabb": [
+    -0.9506,
+    -0.8289,
+    -0.5045,
+    0.9312,
+    0.8262,
+    0.5227
+   ],
+   "tris": 60344
+  },
+  "town_tree": {
+   "path": "res://assets/props/town_tree.glb",
+   "aabb": [
+    -0.9537,
+    -0.939,
+    -0.7499,
+    0.9497,
+    0.9346,
+    0.7218
+   ],
+   "tris": 83566
+  },
+  "town_wall": {
+   "path": "res://assets/props/town_wall.glb",
+   "aabb": [
+    -0.9486,
+    -0.9217,
+    -0.1543,
+    0.9506,
+    0.9196,
+    0.1555
+   ],
+   "tris": 60665
+  },
+  "town_well": {
+   "path": "res://assets/props/town_well.glb",
+   "aabb": [
+    -0.7797,
+    -0.952,
+    -0.6155,
+    0.7564,
+    0.9508,
+    0.6147
+   ],
+   "tris": 60366
+  },
+  "trap_spikes": {
+   "path": "res://assets/props/trap_spikes.glb",
+   "aabb": [
+    -0.9518,
+    -0.2756,
+    -0.9464,
+    0.9507,
+    0.2838,
+    0.9439
+   ],
+   "tris": 27447
+  },
+  "user_katana": {
+   "path": "res://assets/props/user_katana.glb",
+   "aabb": [
+    -0.0992,
+    -0.9518,
+    -0.0996,
+    0.0987,
+    0.9514,
+    0.0985
+   ],
+   "tris": 60000,
+   "by": "user"
+  },
+  "user_lava_sword": {
+   "path": "res://assets/props/user_lava_sword.glb",
+   "aabb": [
+    -0.2668,
+    -0.9514,
+    -0.1041,
+    0.2653,
+    0.9506,
+    0.1027
+   ],
+   "tris": 60000,
+   "by": "user"
+  },
+  "user_lava_shield": {
+   "path": "res://assets/props/user_lava_shield.glb",
+   "aabb": [
+    -0.8923,
+    -0.952,
+    -0.2477,
+    0.8915,
+    0.95,
+    0.2511
+   ],
+   "tris": 100000,
+   "by": "user"
+  },
+  "user_samurai_armour": {
+   "path": "res://assets/props/user_samurai_armour.glb",
+   "aabb": [
+    -0.9448,
+    -0.9522,
+    -0.4457,
+    0.9416,
+    0.9503,
+    0.4483
+   ],
+   "tris": 200000,
+   "by": "user"
+  },
+  "user_samurai_boots": {
+   "path": "res://assets/props/user_samurai_boots.glb",
+   "aabb": [
+    -0.6862,
+    -0.9521,
+    -0.5936,
+    0.687,
+    0.9506,
+    0.5709
+   ],
+   "tris": 120000,
+   "by": "user"
+  },
+  "user_knight_sword": {
+   "path": "res://assets/props/user_knight_sword.glb",
+   "aabb": [
+    -0.2339,
+    -0.9517,
+    -0.0974,
+    0.2338,
+    0.9507,
+    0.0933
+   ],
+   "tris": 51525,
+   "by": "user"
+  },
+  "user_claude_kit": {
+   "path": "res://assets/props/user_claude_kit.glb",
+   "aabb": [
+    -0.7573,
+    -0.9394,
+    -0.1231,
+    0.7663,
+    0.95,
+    0.1236
+   ],
+   "tris": 38935,
+   "by": "user"
+  }
+ },
+ "chars": {
+  "user_samurai": {
+   "path": "res://assets/chars/user_samurai.glb",
+   "height": 1.7,
+   "kit": "NPC",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "attack3": "attack3",
+    "heavy": "heavy",
+    "dodge": "dodge",
+    "hit": "hit",
+    "death": "death",
+    "rise": "rise",
+    "drink": "drink",
+    "cast": "cast"
+   },
+   "tris": 300000,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_demon": {
+   "path": "res://assets/chars/user_demon.glb",
+   "height": 1.7,
+   "kit": "ENEMY",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 300000,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_drixelax": {
+   "path": "res://assets/chars/user_drixelax.glb",
+   "height": 1.7,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 30357,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_barkhulk": {
+   "path": "res://assets/chars/user_barkhulk.glb",
+   "height": 1.7,
+   "kit": "GOLEM",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 30872,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_imp": {
+   "path": "res://assets/chars/user_imp.glb",
+   "height": 1.7,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 41934,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_mosscap": {
+   "path": "res://assets/chars/user_mosscap.glb",
+   "height": 1.7,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 49627,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_mossbound": {
+   "path": "res://assets/chars/user_mossbound.glb",
+   "height": 1.7,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 47379,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_abbot": {
+   "path": "res://assets/chars/user_abbot.glb",
+   "height": 1.7,
+   "kit": "CASTER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "cast1": "cast1",
+    "cast2": "cast2",
+    "slam": "slam",
+    "summon": "summon",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 41466,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_wraith": {
+   "path": "res://assets/chars/user_wraith.glb",
+   "height": 1.7,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 52116,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_myc_warden": {
+   "path": "res://assets/chars/user_myc_warden.glb",
+   "height": 1.7,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 26186,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_flame_warden": {
+   "path": "res://assets/chars/user_flame_warden.glb",
+   "height": 1.7,
+   "kit": "CASTER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "cast1": "cast1",
+    "cast2": "cast2",
+    "slam": "slam",
+    "summon": "summon",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 34421,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_slime_behemoth": {
+   "path": "res://assets/chars/user_slime_behemoth.glb",
+   "height": 1.7,
+   "kit": "GOLEM",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 41580,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_claude_knight": {
+   "path": "res://assets/chars/user_claude_knight.glb",
+   "height": 1.7,
+   "kit": "BOSS",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "spin": "spin",
+    "combo": "combo",
+    "sweep": "sweep",
+    "taunt": "taunt",
+    "cast": "cast",
+    "slam": "slam",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 40318,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_gearblade": {
+   "path": "res://assets/chars/user_gearblade.glb",
+   "height": 1.7,
+   "kit": "PLAYER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "attack3": "attack3",
+    "heavy": "heavy",
+    "dodge": "dodge",
+    "hit": "hit",
+    "death": "death",
+    "rise": "rise",
+    "drink": "drink",
+    "cast": "cast"
+   },
+   "tris": 32077,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_valkyrie": {
+   "path": "res://assets/chars/user_valkyrie.glb",
+   "height": 1.7,
+   "kit": "BOSS",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "spin": "spin",
+    "combo": "combo",
+    "sweep": "sweep",
+    "taunt": "taunt",
+    "cast": "cast",
+    "slam": "slam",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 39372,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_codex": {
+   "path": "res://assets/chars/user_codex.glb",
+   "height": 1.7,
+   "kit": "NPC",
+   "anims": {
+    "idle": "idle",
+    "idle2": "idle2",
+    "drink": "drink",
+    "wave": "wave"
+   },
+   "tris": 31305,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "user_sillaex": {
+   "path": "res://assets/chars/user_sillaex.glb",
+   "height": 1.7,
+   "kit": "PLAYER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "attack3": "attack3",
+    "heavy": "heavy",
+    "dodge": "dodge",
+    "hit": "hit",
+    "death": "death",
+    "rise": "rise",
+    "drink": "drink",
+    "cast": "cast"
+   },
+   "tris": 28665,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
+  "ascended": {
+   "path": "res://assets/chars/ascended.glb",
+   "height": 2.4,
+   "kit": "BOSS",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "spin": "spin",
+    "combo": "combo",
+    "sweep": "sweep",
+    "taunt": "taunt",
+    "cast": "cast",
+    "slam": "slam",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 310608,
+   "skeleton": "mixamo"
+  },
+  "beastfolk": {
+   "path": "res://assets/chars/beastfolk.glb",
+   "height": 2.1,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 207726,
+   "skeleton": "mixamo"
+  },
+  "crimson_ascendant": {
+   "path": "res://assets/chars/crimson_ascendant.glb",
+   "height": 2.2,
+   "kit": "BOSS",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "spin": "spin",
+    "combo": "combo",
+    "sweep": "sweep",
+    "taunt": "taunt",
+    "cast": "cast",
+    "slam": "slam",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 260200,
+   "skeleton": "mixamo"
+  },
+  "crimsontaken": {
+   "path": "res://assets/chars/crimsontaken.glb",
+   "height": 1.9,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 124598,
+   "skeleton": "mixamo"
+  },
+  "cultist": {
+   "path": "res://assets/chars/cultist.glb",
+   "height": 1.9,
+   "kit": "CASTER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "cast1": "cast1",
+    "cast2": "cast2",
+    "slam": "slam",
+    "summon": "summon",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 121585,
+   "skeleton": "mixamo"
+  },
+  "gloom_champion": {
+   "path": "res://assets/chars/gloom_champion.glb",
+   "height": 2.1,
+   "kit": "BOSS",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "spin": "spin",
+    "combo": "combo",
+    "sweep": "sweep",
+    "taunt": "taunt",
+    "cast": "cast",
+    "slam": "slam",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 207438,
+   "skeleton": "mixamo"
+  },
+  "gloomtaken": {
+   "path": "res://assets/chars/gloomtaken.glb",
+   "height": 1.9,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 124283,
+   "skeleton": "mixamo"
+  },
+  "goblin": {
+   "path": "res://assets/chars/goblin.glb",
+   "height": 1.2,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 103052,
+   "skeleton": "mixamo"
+  },
+  "golem_amethyst": {
+   "path": "res://assets/chars/golem_amethyst.glb",
+   "height": 2.6,
+   "kit": "GOLEM",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 154030,
+   "skeleton": "mixamo"
+  },
+  "golem_emerald": {
+   "path": "res://assets/chars/golem_emerald.glb",
+   "height": 2.6,
+   "kit": "GOLEM",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 153815,
+   "skeleton": "mixamo"
+  },
+  "golem_frost": {
+   "path": "res://assets/chars/golem_frost.glb",
+   "height": 2.6,
+   "kit": "GOLEM",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 153787,
+   "skeleton": "mixamo"
+  },
+  "golem_obsidian": {
+   "path": "res://assets/chars/golem_obsidian.glb",
+   "height": 2.6,
+   "kit": "GOLEM",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 153360,
+   "skeleton": "mixamo"
+  },
+  "golem_sapphire": {
+   "path": "res://assets/chars/golem_sapphire.glb",
+   "height": 2.6,
+   "kit": "GOLEM",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 154507,
+   "skeleton": "mixamo"
+  },
+  "golem_topaz": {
+   "path": "res://assets/chars/golem_topaz.glb",
+   "height": 2.6,
+   "kit": "GOLEM",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "attack1": "attack1",
+    "slam": "slam",
+    "attack2": "attack2",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 154853,
+   "skeleton": "mixamo"
+  },
+  "knight_body": {
+   "path": "res://assets/chars/knight_body.glb",
+   "height": 1.85,
+   "kit": "PLAYER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "attack3": "attack3",
+    "heavy": "heavy",
+    "dodge": "dodge",
+    "hit": "hit",
+    "death": "death",
+    "rise": "rise",
+    "drink": "drink",
+    "cast": "cast"
+   },
+   "tris": 309300,
+   "skeleton": "mixamo"
+  },
+  "nightfox": {
+   "path": "res://assets/chars/nightfox.glb",
+   "height": 1.7,
+   "kit": "PLAYER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "attack3": "attack3",
+    "heavy": "heavy",
+    "dodge": "dodge",
+    "hit": "hit",
+    "death": "death",
+    "rise": "rise",
+    "drink": "drink",
+    "cast": "cast"
+   },
+   "tris": 309562,
+   "skeleton": "mixamo"
+  },
+  "paladin": {
+   "path": "res://assets/chars/paladin.glb",
+   "height": 2.3,
+   "kit": "BOSS",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "spin": "spin",
+    "combo": "combo",
+    "sweep": "sweep",
+    "taunt": "taunt",
+    "cast": "cast",
+    "slam": "slam",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 308819,
+   "skeleton": "mixamo"
+  },
+  "priest": {
+   "path": "res://assets/chars/priest.glb",
+   "height": 1.9,
+   "kit": "CASTER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "cast1": "cast1",
+    "cast2": "cast2",
+    "slam": "slam",
+    "summon": "summon",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 307033,
+   "skeleton": "mixamo"
+  },
+  "skeleton": {
+   "path": "res://assets/chars/skeleton.glb",
+   "height": 1.8,
+   "kit": "MOB",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "throw": "throw",
+    "shoot": "shoot",
+    "roar": "roar",
+    "hit": "hit",
+    "death": "death"
+   },
+   "tris": 104089,
+   "skeleton": "mixamo"
+  },
+  "unwritten": {
+   "path": "res://assets/chars/unwritten.glb",
+   "height": 1.8,
+   "kit": "PLAYER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "attack3": "attack3",
+    "heavy": "heavy",
+    "dodge": "dodge",
+    "hit": "hit",
+    "death": "death",
+    "rise": "rise",
+    "drink": "drink",
+    "cast": "cast"
+   },
+   "tris": 309911,
+   "skeleton": "mixamo"
+  },
+  "warden": {
+   "path": "res://assets/chars/warden.glb",
+   "height": 1.7,
+   "kit": "NPC",
+   "anims": {
+    "idle": "idle",
+    "idle2": "idle2",
+    "drink": "drink",
+    "wave": "wave"
+   },
+   "tris": 154686,
+   "skeleton": "mixamo"
+  }
+ },
+ "textures": {
+  "icon_arm_fox_arms_t1": "res://assets/ui/gear/arm_fox_arms_t1.png",
+  "icon_arm_fox_arms_t3": "res://assets/ui/gear/arm_fox_arms_t3.png",
+  "skin_arm_fox_arms_t2_albedo": "res://assets/tex/skin_arm_fox_arms_t2_albedo.jpg",
+  "skin_arm_fox_arms_t2_orm": "res://assets/tex/skin_arm_fox_arms_t2_orm.jpg",
+  "skin_arm_fox_arms_t2_normal": "res://assets/tex/skin_arm_fox_arms_t2_normal.jpg",
+  "icon_arm_fox_arms_t2": "res://assets/ui/gear/arm_fox_arms_t2.png",
+  "icon_arm_fox_chest_t1": "res://assets/ui/gear/arm_fox_chest_t1.png",
+  "icon_arm_fox_chest_t3": "res://assets/ui/gear/arm_fox_chest_t3.png",
+  "skin_arm_fox_chest_t2_albedo": "res://assets/tex/skin_arm_fox_chest_t2_albedo.jpg",
+  "skin_arm_fox_chest_t2_orm": "res://assets/tex/skin_arm_fox_chest_t2_orm.jpg",
+  "skin_arm_fox_chest_t2_normal": "res://assets/tex/skin_arm_fox_chest_t2_normal.jpg",
+  "icon_arm_fox_chest_t2": "res://assets/ui/gear/arm_fox_chest_t2.png",
+  "icon_arm_fox_head_t1": "res://assets/ui/gear/arm_fox_head_t1.png",
+  "icon_arm_fox_head_t3": "res://assets/ui/gear/arm_fox_head_t3.png",
+  "skin_arm_fox_head_t2_albedo": "res://assets/tex/skin_arm_fox_head_t2_albedo.jpg",
+  "skin_arm_fox_head_t2_orm": "res://assets/tex/skin_arm_fox_head_t2_orm.jpg",
+  "skin_arm_fox_head_t2_normal": "res://assets/tex/skin_arm_fox_head_t2_normal.jpg",
+  "icon_arm_fox_head_t2": "res://assets/ui/gear/arm_fox_head_t2.png",
+  "icon_arm_fox_shoulder_t1": "res://assets/ui/gear/arm_fox_shoulder_t1.png",
+  "icon_arm_fox_shoulder_t3": "res://assets/ui/gear/arm_fox_shoulder_t3.png",
+  "skin_arm_fox_shoulder_t2_albedo": "res://assets/tex/skin_arm_fox_shoulder_t2_albedo.jpg",
+  "skin_arm_fox_shoulder_t2_orm": "res://assets/tex/skin_arm_fox_shoulder_t2_orm.jpg",
+  "skin_arm_fox_shoulder_t2_normal": "res://assets/tex/skin_arm_fox_shoulder_t2_normal.jpg",
+  "icon_arm_fox_shoulder_t2": "res://assets/ui/gear/arm_fox_shoulder_t2.png",
+  "icon_arm_knight_chest_t1": "res://assets/ui/gear/arm_knight_chest_t1.png",
+  "icon_arm_knight_chest_t3": "res://assets/ui/gear/arm_knight_chest_t3.png",
+  "skin_arm_knight_chest_t2_albedo": "res://assets/tex/skin_arm_knight_chest_t2_albedo.jpg",
+  "skin_arm_knight_chest_t2_orm": "res://assets/tex/skin_arm_knight_chest_t2_orm.jpg",
+  "skin_arm_knight_chest_t2_normal": "res://assets/tex/skin_arm_knight_chest_t2_normal.jpg",
+  "icon_arm_knight_chest_t2": "res://assets/ui/gear/arm_knight_chest_t2.png",
+  "icon_arm_knight_head_t1": "res://assets/ui/gear/arm_knight_head_t1.png",
+  "icon_arm_knight_head_t3": "res://assets/ui/gear/arm_knight_head_t3.png",
+  "skin_arm_knight_head_t2_albedo": "res://assets/tex/skin_arm_knight_head_t2_albedo.jpg",
+  "skin_arm_knight_head_t2_orm": "res://assets/tex/skin_arm_knight_head_t2_orm.jpg",
+  "skin_arm_knight_head_t2_normal": "res://assets/tex/skin_arm_knight_head_t2_normal.jpg",
+  "icon_arm_knight_head_t2": "res://assets/ui/gear/arm_knight_head_t2.png",
+  "icon_arm_knight_legs_t1": "res://assets/ui/gear/arm_knight_legs_t1.png",
+  "icon_arm_knight_legs_t3": "res://assets/ui/gear/arm_knight_legs_t3.png",
+  "skin_arm_knight_legs_t2_albedo": "res://assets/tex/skin_arm_knight_legs_t2_albedo.jpg",
+  "skin_arm_knight_legs_t2_orm": "res://assets/tex/skin_arm_knight_legs_t2_orm.jpg",
+  "skin_arm_knight_legs_t2_normal": "res://assets/tex/skin_arm_knight_legs_t2_normal.jpg",
+  "icon_arm_knight_legs_t2": "res://assets/ui/gear/arm_knight_legs_t2.png",
+  "icon_arm_knight_shoulder_t1": "res://assets/ui/gear/arm_knight_shoulder_t1.png",
+  "icon_arm_knight_shoulder_t3": "res://assets/ui/gear/arm_knight_shoulder_t3.png",
+  "skin_arm_knight_shoulder_t2_albedo": "res://assets/tex/skin_arm_knight_shoulder_t2_albedo.jpg",
+  "skin_arm_knight_shoulder_t2_orm": "res://assets/tex/skin_arm_knight_shoulder_t2_orm.jpg",
+  "skin_arm_knight_shoulder_t2_normal": "res://assets/tex/skin_arm_knight_shoulder_t2_normal.jpg",
+  "icon_arm_knight_shoulder_t2": "res://assets/ui/gear/arm_knight_shoulder_t2.png",
+  "icon_arm_nil_chest_t1": "res://assets/ui/gear/arm_nil_chest_t1.png",
+  "icon_arm_nil_chest_t3": "res://assets/ui/gear/arm_nil_chest_t3.png",
+  "skin_arm_nil_chest_t2_albedo": "res://assets/tex/skin_arm_nil_chest_t2_albedo.jpg",
+  "skin_arm_nil_chest_t2_orm": "res://assets/tex/skin_arm_nil_chest_t2_orm.jpg",
+  "skin_arm_nil_chest_t2_normal": "res://assets/tex/skin_arm_nil_chest_t2_normal.jpg",
+  "icon_arm_nil_chest_t2": "res://assets/ui/gear/arm_nil_chest_t2.png",
+  "icon_arm_nil_head_t1": "res://assets/ui/gear/arm_nil_head_t1.png",
+  "icon_arm_nil_head_t3": "res://assets/ui/gear/arm_nil_head_t3.png",
+  "skin_arm_nil_head_t2_albedo": "res://assets/tex/skin_arm_nil_head_t2_albedo.jpg",
+  "skin_arm_nil_head_t2_orm": "res://assets/tex/skin_arm_nil_head_t2_orm.jpg",
+  "skin_arm_nil_head_t2_normal": "res://assets/tex/skin_arm_nil_head_t2_normal.jpg",
+  "icon_arm_nil_head_t2": "res://assets/ui/gear/arm_nil_head_t2.png",
+  "icon_arm_nil_legs_t1": "res://assets/ui/gear/arm_nil_legs_t1.png",
+  "icon_arm_nil_legs_t3": "res://assets/ui/gear/arm_nil_legs_t3.png",
+  "skin_arm_nil_legs_t2_albedo": "res://assets/tex/skin_arm_nil_legs_t2_albedo.jpg",
+  "skin_arm_nil_legs_t2_orm": "res://assets/tex/skin_arm_nil_legs_t2_orm.jpg",
+  "skin_arm_nil_legs_t2_normal": "res://assets/tex/skin_arm_nil_legs_t2_normal.jpg",
+  "icon_arm_nil_legs_t2": "res://assets/ui/gear/arm_nil_legs_t2.png",
+  "icon_arm_nil_shoulder_t1": "res://assets/ui/gear/arm_nil_shoulder_t1.png",
+  "icon_arm_nil_shoulder_t3": "res://assets/ui/gear/arm_nil_shoulder_t3.png",
+  "skin_arm_nil_shoulder_t2_albedo": "res://assets/tex/skin_arm_nil_shoulder_t2_albedo.jpg",
+  "skin_arm_nil_shoulder_t2_orm": "res://assets/tex/skin_arm_nil_shoulder_t2_orm.jpg",
+  "skin_arm_nil_shoulder_t2_normal": "res://assets/tex/skin_arm_nil_shoulder_t2_normal.jpg",
+  "icon_arm_nil_shoulder_t2": "res://assets/ui/gear/arm_nil_shoulder_t2.png",
+  "armourer_sigil": "res://assets/ui/armourer_sigil.png",
+  "tex_arm_fox_t3": "res://assets/tex/tex_arm_fox_t3_albedo.jpg",
+  "tex_arm_fox_t3_n": "res://assets/tex/tex_arm_fox_t3_normal.jpg",
+  "tex_arm_knight_t3": "res://assets/tex/tex_arm_knight_t3_albedo.jpg",
+  "tex_arm_knight_t3_n": "res://assets/tex/tex_arm_knight_t3_normal.jpg",
+  "tex_arm_nil_t3": "res://assets/tex/tex_arm_nil_t3_albedo.jpg",
+  "tex_arm_nil_t3_n": "res://assets/tex/tex_arm_nil_t3_normal.jpg",
+  "tex_cata_floor": "res://assets/tex/tex_cata_floor_albedo.jpg",
+  "tex_cata_floor_n": "res://assets/tex/tex_cata_floor_normal.jpg",
+  "tex_cata_wall": "res://assets/tex/tex_cata_wall_albedo.jpg",
+  "tex_cata_wall_n": "res://assets/tex/tex_cata_wall_normal.jpg",
+  "tex_mine_floor": "res://assets/tex/tex_mine_floor_albedo.jpg",
+  "tex_mine_floor_n": "res://assets/tex/tex_mine_floor_normal.jpg",
+  "tex_mine_wall": "res://assets/tex/tex_mine_wall_albedo.jpg",
+  "tex_mine_wall_n": "res://assets/tex/tex_mine_wall_normal.jpg",
+  "tex_root_floor": "res://assets/tex/tex_root_floor_albedo.jpg",
+  "tex_root_floor_n": "res://assets/tex/tex_root_floor_normal.jpg",
+  "tex_root_wall": "res://assets/tex/tex_root_wall_albedo.jpg",
+  "tex_root_wall_n": "res://assets/tex/tex_root_wall_normal.jpg",
+  "tex_town_cobble": "res://assets/tex/tex_town_cobble_albedo.jpg",
+  "tex_town_cobble_n": "res://assets/tex/tex_town_cobble_normal.jpg",
+  "tex_town_dirt": "res://assets/tex/tex_town_dirt_albedo.jpg",
+  "tex_town_dirt_n": "res://assets/tex/tex_town_dirt_normal.jpg",
+  "ui_title": "res://assets/ui/ui_title.jpg",
+  "vista_01": "res://assets/ui/vistas/vista_01.jpg",
+  "vista_02": "res://assets/ui/vistas/vista_02.jpg",
+  "vista_03": "res://assets/ui/vistas/vista_03.jpg",
+  "vista_04": "res://assets/ui/vistas/vista_04.jpg",
+  "vista_05": "res://assets/ui/vistas/vista_05.jpg",
+  "vista_06": "res://assets/ui/vistas/vista_06.jpg",
+  "vista_07": "res://assets/ui/vistas/vista_07.jpg",
+  "vista_08": "res://assets/ui/vistas/vista_08.jpg",
+  "vista_09": "res://assets/ui/vistas/vista_09.jpg",
+  "vista_10": "res://assets/ui/vistas/vista_10.jpg",
+  "vista_11": "res://assets/ui/vistas/vista_11.jpg"
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "name": "user_demon",
+ "target": "/home/claude/pipeline/user_assets/user_demon.glb",
+ "donor": "golem_obsidian",
+ "height": 2.3,
+ "smooth": 14,
+ "joints": {
+  "Hips": [0.0, 1.2, -0.04],
+  "Spine": [0.0, 1.32, -0.05],
+  "Spine1": [0.0, 1.44, -0.06],
+  "Spine2": [0.0, 1.56, -0.07],
+  "Neck": [0.0, 1.68, -0.01],
+  "Head": [0.0, 1.8, 0.08],
+  "HeadTop_End": [0.0, 2.05, 0.2],
+  "headfront": [0.0, 1.85, 0.3],
+  "LeftShoulder": [0.08, 1.66, -0.05],
+  "LeftArm": [0.32, 1.65, -0.05],
+  "LeftForeArm": [0.49, 1.32, -0.07],
+  "LeftHand": [0.627, 1.03, 0.03],
+  "LeftHandMiddle4": [0.66, 0.8, 0.08],
+  "LeftUpLeg": [0.2, 1.09, -0.04],
+  "LeftLeg": [0.363, 0.657, -0.03],
+  "LeftFoot": [0.405, 0.2, -0.09],
+  "LeftToeBase": [0.44, 0.05, 0.1],
+  "LeftToe_End": [0.47, 0.04, 0.3]
+ },
+ "regions": [
+  {"min": [-2.0, 1.95, -2.0], "max": [2.0, 3.0, 2.0], "joints": {"Head": 1.0}, "mix": 1.0},
+  {"min": [-0.55, 1.04, -0.6], "max": [0.55, 1.3, 0.6], "joints": {"Hips": 1.0}, "mix": 0.55}
+ ]
+}

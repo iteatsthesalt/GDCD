@@ -1,0 +1,274 @@
+extends Node
+## Persistent state: the world that never rewinds, the shared ember bank, the constellation,
+## living characters and the Memorial of the ones that ended.
+
+const PATH := "user://ashroot_save.json"
+const TEST_PATH := "user://ashroot_autotest.json"
+
+signal changed
+
+var data: Dictionary = {}
+var _dirty := false
+var _timer := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_game()
+
+
+func _process(delta: float) -> void:
+	if _dirty:
+		_timer += delta
+		if _timer > 2.0:
+			write()
+
+
+func fresh() -> Dictionary:
+	return {
+		"version": 1,
+		"world": {
+			"seed": int(Time.get_unix_time_from_system()) % 2000000000 + randi() % 9973,
+			"created": int(Time.get_unix_time_from_system()),
+			"sinkhole_open": false,
+			"boss_dead": {},
+			"chaos_lords": [],
+			"pits": [],
+			"monuments": [],
+			"opened": {},
+			"weapon": {"state": "buried", "floor": 0},
+			"hub_tier": 0,
+			"cycle": 0,
+			"lives_begun": 0,
+		},
+		"bank": {"embers": 0, "spent_total": 0, "spent_window": 0, "deposited_total": 0},
+		"stars": {"owned": ["core"]},
+		"meta": {
+			"deaths": 0, "hidden_resist": 0.0, "next_chaos": 0.0, "next_luck": 0.0,
+			"triumphs": {"knight": 0, "nightfox": 0, "unwritten": 0},
+			"playtime": {"knight": 0.0, "nightfox": 0.0, "unwritten": 0.0},
+			"incarnations": {"knight": 0, "nightfox": 0, "unwritten": 0},
+			"dive_best": 0, "dive_runs": 0, "seen_intro": false, "seen_rise": false,
+		},
+		"lives": [],
+		"memorial": [],
+		"tamed": [],
+		"settings": {"heat": 0, "mode": 0, "master": 0.85, "music": 0.55, "sfx": 0.9, "shake": true,
+			"fullscreen": true, "quality": 2, "touch": false, "bloom": 1.0, "look": 1.0, "invert_y": false, "follow": true,
+			# effects: screen effects at all, full-strength flashes, film grain, a screen filter,
+			# controller rumble, blood, floating damage numbers
+			"post": true, "flash": true, "grain": 0.0, "filter": 0, "rumble": true, "blood": true, "numbers": true},
+	}
+
+
+func load_game() -> void:
+	data = fresh()
+	if G.autotest:
+		return      # the self-test always starts from a clean world and never touches the real save
+	if FileAccess.file_exists(PATH):
+		var f := FileAccess.open(PATH, FileAccess.READ)
+		if f:
+			var parsed = JSON.parse_string(f.get_as_text())
+			if typeof(parsed) == TYPE_DICTIONARY and parsed.has("world"):
+				_merge(data, parsed)
+
+
+func _merge(base: Dictionary, incoming: Dictionary) -> void:
+	## Keep new default keys while taking every saved value.
+	for k in incoming:
+		if base.has(k) and typeof(base[k]) == TYPE_DICTIONARY and typeof(incoming[k]) == TYPE_DICTIONARY:
+			_merge(base[k], incoming[k])
+		else:
+			base[k] = incoming[k]
+
+
+func mark() -> void:
+	_dirty = true
+	changed.emit()
+
+
+func write() -> void:
+	_dirty = false
+	_timer = 0.0
+	var f := FileAccess.open(TEST_PATH if G.autotest else PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(data, "\t"))
+
+
+func wipe() -> void:
+	var keep: Dictionary = data["settings"].duplicate(true)
+	data = fresh()
+	data["settings"] = keep
+	write()
+	changed.emit()
+
+
+# --- shortcuts ----------------------------------------------------------------------------------
+var world: Dictionary:
+	get: return data["world"]
+var bank: Dictionary:
+	get: return data["bank"]
+var meta: Dictionary:
+	get: return data["meta"]
+var settings: Dictionary:
+	get: return data["settings"]
+
+
+func mode() -> int:
+	return int(settings.get("mode", 0))
+
+
+func heat() -> int:
+	return int(settings.get("heat", 0))
+
+
+# --- lives --------------------------------------------------------------------------------------
+func living() -> Array:
+	return data["lives"].filter(func(l): return l.get("alive", false))
+
+
+func living_of(being: String):
+	for l in data["lives"]:
+		if l.get("alive", false) and l["being"] == being:
+			return l
+	return null
+
+
+func begin_life(being: String) -> Dictionary:
+	## Rise from Ashes: a new level-one incarnation of the same being enters the unchanged world.
+	var info: Dictionary = G.BEINGS[being]
+	meta["incarnations"][being] = int(meta["incarnations"].get(being, 0)) + 1
+	world["lives_begun"] = int(world["lives_begun"]) + 1
+	var n: int = int(meta["incarnations"][being])
+	var life := {
+		"id": "%s_%d_%d" % [being, n, int(Time.get_unix_time_from_system())],
+		"being": being,
+		"name": "%s %s" % [info["name"], G.roman(n)],
+		"incarnation": n,
+		"level": 1, "xp": 0.0,
+		"hp": -1.0, "flasks": -1,
+		"embers": 0,
+		"floor": -1,          # -1 = on the surface
+		"alive": true,
+		"weapon": false,
+		"kills": 0, "elite_kills": 0, "boss_kills": 0, "lords_slain": 0,
+		"deeds": [],
+		"born": int(Time.get_unix_time_from_system()),
+		"playtime": 0.0,
+		"mode": mode(),
+		"chaos": float(meta.get("next_chaos", 0.0)),
+		"luck": float(meta.get("next_luck", 0.0)),
+		"deepest": 0,
+		"embers_banked": 0,
+	}
+	# the Chaos and Luck earned by spending are consumed by this life
+	meta["next_chaos"] = 0.0
+	meta["next_luck"] = 0.0
+	bank["spent_window"] = 0
+	data["lives"].append(life)
+	mark()
+	return life
+
+
+func end_life(life: Dictionary, cause: String, killer: String, where: String) -> Dictionary:
+	## One life, one character: the record closes and moves to the Memorial.
+	life["alive"] = false
+	meta["deaths"] = int(meta["deaths"]) + 1
+	# every death leaves the being very slightly harder to kill. Hidden, uncapped.
+	meta["hidden_resist"] = float(meta["hidden_resist"]) + 0.0025
+	var entry := {
+		"name": life["name"], "being": life["being"], "incarnation": life["incarnation"],
+		"level": life["level"], "kills": life["kills"], "elite_kills": life["elite_kills"],
+		"boss_kills": life["boss_kills"], "lords_slain": life.get("lords_slain", 0),
+		"deeds": life["deeds"].duplicate(), "cause": cause, "killer": killer, "where": where,
+		"embers_lost": life["embers"], "embers_banked": life.get("embers_banked", 0),
+		"playtime": life["playtime"], "mode": life["mode"], "deepest": life.get("deepest", 0),
+		"born": life["born"], "ended": int(Time.get_unix_time_from_system()),
+		"had_weapon": life.get("weapon", false),
+	}
+	data["memorial"].push_front(entry)
+	data["lives"] = data["lives"].filter(func(l): return l["id"] != life["id"])
+	mark()
+	write()
+	return entry
+
+
+func add_deed(life: Dictionary, deed: String) -> void:
+	if not life["deeds"].has(deed):
+		life["deeds"].append(deed)
+		mark()
+
+
+func add_triumph(being: String, n: int = 1) -> void:
+	meta["triumphs"][being] = int(meta["triumphs"].get(being, 0)) + n
+	mark()
+
+
+# --- embers -------------------------------------------------------------------------------------
+func deposit(life: Dictionary) -> int:
+	## Banked embers are protected forever: nothing in the world can take them.
+	var amount: int = int(life["embers"])
+	if amount <= 0:
+		return 0
+	bank["embers"] = int(bank["embers"]) + amount
+	bank["deposited_total"] = int(bank["deposited_total"]) + amount
+	life["embers_banked"] = int(life.get("embers_banked", 0)) + amount
+	life["embers"] = 0
+	mark()
+	write()
+	return amount
+
+
+func spend(amount: int) -> bool:
+	if int(bank["embers"]) < amount:
+		return false
+	bank["embers"] = int(bank["embers"]) - amount
+	bank["spent_total"] = int(bank["spent_total"]) + amount
+	bank["spent_window"] = int(bank["spent_window"]) + amount
+	# big spending stirs the world: the next life is both more chaotic and luckier
+	meta["next_chaos"] = min(3.0, float(bank["spent_window"]) / 900.0)
+	meta["next_luck"] = min(3.0, float(bank["spent_window"]) / 1300.0)
+	var total: int = int(bank["spent_total"])
+	var tier := 0
+	for threshold in [400, 1600, 5000]:
+		if total >= threshold:
+			tier += 1
+	world["hub_tier"] = max(int(world["hub_tier"]), tier)
+	mark()
+	return true
+
+
+# --- world memory -------------------------------------------------------------------------------
+func boss_dead(id: String) -> bool:
+	return bool(world["boss_dead"].get(id, false))
+
+
+func add_chaos_lord(lord: Dictionary) -> void:
+	world["chaos_lords"].append(lord)
+	mark()
+
+
+func remove_chaos_lord(lord_id: String) -> void:
+	world["chaos_lords"] = world["chaos_lords"].filter(func(l): return l["id"] != lord_id)
+	mark()
+
+
+func lords_on(floor_index: int) -> Array:
+	return world["chaos_lords"].filter(func(l): return int(l["floor"]) == floor_index)
+
+
+func pits_on(floor_index: int) -> Array:
+	return world["pits"].filter(func(p): return int(p["floor"]) == floor_index)
+
+
+func monuments_on(floor_index: int) -> Array:
+	return world["monuments"].filter(func(m): return int(m["floor"]) == floor_index)
+
+
+func is_opened(key: String) -> bool:
+	return bool(world["opened"].get(key, false))
+
+
+func set_opened(key: String) -> void:
+	world["opened"][key] = true
+	mark()
