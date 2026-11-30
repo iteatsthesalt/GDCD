@@ -25,6 +25,23 @@ shadows. The models themselves are never reduced. `Level.shadow_plan` says what 
 (`tools/ci/shadow_rules.sh` checks that the lights follow it), and `tools/ci/perf_shots.sh` measures what each
 place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphics" in `docs/DESIGN.md`).
 
+### The play log, and F9
+
+The game writes down what happens while it is played: each life begun, each floor entered, each blow taken and
+from whom, each death, each boss killed, and every frame that took longer than a quarter of a second. Nothing
+else is recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause menu) saves a picture of
+the screen and marks the spot, for anything that looks or feels wrong.
+
+- On Windows, start the game with `play.bat`. When the game closes, the log and the flagged pictures are copied
+  into `playlogs\` in the project folder. `python3 tools/playlog_report.py playlogs\ashroot_playlog.jsonl` prints
+  deaths by floor, damage by source, minutes on each floor, stalls and flags.
+- `perf_test.bat` lets the game walk through all seven places by itself and writes `perf_report.txt`: what each
+  place asks of this PC's graphics card, and the frames a second it reached.
+- Both look for Godot 4.7.2 in this order: an .exe dragged onto the file, `Godot_v4.7.2-stable_win64.exe` in or
+  beside the project folder, `godot` on the PATH. They have not been run on Windows yet.
+- The log itself is `ashroot_playlog.jsonl` in Godot's user folder for the project
+  (`%APPDATA%\Godot\app_userdata\ASHROOT\` on Windows). `src/autoload/PlayLog.gd` lists the kinds of line.
+
 ### Godot versions
 
 * **4.7.2** is the version everything here was run on: the import, the self-play tests and every picture in

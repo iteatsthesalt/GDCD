@@ -1,0 +1,165 @@
+class_name PlayLogRules
+extends RefCounted
+## Self-tests for the play log (src/autoload/PlayLog.gd): a short scripted life is played, then the log is read
+## back from disk. Each prints one "PLAY TEST <name>: ... -> ok" line (or FAILED); see AutoBot's scene "playlog".
+## They run without a window, but only a run with a renderer proves that a flag saves its picture
+## (tools/ci/playlog_test.sh does that).
+
+static var failed := 0
+static var ran := 0
+
+
+static func _ok(bot, test: String, good: bool, detail: String) -> void:
+	ran += 1
+	if not good:
+		failed += 1
+	bot.say("PLAY TEST %s: %s -> %s" % [test, detail, "ok" if good else "FAILED"])
+
+
+## Every line of the log as written to disk, oldest first. A line that is not JSON comes back as {}.
+static func read_log() -> Array:
+	var out: Array = []
+	for line in FileAccess.get_file_as_string(PlayLog.path).split("\n", false):
+		var d = JSON.parse_string(line)
+		out.append(d if d is Dictionary else {})
+	return out
+
+
+static func _of(events: Array, kind: String) -> Array:
+	var out: Array = []
+	for e in events:
+		if String(e.get("kind", "")) == kind:
+			out.append(e)
+	return out
+
+
+static func all(bot) -> void:
+	failed = 0
+	ran = 0
+	var main = bot.main
+	main.close_all()
+	# a life, a floor, a foe
+	main.life = Save.begin_life(bot.being)
+	await main.enter_floor(0)
+	await bot._frames(6)
+	var hero: Hero = main.hero
+	var foe: Enemy = null
+	for e in main.level.enemies:
+		if is_instance_valid(e) and e.alive and not e.is_boss:
+			foe = e
+			break
+	if foe == null:
+		_ok(bot, "setup", false, "no foe on the first floor to be hit by")
+		bot.say("PLAY TEST all: %d run, %d failed -> FAILED" % [ran, failed])
+		return
+	foe.wake()
+	# a blow that does nothing is not damage taken (the game reports those too, at 0)
+	var hits_before: int = _of(read_log(), "hit_taken").size()
+	PlayLog.hero_hit(hero, 0.0, foe)
+	var hits_after: int = _of(read_log(), "hit_taken").size()
+	_ok(bot, "nothing", hits_after == hits_before, "a blow that did no damage wrote %d line" % (hits_after - hits_before))
+	# the hero falls into the floor first, and nothing hurts it until it has landed
+	for i in 400:
+		if hero.state != Hero.St.CINEMATIC:
+			break
+		await bot._frames(2)
+	# one blow
+	hero.invulnerable = 0.0
+	hero.take_damage(10.0, foe)
+	# a flag by call: its picture
+	var with_renderer: bool = DisplayServer.get_name() != "headless"
+	var png: String = PlayLog.flag("self-test")
+	if with_renderer:
+		var img: Image = null
+		if png != "" and FileAccess.file_exists(png):
+			img = Image.load_from_file(png)
+		var size: Vector2i = DisplayServer.window_get_size()
+		_ok(bot, "picture", img != null and img.get_size() == size,
+			"the flag saved %s; the window is %dx%d" % ["a picture of %dx%d" % [img.get_width(), img.get_height()] if img != null else "no picture", size.x, size.y])
+	else:
+		_ok(bot, "picture", png == "", "no renderer, so the flag is written down without a picture")
+	# a flag by key: F9
+	var before: int = _of(read_log(), "flag").size()
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F9
+	key.keycode = KEY_F9
+	key.pressed = true
+	Input.parse_input_event(key)
+	await bot._frames(3)
+	var after_key: int = _of(read_log(), "flag").size()
+	_ok(bot, "key", InputMap.has_action("flag") and after_key == before + 1, "F9 pressed once in play: %d flag written" % (after_key - before))
+	# a flag from the pause menu: the menu closes first, so the picture shows the game
+	var menu = main.push(Screens.pause(main))
+	var button: Button = null
+	for b in menu.find_children("*", "Button", true, false):
+		if String((b as Button).text).begins_with("Flag this moment"):
+			button = b
+	var found: bool = button != null          # asked now: the menu frees its buttons when it closes
+	if found:
+		button.pressed.emit()
+	await bot._frames(5)
+	var after_menu: int = _of(read_log(), "flag").size()
+	_ok(bot, "menu", found and after_menu == after_key + 1 and main.modals.is_empty(),
+		"the pause menu %s; pressed: %d flag written, %d menu left open" % [
+			"has the button 'Flag this moment (F9)'" if found else "has no flag button", after_menu - after_key, main.modals.size()])
+	# a long frame is a stall, a short one is not
+	var stalls: int = _of(read_log(), "stall").size()
+	PlayLog.frame_took(100.0)
+	var after_short: int = _of(read_log(), "stall").size()
+	PlayLog.frame_took(300.0)
+	var all_stalls: Array = _of(read_log(), "stall")
+	var last_stall: Dictionary = all_stalls[all_stalls.size() - 1] if not all_stalls.is_empty() else {}
+	_ok(bot, "stall", after_short == stalls and all_stalls.size() == stalls + 1 and int(last_stall.get("ms", 0)) == 300 and int(last_stall.get("floor", -9)) == 0,
+		"a frame of 100 ms wrote %d line, one of 300 ms wrote %d, with ms %d and floor %d" % [
+			after_short - stalls, all_stalls.size() - after_short, int(last_stall.get("ms", 0)), int(last_stall.get("floor", -9))])
+	# the end of the life
+	var foe_name := String(foe.display_name)
+	var most: float = float(hero.max_hp)
+	for i in 8:
+		if not hero.alive:
+			break
+		hero.invulnerable = 0.0
+		hero.take_damage(1.0e6, foe)
+		await bot._frames(2)
+	await bot._frames(4)
+	# what the log says
+	var events: Array = read_log()
+	var want := ["launch", "life_begin", "floor_enter", "hit_taken", "flag", "death"]
+	var at := 0
+	var broken := 0
+	for e in events:
+		if e.is_empty():
+			broken += 1
+		elif at < want.size() and String(e.get("kind", "")) == want[at]:
+			at += 1
+	_ok(bot, "order", at == want.size() and broken == 0 and not hero.alive,
+		"%d lines, %d not readable; in order: %s%s" % [events.size(), broken, ", ".join(PackedStringArray(want.slice(0, at))),
+			"" if at == want.size() else " (then no %s)" % want[at]])
+	var life_begin: Dictionary = _of(events, "life_begin")[0] if not _of(events, "life_begin").is_empty() else {}
+	var enter: Dictionary = _of(events, "floor_enter")[0] if not _of(events, "floor_enter").is_empty() else {}
+	var hit: Dictionary = _of(events, "hit_taken")[0] if not _of(events, "hit_taken").is_empty() else {}
+	var flag: Dictionary = _of(events, "flag")[0] if not _of(events, "flag").is_empty() else {}
+	var death: Dictionary = _of(events, "death")[0] if not _of(events, "death").is_empty() else {}
+	var wrong := PackedStringArray()
+	if String(life_begin.get("being", "")) != String(bot.being):
+		wrong.append("life_begin does not name the being")
+	if int(enter.get("floor", -9)) != 0 or String(enter.get("name", "")) == "":
+		wrong.append("floor_enter lacks the floor or its name")
+	if String(hit.get("by", "")) != foe_name or float(hit.get("amount", 0.0)) <= 0.0 or float(hit.get("amount", 0.0)) > 10.0 or int(hit.get("floor", -9)) != 0:
+		wrong.append("hit_taken does not say who, how much or where")
+	for e in _of(events, "hit_taken"):
+		if float(e.get("amount", 0.0)) > most + 0.5:
+			wrong.append("a blow is written as %.0f, more than the %.0f the hero had" % [float(e.get("amount", 0.0)), most])
+			break
+	if not (flag.has("floor") and flag.has("hp") and flag.has("x") and flag.has("z") and flag.has("png")) or String(flag.get("note", "")) != "self-test":
+		wrong.append("flag lacks a field")
+	if String(death.get("killer", "")) == "" or int(death.get("floor", -9)) != 0 or not death.has("lived_s"):
+		wrong.append("death does not say who, where or after how long")
+	for e in events:
+		if not e.is_empty() and (not e.has("t") or float(e["t"]) < 0.0):
+			wrong.append("a line has no time")
+			break
+	_ok(bot, "fields", wrong.is_empty(), "hit by %s for %.1f on floor %d; death by '%s' on floor %d%s" % [
+		String(hit.get("by", "?")), float(hit.get("amount", 0.0)), int(hit.get("floor", -9)), String(death.get("killer", "?")), int(death.get("floor", -9)),
+		"" if wrong.is_empty() else " (" + ", ".join(wrong) + ")"])
+	bot.say("PLAY TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])

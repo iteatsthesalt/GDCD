@@ -317,6 +317,7 @@ func _spawn_hero(l: Dictionary, pos: Vector3, is_human: bool) -> Hero:
 	level.add_child(h)
 	h.global_position = Vector3(pos.x, 0.0, pos.z)
 	h.setup(String(l["being"]), l, level)
+	h.damaged.connect(PlayLog.hero_hit)
 	h.human = is_human
 	h.dive = diving
 	if diving:
@@ -470,6 +471,7 @@ func enter_floor(index: int) -> void:
 	if companion:
 		companion.drop_in(20.0)
 	state = "floor"
+	PlayLog.event("floor_enter", {"floor": index, "name": String(d.title)})
 	Sfx.music("mus_%s" % d.biome)
 	Save.mark()
 	await get_tree().process_frame
@@ -639,6 +641,8 @@ func on_tamed(e) -> void:
 
 
 func on_hero_death(h, entry: Dictionary) -> void:
+	PlayLog.event("death", {"killer": String(entry.get("killer", "")), "floor": PlayLog.current_floor(),
+		"lived_s": int(entry.get("playtime", 0.0)), "who": String(entry.get("name", ""))})
 	var was_active: bool = h == hero
 	var other: Hero = companion if was_active else hero
 	if other and is_instance_valid(other) and other.alive:

@@ -25,6 +25,7 @@ Save="*res://src/autoload/Save.gd"
 Sfx="*res://src/autoload/Sfx.gd"
 Assets="*res://src/autoload/Assets.gd"
 Stars="*res://src/autoload/Stars.gd"
+PlayLog="*res://src/autoload/PlayLog.gd"
 
 [display]
 

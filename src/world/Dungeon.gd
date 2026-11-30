@@ -1489,6 +1489,7 @@ func on_enemy_death(enemy, killer) -> void:
 				c.queue_free()
 		G.main.toast("The pit closes. What it kept is yours again.", G.C_TEAL)
 	if enemy.is_boss:
+		PlayLog.event("boss_dead", {"boss": boss_id})
 		Save.world["boss_dead"][boss_id + "_c%d" % int(Save.world.get("cycle", 0))] = true
 		life["boss_kills"] = int(life.get("boss_kills", 0)) + 1
 		Save.add_triumph(being, 3)

@@ -36,7 +36,7 @@ run two at once, without anything being done twice or undone.
 
 | Line | Where | State |
 |---|---|---|
-| Cloud line | this repository; the cloud workspace at `/home/claude/ashroot` | `main` is the tag `v1.1.0-baseline`: the game exactly as packed on 16 November 2026. The branch `claude/phase-1-fit-graphics-card` holds phase 1 (see "Log"). It is tested and not merged: the owner has not seen its pictures yet. |
+| Cloud line | this repository; the cloud workspace at `/home/claude/ashroot` | `main` is the tag `v1.1.0-baseline`: the game exactly as packed on 16 November 2026. The branch `claude/phase-1-fit-graphics-card` holds phase 1, and `claude/phase-2-play-log`, on top of it, holds the play log (see "Log"). Both are tested and not merged: the owner has not seen the phase 1 pictures yet. **The newest code is `claude/phase-2-play-log`.** |
 | PC line | the owner's PC, under its own git | Began from the same archive. Its HANDOFF document of 17 November 2026 reports 479 audit findings, 333 fixed and committed ("Baseline", then "Parallel fix round"), and an integration pass under way. Not in this repository yet. Nothing here has been checked against it. |
 
 The PC line's "Baseline" commit holds the same files as the tag `v1.1.0-baseline` here, so the two lines can
@@ -53,6 +53,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 | Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71` | nothing |
 | One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules` | nothing |
 | What casts shadows | `tools/ci/shadow_rules.sh`, and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 10 of 10 must be killed) | nothing |
+| The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (10 of 10 must be killed) | nothing; `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan |
 | Textures in GPU formats | `python3 tools/tex_modes.py check` | an imported project |
 | Texture quality | `godot --headless --path . -s tools/ci/tex_quality.gd` (2 minutes) | an imported project |
 | Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead |
@@ -69,7 +70,7 @@ time: two ran it out of memory.
 | Plans | `docs/plans_2026-11-29/`: the audit of 29 November and the continuation, implementation and improvement plans. Each begins with a correction about the PC line. |
 | Tests that travel with the project | `tools/ci/` and `tools/tex_modes.py` (see the table above). |
 | The cloud workspace's helper scripts | `workspace_scripts/`: the test battery, the packing scripts and the model pipeline, as they are. Not portable yet. |
-| Google Drive folder (owner's account, private) | "ASHROOT - Godot 4.7.2 third-person build": `START_HERE.md`, this file, the baseline's code and documents, the plans, and a zip of every file phase 1 added or changed. |
+| Google Drive folder (owner's account, private) | "ASHROOT - Godot 4.7.2 third-person build": `START_HERE.md`, this file, the baseline's code and documents, the plans, and a zip of every file added or changed since the baseline. |
 | PC line | Drive folder "Claude handoff - ASHROOT and Lumen Rig" holds its HANDOFF document. |
 | Raw Meshy downloads | cloud workspace only, `/home/claude/dl` (3.6 GB). Their download links have lapsed. Not backed up anywhere yet. |
 | Full-game archives of the baseline | four zip parts, 1.24 GB. Sent to the owner in chat on 16 November; on the PC according to its HANDOFF document. They do not hold phase 1. |
@@ -83,8 +84,8 @@ time: two ran it out of memory.
 In order. The plans in `docs/plans_2026-11-29/` give the detail; where this list and the plans differ, this
 list is newer.
 
-1. **The owner looks at the phase 1 pictures.** Then merge `claude/phase-1-fit-graphics-card` into `main`, or
-   undo commit `cafd4d9` to get the old shadows back.
+1. **The owner looks at the phase 1 pictures.** Then merge `claude/phase-2-play-log` into `main` (it contains
+   phase 1), or undo commit `cafd4d9` first to get the old shadows back.
 2. **Join the two lines.** Push the PC line's git history into this repository as a branch. Merge the cloud
    line's work into it (or the other way round), run both lines' tests, and make the result `main`. Phase 1
    touches few lines of the game itself (`Level.gd`, `Hub.gd`, `Hero.gd`, `AutoBot.gd`), so it should carry
@@ -97,7 +98,10 @@ list is newer.
 5. **Phase 0, what is left** (task 1): commit the 122 models; make the battery portable inside `tools/ci/` (with
    `shadow_rules.sh`, the texture check and a `perf` mode in it); run the restore drill; back up the raw Meshy
    downloads.
-6. **Phase 2** (task 4): the play log and the F9 flag key; the load probe on the owner's graphics card.
+6. **Phase 2** (task 4), the part on the owner's PC. The play log, the F9 key, `play.bat` and `perf_test.bat`
+   are built and tested in the cloud. Left: run `perf_test.bat` on the PC from a folder with a space in its
+   name and read `perf_report.txt` (frames a second on the real card); the owner plays 20 minutes with
+   `play.bat`; read `playlogs\` with `tools/playlog_report.py`. The two .bat files have never run on Windows.
 7. **Phase 3** (tasks 5 to 7): loading without stalls if phase 2 measured any; the Beastfolk and three
    creatures; documents that cannot drift.
 8. **Phase 4** (task 8): a Windows build that starts with a double-click.
@@ -115,6 +119,73 @@ list is newer.
 7. Godot 4.8: stay on 4.7.2 until a build ships.
 
 ## Log
+
+### 29 November 2026, evening · Claude, cloud session · branch `claude/phase-2-play-log`
+
+Phase 2 of the plan, the part that needs no PC: implementation plan task 4, "Steps in the workspace". Built on
+top of the phase 1 branch. Stopped with everything committed and the tree clean.
+
+**Commit**: "Add the play log and the F9 flag key", on top of `0c336e4`.
+
+**What it did to the game**
+
+- The game writes down what happens while it is played, one JSON line an event: `launch`, `life_begin`,
+  `floor_enter`, `hit_taken`, `death`, `boss_dead`, `stall` (a frame over 250 ms), `flag`, `quit`. The file is
+  `ashroot_playlog.jsonl` in Godot's user folder. A self-test writes to its own file and never touches it.
+- **F9**, or "Flag this moment (F9)" in the pause menu, saves a picture of the screen and marks the spot. From
+  the menu, the menu closes first, so the picture shows the game.
+- `tools/playlog_report.py <file>` prints deaths by floor, damage by source, minutes on each floor, stalls and
+  flags. `play.bat` copies the log and the pictures into `playlogs\` when the game closes. `perf_test.bat` runs
+  the load probe in a window and writes `perf_report.txt`.
+- New files: `src/autoload/PlayLog.gd` (autoload), `src/core/PlayLogRules.gd` (scene `playlog`),
+  `tools/ci/playlog_test.sh`, `tools/playlog_report.py`, `play.bat`, `perf_test.bat`, `.gitattributes`.
+  Hooks, one line each: `Save.begin_life`, `Main._spawn_hero`, `Main.enter_floor`, `Main.on_hero_death`,
+  `Dungeon.on_enemy_death`. The key is in `G.gd`, the button in `Screens.pause`.
+
+**Tested** on the committed tree
+
+- `PLAY TEST all: 7 run, 0 failed -> ok` without a window, and again under a software renderer, where the
+  flag's picture is 1280x720. Before `PlayLog` existed the scene failed with "Identifier PlayLog not declared".
+- Its mutants: 10 of 10 killed (each hook taken away in turn, the key, the button, the stall watch).
+- The report on the test log: 1 death on floor 0 to the Goblin Scout, 136 damage in 2 hits, 3 flags.
+- The whole battery again: armour 36 of 36, town 15 of 15, the effects scenes ok, 8 self-play runs with 0 script
+  errors, static audits 0 findings, 35 of 35 mutants killed, source identical afterwards. The shadow tests and
+  the texture check still pass.
+- Reviewed by its author only.
+
+**Decisions made** (each with what it costs if wrong)
+
+1. Task 4 was begun with the gates of tasks 1 and 3 still open: what is open there needs disk or the owner.
+   Cost: as before, nothing yet proves a wiped workspace can be rebuilt.
+2. `life_begin` is written in `Save.begin_life`, not in `Main.begin_life` as the plan said: every life passes
+   through it, also the companion's and a self-test's. Cost: none known.
+3. A `launch` line (version, date and time) was added. Without it two sessions cannot be told apart when the
+   first ends without `quit`. Cost: none.
+4. A hit is written as the health actually lost. The game's signal also fires for blows that did nothing and
+   reports a killing blow at full strength; neither is damage taken. Cost: none known.
+5. A flag's picture is named by date and time, not by seconds since launch as the plan said: a second session
+   would have overwritten the first one's pictures. Cost: none.
+6. F9 is caught in `PlayLog`, not in `Main`: it works in menus and on the title screen too, and `Main` carries
+   one line less to merge. Cost: none known.
+7. One `PLAY TEST` line a behaviour instead of the plan's single line, and the scene also runs without a
+   window (all but the picture). Cost: none.
+8. The .bat files take the game's output through Godot's `--log-file` (checked on Linux) and wait with
+   `start /wait`. `play.bat` puts an empty `.gdignore` into `playlogs\` so Godot does not import the pictures.
+   Cost: they have never run on Windows; a mistake there shows only on the owner's PC.
+
+**Not done, and why**
+
+- The steps on the owner's PC (see "Next up" 6): they need the owner.
+- A new archive: about 6 GB of disk needed, 1.9 GB free.
+
+**What the next AI must know**
+
+- The log grows by about 100 KB an hour of play and is never trimmed.
+- Under a software renderer every frame is a stall, so a rendered test log is full of `stall` lines. In a
+  headless test the one real stall is the floor loading: about 1 second in one frame.
+- A hero takes no damage while it falls into a floor (`Hero.St.CINEMATIC`). A test that hits the hero must
+  wait for the landing first.
+- An object freed in GDScript compares equal to `null`. Ask "was it found" before a call that may free it.
 
 ### 29 November 2026 · Claude, cloud session · branch `claude/phase-1-fit-graphics-card`
 

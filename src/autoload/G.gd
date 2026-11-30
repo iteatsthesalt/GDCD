@@ -71,6 +71,7 @@ func _setup_input() -> void:
 		"attack": [KEY_J], "heavy": [KEY_K], "dodge": [KEY_SPACE], "interact": [KEY_E],
 		"flask": [KEY_Q], "art": [KEY_R, KEY_V], "swap": [KEY_TAB], "pause": [KEY_ESCAPE, KEY_P], "sprint": [KEY_SHIFT],
 		"ui_stars": [KEY_C], "lock": [KEY_F, KEY_L],
+		"flag": [KEY_F9],          # flag this moment in the play log (PlayLog)
 	}
 	for action in defs:
 		if not InputMap.has_action(action):

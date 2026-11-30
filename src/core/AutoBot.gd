@@ -170,6 +170,9 @@ func _run_scene() -> void:
 			main.close_all()
 			main.life = Save.begin_life(being)
 			await ShadowRules.all(self)
+		"playlog":
+			# a short scripted life, then the play log is read back from disk (see PlayLogRules)
+			await PlayLogRules.all(self)
 		"title":
 			await _frames(4)
 			await shot("title")

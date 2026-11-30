@@ -167,6 +167,7 @@ func begin_life(being: String) -> Dictionary:
 	bank["spent_window"] = 0
 	data["lives"].append(life)
 	mark()
+	PlayLog.event("life_begin", {"being": being})
 	return life
 
 
