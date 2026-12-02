@@ -162,6 +162,28 @@ The numbers come from `tools/ci/perf_shots.sh` (the load probe, `src/core/PerfPr
 checks that the sun, the lantern and the lamps follow the plan at every setting, and `tools/ci/tex_quality.gd`
 measures each texture against its source. The models themselves are never reduced.
 
+## Loading: what is read from disk, and when
+
+A model is read from disk the first time it is needed, and the game stands still while it is read. Between places
+every model is dropped again (`Assets.clear_cache`), so only what the current place uses stays in memory.
+
+| When | What is read | Where |
+|---|---|---|
+| While a place is built, behind its loading screen | what it is built with: the wall kit, the props, the foes put on it, the heroes | `Dungeon._build`, `Hub.setup_hub`, `Main._spawn_party` |
+| Straight after, still behind the loading screen | what the place can still need. Everywhere: the whole armour of each hero there, since a piece broken now can be mended there. On a floor and in the Dive also: what drops (`Pickup.MODELS`), the models effects are made of (the props named `fx_`), what the foes there can bring into a fight (called by an attack, called at a phase, split into) and what the breakables there can loose | `Level.later_ids`, `Main.read_later`; `Enemy.brings`, `Enemy.model_ids`, `Breakable.looses` |
+| When Chaos is chosen at the Ordeal Board | the second hero, who wakes in the town at once. A pause at a menu; the play log writes a `companion_wake` line | `Main.mode_changed` |
+| In the middle of play | nothing. A model read then is a hitch: the play log writes it down as `model_read`, and a self-played run that has one ends with `LOAD TEST play ... -> FAILED` | `PlayLog`, `AutoBot` |
+
+Until 2 December 2026 the second row did not exist, and every floor read the ember token and the flask the first
+time one dropped, a spike effect's model the first time it played and a ghost the first time one was called: 46
+such reads in 15 floors of self-play. A new way of bringing a model into play is covered as long as it goes through
+those tables; `tools/ci/load_test.sh` checks them.
+
+Each place's line in the play log says how long it took to appear and how much of that was reading models
+(`build_ms`, `load_ms`, `files`), and `tools/playlog_report.py` prints it. Reading in the background, so that the
+loading screen keeps moving, is not built: the plan asks for it only if a place takes over ten seconds on the
+owner's PC, and that has not been measured yet.
+
 ## Things worth tuning first
 
 The game has been exercised by the self-play bot, not balanced by human hands. If something feels off, look at:

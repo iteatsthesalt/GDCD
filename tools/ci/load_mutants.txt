@@ -1,0 +1,29 @@
+# Rules of loading, each broken on purpose by tools/ci/load_test.sh mutants.
+# One a line: file | the LOAD TEST that must then say FAILED | the sed expression that breaks the rule.
+# The test "play" is a self-played floor instead of the scene: its closing "LOAD TEST play" line must say FAILED.
+#
+# Not here, because breaking it changes nothing today: the read_later() call in Main.enter_hub. The town's forge
+# shows the hero's whole armour on a stand, so the town has read those models already; the call is kept so that
+# every place is entered the same way.
+src/core/Main.gd|floor_read|s/^\t\tAssets\.preload_list(level\.later_ids())$/\t\tpass/
+src/core/Main.gd|floor_read|/^func enter_floor/,/^func descend/s/^\tread_later()$/\tpass/
+src/core/Main.gd|dive_read|/^func _enter_dive_depth/,/^func end_dive/s/^\tread_later()$/\tpass/
+src/core/Main.gd|lines|s/PlayLog\.event("dive_enter", /PlayLog.event("dive_entered", /
+src/core/Main.gd|lines|s/PlayLog\.event("town_enter", /PlayLog.event("town_entered", /
+src/world/Level.gd|floor_quiet|s/^\t\t\t\tids\.append(String(row\["asset"\]))$/\t\t\t\tpass/
+src/world/Level.gd|floor_quiet|s/^\t\tids\.append_array(Pickup\.MODELS\.values())$/\t\tpass/
+src/world/Level.gd|dive_quiet|s/begins_with("fx_")/begins_with("no_")/
+src/world/Level.gd|called|s/^\t\t\t\tkinds\.append_array(Enemy\.brings(e\.type_id))$/\t\t\t\tpass/
+src/world/Level.gd|floor_named|s/^\t\t\t\tkinds\.append_array(Breakable\.looses(b\.kind))$/\t\t\t\tpass/
+src/world/Level.gd|town_named|s/^\tfor h in heroes:$/\tfor h in []:/
+src/actors/Enemy.gd|brings|s/^\t\t\t\tnext\.append(String(a\["summon"\]\["type"\]))$/\t\t\t\tpass/
+src/actors/Enemy.gd|brings|s/^\t\t\tnext\.append(String(d\["phase_summon"\]\["type"\]))$/\t\t\tpass/
+src/actors/Enemy.gd|brings|s/^\t\t\tnext\.append(String(d\["split"\]))$/\t\t\tpass/
+src/actors/Enemy.gd|models|s/^\t\t\t\tout\.append(String(row\["asset"\]))$/\t\t\t\tpass/
+src/actors/Enemy.gd|models|s/^\t\t\tout\.append("beast_crab_iri") .*$/\t\t\tpass/
+src/world/Breakable.gd|looses|s/^\t\tout\.append(HAUNTS)$/\t\tpass/
+src/world/Breakable.gd|looses|s/^\t\tout\.append(RISES)$/\t\tpass/
+src/core/Main.gd|play|/^func enter_floor/,/^func descend/s/^\tread_later()$/\tpass/
+src/core/AutoBot.gd|play|s/^\tAssets\.reads\.resize(before)$/\tpass/
+src/core/Main.gd|wake|s/PlayLog\.event("companion_wake", /PlayLog.event("companion_woke", /
+src/core/Main.gd|wake|/companion_wake/s/"files": _files_read()/"files": []/

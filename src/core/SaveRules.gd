@@ -1,0 +1,260 @@
+class_name SaveRules
+extends RefCounted
+## Self-tests for the saved world (src/autoload/Save.gd): what is written comes back, a save that cannot be read
+## is never overwritten, the save before it is restored, and a game started again from a save plays on. Each
+## prints one "SAVE TEST <name>: ... -> ok" line (or FAILED); see AutoBot's scene "saverules".
+## They work on the self-test's own save file and never touch the real one.
+
+static var failed := 0
+static var ran := 0
+
+
+static func _ok(bot, test: String, good: bool, detail: String) -> void:
+	ran += 1
+	if not good:
+		failed += 1
+	bot.say("SAVE TEST %s: %s -> %s" % [test, detail, "ok" if good else "FAILED"])
+
+
+## Where two values differ, as text. A number is a number: 3 and 3.0 are the same, which is what a save file
+## makes of them. Returns "" when they are the same.
+static func differ(a, b, at: String = "save") -> String:
+	var ta := typeof(a)
+	var tb := typeof(b)
+	var num_a: bool = ta == TYPE_INT or ta == TYPE_FLOAT
+	var num_b: bool = tb == TYPE_INT or tb == TYPE_FLOAT
+	if num_a and num_b:
+		return "" if is_equal_approx(float(a), float(b)) else "%s: %s became %s" % [at, str(a), str(b)]
+	if ta != tb:
+		return "%s: a %s became a %s" % [at, type_string(ta), type_string(tb)]
+	if ta == TYPE_DICTIONARY:
+		for k in a:
+			if not b.has(k):
+				return "%s.%s is gone" % [at, str(k)]
+			var d := differ(a[k], b[k], "%s.%s" % [at, str(k)])
+			if d != "":
+				return d
+		for k in b:
+			if not a.has(k):
+				return "%s.%s appeared" % [at, str(k)]
+		return ""
+	if ta == TYPE_ARRAY:
+		if a.size() != b.size():
+			return "%s: %d entries became %d" % [at, a.size(), b.size()]
+		for i in a.size():
+			var d := differ(a[i], b[i], "%s[%d]" % [at, i])
+			if d != "":
+				return d
+		return ""
+	return "" if a == b else "%s: %s became %s" % [at, str(a), str(b)]
+
+
+static func _put(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+static func _text(path: String) -> String:
+	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+
+
+## Remove the self-test's save, its backup and every copy set aside, so that each test starts from nothing.
+static func _clean() -> void:
+	var dir := DirAccess.open("user://")
+	var stem: String = Save.TEST_PATH.get_file().get_basename()
+	for name in dir.get_files():
+		if name.begins_with(stem):
+			dir.remove(name)
+
+
+## A world with something in every part of the save: a life in the town, a life on the third floor, a life
+## that ended, embers banked and spent, a town that has grown, and things the world remembers.
+static func _build_world() -> Dictionary:
+	Save.data = Save.fresh()
+	var ended: Dictionary = Save.begin_life("knight")
+	ended["level"] = 4
+	ended["kills"] = 37
+	ended["embers"] = 900
+	Save.deposit(ended)
+	Save.spend(450)                                  # the town reaches its first tier
+	Save.end_life(ended, "slain", "Pit Warden", "The Fall")
+	var deep: Dictionary = Save.begin_life("knight")
+	deep["level"] = 7
+	deep["xp"] = 123.5
+	deep["hp"] = 88.5
+	deep["flasks"] = 2
+	deep["embers"] = 61
+	deep["floor"] = 2
+	deep["weapon"] = true
+	deep["deepest"] = 2
+	deep["playtime"] = 1234.25
+	Save.add_deed(deep, "Felled the Gloom Champion")
+	var town: Dictionary = Save.begin_life("nightfox")
+	town["level"] = 2
+	Save.world["boss_dead"]["warden_c0"] = true
+	Save.world["sinkhole_open"] = true
+	Save.world["cycle"] = 1
+	Save.set_opened("gate_fall")
+	Save.add_chaos_lord({"id": "lord_test", "floor": 1, "kind": "goblin", "name": "Test Lord", "level": 3})
+	Save.world["pits"].append({"floor": 0, "x": 12.5, "z": -3.0, "embers": 40})
+	Save.world["monuments"].append({"floor": 4, "x": 4.0, "z": 9.0, "name": "Knight I"})
+	Save.settings["quality"] = 1
+	Save.settings["master"] = 0.5
+	Save.meta["last_life"] = deep["id"]
+	return deep
+
+
+static func all(bot) -> void:
+	failed = 0
+	ran = 0
+	var main = bot.main
+	var path: String = Save.save_path()
+	main.close_all()
+
+	# no save at all
+	_clean()
+	_ok(bot, "no_save", Save.read_from(path) == "none" and Save.data["lives"].is_empty(), "with no file the world is new")
+
+	# what is written comes back
+	var deep: Dictionary = _build_world()
+	var deep_id: String = String(deep["id"])
+	Save.write()
+	var before: Dictionary = Save.data.duplicate(true)
+	var status: String = Save.read_from(path)
+	var d := differ(before, Save.data)
+	_ok(bot, "roundtrip", status == "ok" and d == "", "written and read back: %s" % ("every value the same" if d == "" else d))
+
+	# the save before the last one is kept
+	Save.bank["embers"] = 111
+	Save.write()
+	Save.bank["embers"] = 222
+	Save.write()
+	var newest: String = Save.read_from(path)
+	var newest_embers: int = int(Save.bank["embers"])
+	var older: String = Save.read_from(path + ".bak")
+	var older_embers: int = int(Save.bank["embers"])
+	_ok(bot, "backup", newest == "ok" and newest_embers == 222 and older == "ok" and older_embers == 111,
+		"after two writes the save holds %d embers and the copy before it %d" % [newest_embers, older_embers])
+
+	# a save cut short in the middle: it is put aside untouched and the copy before it is used
+	var whole: String = _text(path)
+	var torn: String = whole.substr(0, whole.length() / 2)
+	_put(path, torn)
+	status = Save.read_from(path)
+	var aside: String = Save.last_set_aside
+	_ok(bot, "damaged", status == "restored" and int(Save.bank["embers"]) == 111 and aside != "" and _text(aside) == torn,
+		"a save cut in half: status '%s', %d embers back from the copy before, the damaged file kept as %s" % [
+			status, int(Save.bank["embers"]), aside.get_file() if aside != "" else "nothing"])
+	Save.write()
+	_ok(bot, "heals", Save.read_from(path) == "ok" and int(Save.bank["embers"]) == 111 and (aside == "" or _text(aside) == torn),
+		"the next write makes a whole save again and leaves the damaged copy alone")
+
+	# nothing readable at all: a new world, and still nothing is thrown away
+	_put(path, "{ this is not a save")
+	_put(path + ".bak", "nor is this")
+	status = Save.read_from(path)
+	var kept: int = 0
+	for name in DirAccess.open("user://").get_files():
+		if name.begins_with(Save.TEST_PATH.get_file().get_basename()) and name.contains(".broken_"):
+			kept += 1
+	_ok(bot, "unreadable", status == "unreadable" and Save.data["lives"].is_empty() and kept >= 3,
+		"neither file readable: status '%s', a new world, %d damaged files kept aside" % [status, kept])
+
+	# the player is told, once, when the save could not be read
+	Save.load_status = "restored"
+	main.show_title()
+	await bot._frames(3)
+	var told := false
+	var top = main.modals[main.modals.size() - 1] if not main.modals.is_empty() else null
+	if top != null:
+		for l in top.find_children("*", "Label", true, false):
+			if String((l as Label).text).contains("could not be read"):
+				told = true
+	var again_told: bool = main.save_notice()
+	main.close_all()
+	Save.load_status = "ok"
+	var quiet: bool = not main.save_notice()
+	_ok(bot, "notice", told and not again_told and quiet,
+		"after a restored save the title says so: %s; it says it once: %s; a good save says nothing: %s" % [
+			"yes" if told else "NO", "yes" if not again_told else "NO", "yes" if quiet else "NO"])
+	main.close_all()
+
+	# closing the window does not lose the last moments: what is not written yet is written then
+	_clean()
+	Save.data = Save.fresh()
+	Save.write()
+	Save.bank["embers"] = 333
+	Save.mark()
+	Save.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	var on_disk = Save._parse(path)
+	var closed_embers: int = int(on_disk["bank"]["embers"]) if on_disk != null else -1
+	_ok(bot, "closing", closed_embers == 333, "333 embers marked but not yet written, then the window is closed: the file holds %d" % closed_embers)
+
+	# burning the save is for good: no copy of the burned world is left beside the new one
+	_clean()
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 444
+	Save.write()
+	Save.bank["embers"] = 555
+	Save.write()                                   # the save holds 555 now, and the copy from before it 444
+	Save.wipe()
+	var burned: String = Save.read_from(path)
+	var burned_embers: int = int(Save.bank["embers"])
+	var old_copy = Save._parse(path + ".bak")
+	var old_embers: int = int(old_copy["bank"]["embers"]) if old_copy != null else 0
+	_ok(bot, "burn", burned == "ok" and burned_embers == 0 and old_copy == null,
+		"a world with 555 embers burned: the save holds %d, and the copy from before it %s" % [burned_embers,
+			"is gone" if old_copy == null else "still holds %d" % old_embers])
+
+	# the game started again from a save: the town, the screens, and a life continued on its floor
+	_clean()
+	deep = _build_world()
+	deep_id = String(deep["id"])
+	Save.write()
+	status = Save.read_from(path)                    # from here on every number has been through the file
+	var kinds := "floor is %s, hub_tier is %s, level is %s" % [
+		type_string(typeof(Save.living()[0]["floor"])), type_string(typeof(Save.world["hub_tier"])), type_string(typeof(Save.living()[0]["level"]))]
+	var offered = main.last_life()                   # what the title screen's "Continue" would take up
+	var picked: bool = offered != null and String(offered["id"]) == deep_id
+	var in_town = Save.living_of("nightfox")         # the life that was saved in the town
+	if in_town != null:
+		main.continue_life(in_town)
+		for i in 600:
+			await bot._frames(2)
+			if main.state == "hub" and not main._busy:
+				break
+	await bot._frames(6)
+	var tier_ok: bool = in_town != null and main.level is Hub and (main.level as Hub).tier == 1
+	main.open_beings()
+	await bot._frames(2)
+	main.close_all()
+	main.open_memorial()
+	await bot._frames(2)
+	main.close_all()
+	main.open_stars(true)
+	await bot._frames(2)
+	main.close_all()
+	main.open_settings()
+	await bot._frames(2)
+	main.close_all()
+	var again = null
+	for l in Save.living():
+		if String(l["id"]) == deep_id:
+			again = l
+	if again != null:
+		main.continue_life(again)
+		for i in 600:
+			await bot._frames(2)
+			if main.state == "floor" and not main._busy:
+				break
+	await bot._frames(6)
+	var on_floor: bool = main.level is Dungeon and int((main.level as Dungeon).floor_index) == 2
+	var hero_ok: bool = main.hero != null and is_instance_valid(main.hero) and main.hero.alive and int(main.life.get("level", 0)) == 7
+	_ok(bot, "second_launch", status == "ok" and tier_ok and picked and on_floor and hero_ok,
+		"read back (%s): town at tier 1 %s, the last life offered %s, continued on the third floor %s, hero level 7 %s" % [
+			kinds, "yes" if tier_ok else "NO", "yes" if picked else "NO", "yes" if on_floor else "NO", "yes" if hero_ok else "NO"])
+
+	_clean()
+	Save.data = Save.fresh()
+	bot.say("SAVE TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])

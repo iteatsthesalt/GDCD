@@ -27,14 +27,16 @@ place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphi
 
 ### The play log, and F9
 
-The game writes down what happens while it is played: each life begun, each floor entered, each blow taken and
-from whom, each death, each boss killed, and every frame that took longer than a quarter of a second. Nothing
-else is recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause menu) saves a picture of
+The game writes down what happens while it is played: each life begun, each place entered and how long it took
+to appear, each blow taken and from whom, each death, each boss killed, every frame that took longer than a
+quarter of a second, and every model that had to be read from disk in the middle of play. Nothing else is
+recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause menu) saves a picture of
 the screen and marks the spot, for anything that looks or feels wrong.
 
 - On Windows, start the game with `play.bat`. When the game closes, the log and the flagged pictures are copied
   into `playlogs\` in the project folder. `python3 tools/playlog_report.py playlogs\ashroot_playlog.jsonl` prints
-  deaths by floor, damage by source, minutes on each floor, stalls and flags.
+  deaths by place, damage by source, minutes in each place, how long each place took to load (one over ten
+  seconds is marked), stalls and flags.
 - `perf_test.bat` lets the game walk through all seven places by itself and writes `perf_report.txt`: what each
   place asks of this PC's graphics card, and the frames a second it reached.
 - Both look for Godot 4.7.2 in this order: an .exe dragged onto the file, `Godot_v4.7.2-stable_win64.exe` in or
@@ -197,7 +199,7 @@ through each screen filter. The same data is in `tools/effects_library.json`.
 
 ## Rig Lab
 
-On the title screen. Any of the 26 characters, any of its clips, and ten bone-driven effects (aura, trails, sparks,
+On the title screen. Any of the 38 characters, any of its clips, and ten bone-driven effects (aura, trails, sparks,
 circuit, frost, flame, halo, dissolve, wisps, electric) with emitter presets for full body, hands, feet, head and
 spine. It is the Lumen Rig studio running on the real Meshy rigs; the same effects are used all through the game.
 For the three beings there is also an **Armour** button: bare, or any of the three forms of the set.
@@ -207,15 +209,17 @@ For the three beings there is also an **Armour** button: bare, or any of the thr
 ```
 project.godot
 scenes/Main.tscn            the only scene; everything else is built in code
-src/autoload/               G (constants, input), Save, Sfx, Assets (Meshy asset registry), Stars (constellation)
+src/autoload/               G (constants, input), Save, Sfx, Assets (Meshy asset registry), Stars (constellation),
+                            PlayLog (the play log and the F9 flag)
 src/core/                   Main (game flow), CameraRig (third-person camera, lock-on), AutoBot (self-play test),
                             Gear (the armour rules), FxTest / FxRules / FxShots (the effects tests and photo scenes),
-                            GearRules / GearShots (the armour tests and photo scenes)
+                            GearRules / GearShots (the armour tests and photo scenes), PerfProbe (the load probe),
+                            ShadowRules / PlayLogRules / SaveRules / LoadRules (the other self-tests)
 src/actors/                 Actor (health, statuses), Status (the 24 statuses), Hero, Enemy (bestiary, attacks, elites,
                             bosses), CharModel, GearRig (armour pieces on a rig), Projectile
 src/world/                  Level, Dungeon (floor generator), Hub (Lastlight), Ambience (air and weather), Zone (ground
                             fields), Breakable, RigLab, SpikeTrap, Pickup, Interactable
-src/fx/                     FxLib (plays a named effect), FxK (the kit effects are written with), defs/ (the 198 effects),
+src/fx/                     FxLib (plays a named effect), FxK (the kit effects are written with), defs/ (the 202 effects),
                             FxParts (the parts they are made of), PostFx (screen effects), FxDebris, FxBolt, FxBeam,
                             FxFall, BeamSweep, FxFlicker; Fx (telegraphs), RigFx (the ten rig effects), Trail, BoneAura
 src/ui/                     Hud, Screens (menus), ArmourScreen (the forge), StarsScreen, RiseScreen, RigLabPanel, FxLabPanel,
@@ -295,6 +299,32 @@ python3 tools/make_armour_doc.py                                            writ
 Both take `--at-being=`; `gearrules` takes `--at-only=rules,gifts,words,forge,soak,breaks,rig,temper,play,demon,cast,brawl`
 (`brawl` alone runs about 150 game seconds, hence the longer `--at-time`).
 
+The saved world, loading, the play log, leaving the game and the shadows have theirs, each run by a script in
+`tools/ci/` that ends with a line saying `-> ok` or `-> FAILED` (set `GODOT` to the Godot 4.7.2 binary first):
+
+```
+tools/ci/save_test.sh       SAVE TEST: what is written comes back, a damaged save is kept and never overwritten,
+                            and the game started twice in a row plays on
+tools/ci/load_test.sh       LOAD TEST: once a place is on screen, nothing that happens there reads a model from
+                            disk; then eight self-played runs (add `quick` to leave those out)
+tools/ci/playlog_test.sh    PLAY TEST: the play log and the F9 flag
+tools/ci/exit_test.sh       EXIT TEST: every way out of the game silences its sounds first, so the engine has
+                            nothing to report as left behind
+tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics setting
+python3 tools/ci/report_test.py     the play-log report
+python3 tools/ci/docs_check.py      the numbers in these documents against the project
+```
+
+Each of the five scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
+test meant to notice says FAILED. Every self-played run also ends with a `LOAD TEST play` line: the number of
+models read from disk in the middle of play, which must be 0 (each one is a moment the game stands still).
+
 ## Save file
 
 `user://ashroot_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\ASHROOT`). Settings → "Burn the save" wipes it.
+
+The save is written to a new file first and only then put in place, and the save from before is kept beside it
+as `ashroot_save.json.bak`. It is also written when the window is closed. If the save cannot be read when the
+game starts, it is set aside with "broken" and the date in its name, never overwritten; the copy from before is
+used instead and the title screen says so. If that copy cannot be read either, a new world begins and both files
+are kept. "Burn the save" removes the copy from before as well.

@@ -237,6 +237,16 @@ static func effects_settings(main) -> Modal:
 	return m
 
 
+## Something the player has to be told once, with one button to go on.
+static func notice(title_text: String, text: String, ok: String = "Go on") -> Modal:
+	var m := Modal.make(title_text, 760.0)
+	m.add(UI.wrapped(text, 24, G.C_BONE, 700))
+	m.add(UI.spacer(6))
+	m.add(UI.button(ok, m.close, 26, 700))
+	m.focus_first()
+	return m
+
+
 static func confirm(title_text: String, text: String, yes: String, cb: Callable, no: String = "Cancel") -> Modal:
 	var m := Modal.make(title_text, 760.0)
 	m.add(UI.wrapped(text, 24, G.C_BONE, 700))

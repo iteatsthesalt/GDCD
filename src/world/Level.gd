@@ -458,6 +458,40 @@ func hit_breakables(pos: Vector3, radius: float, dmg: float, by = null, dir: Vec
 	return n
 
 
+## Every model that can first be needed after this place is built, by id. Main reads them all while the
+## loading screen still hides the place (Main.read_later), because a model first needed in the middle of play
+## is read from disk then and there, and the game stands still while it is:
+##   the whole armour of each hero here (a piece broken now can be mended here); and, where there is danger,
+##   what falls to the ground, the models effects are made of, what the foes here can bring into a fight and
+##   what the breakables here can loose.
+## What the place is built with is not in the list: that was read when it was built.
+func later_ids() -> Array:
+	var ids: Array = []
+	for h in heroes:
+		if is_instance_valid(h):
+			for row in GearRig.fits(h.being):
+				ids.append(String(row["asset"]))
+	if danger:
+		ids.append_array(Pickup.MODELS.values())
+		for id in Assets.props:
+			if String(id).begins_with("fx_"):
+				ids.append(String(id))
+		var kinds: Array = []
+		for e in enemies + allies:
+			if is_instance_valid(e):
+				kinds.append_array(Enemy.brings(e.type_id))
+		for b in breakables:
+			if is_instance_valid(b):
+				kinds.append_array(Breakable.looses(b.kind))
+		for k in kinds:
+			ids.append_array(Enemy.model_ids(String(k)))
+	var out: Array = []
+	for id in ids:
+		if not out.has(id):
+			out.append(id)
+	return out
+
+
 func spawn_enemy(type_id: String, pos: Vector3, opts: Dictionary = {}) -> Enemy:
 	var e := Enemy.new()
 	add_child(e)

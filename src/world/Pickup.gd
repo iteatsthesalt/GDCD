@@ -2,6 +2,8 @@ class_name Pickup
 extends Node3D
 ## Things on the ground that fly to the hero: ember tokens (carried, unbanked), flasks, XP motes.
 
+const MODELS := {"ember": "item_ember_token", "flask": "item_flask"}    # the model each kind is shown as (see Level.later_ids)
+
 var kind := "ember"
 var amount := 1
 var _vel := Vector3.ZERO
@@ -20,13 +22,13 @@ func _ready() -> void:
 	match kind:
 		"ember":
 			var s: float = clamp(0.28 + amount * 0.012, 0.28, 0.6)
-			if Assets.has_prop("item_ember_token"):
-				_visual = Assets.prop("item_ember_token", s, "max")
+			if Assets.has_prop(MODELS["ember"]):
+				_visual = Assets.prop(MODELS["ember"], s, "max")
 			else:
 				_visual = _orb(G.C_EMBER, s * 0.5)
 			_glow(G.C_EMBER, 1.2, 2.6)
 		"flask":
-			_visual = Assets.prop("item_flask", 0.55, "h") if Assets.has_prop("item_flask") else _orb(Color(1.0, 0.8, 0.3), 0.22)
+			_visual = Assets.prop(MODELS["flask"], 0.55, "h") if Assets.has_prop(MODELS["flask"]) else _orb(Color(1.0, 0.8, 0.3), 0.22)
 			_glow(Color(1.0, 0.8, 0.4), 1.0, 2.4)
 		_:
 			_visual = _orb(G.C_TEAL, 0.16)

@@ -350,6 +350,46 @@ static var _bar_shader: Shader
 static var deaths: Dictionary = {}    # death style -> how many died that way (self-tests)
 
 
+# --- what a kind needs, read from the bestiary (see Level.later_ids) -------------------------------------
+## The models a kind is drawn with: its body and the pieces it wears.
+static func model_ids(kind: String) -> Array:
+	var out: Array = []
+	var d: Dictionary = TYPES.get(kind, {})
+	if d.has("static"):
+		out.append(String(d["static"]))
+		if kind == "crab":
+			out.append("beast_crab_iri")              # one crab in four is an Opal one (see setup)
+	elif d.has("model"):
+		out.append(String(d["model"]))
+	if d.has("wears"):
+		for row in GearRig.worn_rows(String(d["wears"])):
+			if not out.has(String(row["asset"])):
+				out.append(String(row["asset"]))
+	return out
+
+
+## The kinds a kind can bring into a fight after the floor is built: what its attacks call, what it calls
+## when a phase turns, what it splits into, and whatever those can bring in their turn.
+static func brings(kind: String) -> Array:
+	var out: Array = []
+	var todo: Array = [kind]
+	while not todo.is_empty():
+		var d: Dictionary = TYPES.get(String(todo.pop_back()), {})
+		var next: Array = []
+		for a in d.get("attacks", []):
+			if (a as Dictionary).has("summon"):
+				next.append(String(a["summon"]["type"]))
+		if d.has("phase_summon"):
+			next.append(String(d["phase_summon"]["type"]))
+		if d.has("split"):
+			next.append(String(d["split"]))
+		for k in next:
+			if not out.has(k):
+				out.append(k)
+				todo.append(k)
+	return out
+
+
 # --- construction --------------------------------------------------------------------------------
 func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 	type_id = id

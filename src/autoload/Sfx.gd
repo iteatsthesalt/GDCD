@@ -21,6 +21,7 @@ const SOUNDS := ["step", "dodge", "swing", "swing_heavy", "throw", "hit", "hit_h
 const LOOPS := ["amb_wind", "amb_rain", "amb_cave", "amb_cata", "amb_root", "amb_fire"]
 const TRACKS := ["mus_title", "mus_town", "mus_mine", "mus_cata", "mus_root", "mus_boss"]
 const HEAR_RANGE := 34.0
+const HUSH_S := 0.2              # seconds of real time the mixer is given to let go of every sound (see hush)
 ## room sound per place: [room size, wet, damping]
 const SPACES := {"hub": [0.3, 0.04, 0.6], "mine": [0.7, 0.17, 0.45], "cata": [0.86, 0.24, 0.35], "root": [0.5, 0.11, 0.8],
 	"lab": [0.4, 0.08, 0.5], "none": [0.2, 0.0, 0.5]}
@@ -48,6 +49,7 @@ var _lp_music: AudioEffectLowPassFilter
 var _reverb: AudioEffectReverb
 var _muffle_now := 0.0
 var _tension_now := 0.0
+var _hushed := false             # the game is on its way out: nothing sounds any more (see hush)
 
 
 func _ready() -> void:
@@ -127,7 +129,7 @@ func has_sound(sound: String) -> bool:
 
 
 func _fresh(sound: String) -> bool:
-	if not _streams.has(sound):
+	if _hushed or not _streams.has(sound):
 		return false
 	counts[sound] = int(counts.get(sound, 0)) + 1
 	# several things landing on the same frame should not stack into one loud bang
@@ -186,7 +188,7 @@ func loop_at(sound: String, db: float = -8.0, reach: float = 13.0) -> AudioStrea
 	a.max_db = 0.0
 	a.max_distance = reach
 	a.volume_db = db
-	if _streams.has(sound):
+	if _streams.has(sound) and not _hushed:
 		a.stream = _streams[sound]
 		a.autoplay = true
 	return a
@@ -202,7 +204,7 @@ func set_space(space: String, bed: String = "", bed_db: float = -9.0) -> void:
 
 
 func ambience(loop_id: String, db: float = -9.0, fade: float = 2.0) -> void:
-	if loop_id == _amb_track:
+	if loop_id == _amb_track or _hushed:
 		return
 	_amb_track = loop_id
 	var old := _amb[_amb_active]
@@ -222,7 +224,7 @@ func ambience(loop_id: String, db: float = -9.0, fade: float = 2.0) -> void:
 
 
 func music(track: String, fade: float = 1.6) -> void:
-	if track == _track:
+	if track == _track or _hushed:
 		return
 	_track = track
 	var path := ""
@@ -254,6 +256,25 @@ func music(track: String, fade: float = 1.6) -> void:
 
 func stop_music(fade: float = 1.0) -> void:
 	music("", fade)
+
+
+## Silence every sound for good and give the mixer a moment to let go of them. Wait for it before quitting
+## (`await Sfx.hush()`): a sound still being played when the engine takes the game down is what it lists at
+## exit as leaked objects and resources still in use. Nothing new may start meanwhile (the game goes on
+## running for that moment), and the moment is real time, not frames: the mixer runs on its own clock, and
+## two frames without a window pass before it has turned round once.
+func hush() -> void:
+	_hushed = true
+	if _fade and _fade.is_valid():
+		_fade.kill()
+	if _amb_fade and _amb_fade.is_valid():
+		_amb_fade.kill()
+	var root := get_tree().root
+	for p in root.find_children("*", "AudioStreamPlayer", true, false):
+		(p as AudioStreamPlayer).stop()
+	for p in root.find_children("*", "AudioStreamPlayer3D", true, false):
+		(p as AudioStreamPlayer3D).stop()
+	await get_tree().create_timer(HUSH_S, true, false, true).timeout       # also while paused, and not sped up or slowed
 
 
 func _process(delta: float) -> void:

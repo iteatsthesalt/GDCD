@@ -1,0 +1,14 @@
+# Rules of the saved world, each broken on purpose by tools/ci/save_test.sh mutants.
+# One a line: file | the SAVE TEST that must then say FAILED | the sed expression that breaks the rule.
+src/autoload/Save.gd|no_save|s/^\t\treturn "none"$/\t\treturn "ok"/
+src/autoload/Save.gd|roundtrip|s/f\.store_string(JSON\.stringify(data, "\\t"))/f.store_string(JSON.stringify({"world": data["world"]}, "\\t"))/
+src/autoload/Save.gd|backup|s/^\t\tDirAccess\.rename_absolute(path, path + "\.bak")$/\t\tpass/
+src/autoload/Save.gd|damaged|s/^\t\t_set_aside(path)$/\t\tpass/
+src/autoload/Save.gd|damaged|s/^\tparsed = _parse(backup)$/\tparsed = null/
+src/autoload/Save.gd|heals|s/^\tDirAccess\.rename_absolute(fresh_copy, path)$/\tpass/
+src/autoload/Save.gd|unreadable|s/^\t\t_set_aside(backup)$/\t\tpass/
+src/autoload/Save.gd|closing|s/what == NOTIFICATION_WM_CLOSE_REQUEST or //
+src/core/Main.gd|notice|s/^\tsave_notice()$/\tpass/
+src/core/Main.gd|notice|s/^\tSave\.load_status = "ok"$/\tpass/
+src/core/Main.gd|second_launch|s/^\tvar f: int = int(life\.get("floor", -1))$/\tvar f: int = -1/
+src/autoload/Save.gd|burn|s/^\t\tDirAccess\.remove_absolute(save_path() + "\.bak")$/\t\tpass/

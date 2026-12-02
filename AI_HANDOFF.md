@@ -36,7 +36,7 @@ run two at once, without anything being done twice or undone.
 
 | Line | Where | State |
 |---|---|---|
-| Cloud line | this repository; the cloud workspace at `/home/claude/ashroot` | `main` is the tag `v1.1.0-baseline`: the game exactly as packed on 16 November 2026. The branch `claude/phase-1-fit-graphics-card` holds phase 1, and `claude/phase-2-play-log`, on top of it, holds the play log (see "Log"). Both are tested and not merged: the owner has not seen the phase 1 pictures yet. **The newest code is `claude/phase-2-play-log`.** |
+| Cloud line | this repository; the cloud workspace at `/home/claude/ashroot` | `main` is the tag `v1.1.0-baseline`: the game exactly as packed on 16 November 2026. Three branches, each on top of the one before: `claude/phase-1-fit-graphics-card` (phase 1), `claude/phase-2-play-log` (the play log), `claude/bug-hunt` (the bug hunt of 2 December; see "Log"). All tested, none merged: the owner has not seen the phase 1 pictures yet. **The newest code is `claude/bug-hunt`.** |
 | PC line | the owner's PC, under its own git | Began from the same archive. Its HANDOFF document of 17 November 2026 reports 479 audit findings, 333 fixed and committed ("Baseline", then "Parallel fix round"), and an integration pass under way. Not in this repository yet. Nothing here has been checked against it. |
 
 The PC line's "Baseline" commit holds the same files as the tag `v1.1.0-baseline` here, so the two lines can
@@ -50,10 +50,15 @@ be merged: push the PC history into this repository as its own branch, then merg
 
 | What | Command | Needs |
 |---|---|---|
-| Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71` | nothing |
-| One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules` | nothing |
+| Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71`. It must end with `LOAD TEST play: 0 models read from disk in the middle of play -> ok` and without a script error | nothing |
+| One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog`, `saverules`, `loadrules`, `hush` | nothing |
 | What casts shadows | `tools/ci/shadow_rules.sh`, and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 10 of 10 must be killed) | nothing |
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (10 of 10 must be killed) | nothing; `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan |
+| The saved world | `tools/ci/save_test.sh` (10 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (12 of 12) | nothing; 2 minutes, the mutants 1 |
+| Loading | `tools/ci/load_test.sh` (15 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (22 of 22) | nothing; 9 minutes, the mutants 4 |
+| Leaving the game | `tools/ci/exit_test.sh` (7 tests), and `tools/ci/exit_test.sh mutants` (8 of 8) | nothing; 1 minute, the mutants 1 |
+| The play-log report | `python3 tools/ci/report_test.py` (7 tests) | Python only |
+| Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |
 | Textures in GPU formats | `python3 tools/tex_modes.py check` | an imported project |
 | Texture quality | `godot --headless --path . -s tools/ci/tex_quality.gd` (2 minutes) | an imported project |
 | Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead |
@@ -84,8 +89,8 @@ time: two ran it out of memory.
 In order. The plans in `docs/plans_2026-11-29/` give the detail; where this list and the plans differ, this
 list is newer.
 
-1. **The owner looks at the phase 1 pictures.** Then merge `claude/phase-2-play-log` into `main` (it contains
-   phase 1), or undo commit `cafd4d9` first to get the old shadows back.
+1. **The owner looks at the phase 1 pictures.** Then merge `claude/bug-hunt` into `main` (it contains phases 1
+   and 2), or undo commit `cafd4d9` first to get the old shadows back.
 2. **Join the two lines.** Push the PC line's git history into this repository as a branch. Merge the cloud
    line's work into it (or the other way round), run both lines' tests, and make the result `main`. Phase 1
    touches few lines of the game itself (`Level.gd`, `Hub.gd`, `Hero.gd`, `AutoBot.gd`), so it should carry
@@ -102,9 +107,17 @@ list is newer.
    are built and tested in the cloud. Left: run `perf_test.bat` on the PC from a folder with a space in its
    name and read `perf_report.txt` (frames a second on the real card); the owner plays 20 minutes with
    `play.bat`; read `playlogs\` with `tools/playlog_report.py`. The two .bat files have never run on Windows.
-7. **Phase 3** (tasks 5 to 7): loading without stalls if phase 2 measured any; the Beastfolk and three
-   creatures; documents that cannot drift.
+   The report's "Loading" section says how long each place took to appear on that PC.
+7. **Phase 3** (tasks 5 to 7). Loading (task 5): the hitches in the middle of play are gone since 2 December
+   (see "Log"). What is left of it is reading in the background so that the loading screen keeps moving, and
+   only if the owner's play log shows a place taking over ten seconds to appear. Then the Beastfolk and three
+   creatures (task 6), and documents that cannot drift (task 7; a first check exists, `tools/ci/docs_check.py`).
 8. **Phase 4** (task 8): a Windows build that starts with a double-click.
+9. **Not looked at yet**: the menus and the HUD in windows of other shapes (16:10, ultrawide, 4:3). It needs a
+   renderer and someone to look at the pictures.
+10. **Make the load probe read the same with and without stills** (see the log of 2 December, "must know"):
+    in `PerfProbe.run`, clear the place before, wait a frame, and only then set the seed and enter the next.
+    Then run it both ways and compare.
 
 ## Decisions waiting for the owner
 
@@ -119,6 +132,130 @@ list is newer.
 7. Godot 4.8: stay on 4.7.2 until a build ships.
 
 ## Log
+
+### 2 December 2026 · Claude, cloud session · branch `claude/bug-hunt`
+
+The owner asked: "Test for bugs fix, polish, improve everything". This is not a task of the plan. Built on top of
+`claude/phase-2-play-log`. Stopped with everything committed and the tree clean.
+
+**Commit**: "Bug hunt: saves, loading hitches, a clean exit, stale documents", on top of `f8030b6`.
+
+**What was looked at**
+
+- A sweep of 33 self-played runs without a window: each of the three beings on each of the six floors in god
+  mode, six mortal runs from other seeds, and nine runs in the modes (Chaos, the Dive, heat, the bank, a fall,
+  closing, a quick run). All 33 ended by themselves with 0 script errors and no other engine error or warning
+  in play; the camera checks found 0 bad views.
+- Every ERROR and WARNING line of the battery's logs, and one verbose run for what is left behind at exit.
+- The saved world: missing, damaged, half written, and the game started twice in a row.
+- Loading: how long each place takes to appear, which models are read from disk, and when.
+- Nodes and objects alive over long runs, for leaks.
+- The 425 pieces of prose the game can show, proof-read.
+- The numbers in the documents against the project.
+
+**Found and fixed**
+
+| What | What was wrong | What it does now | Its test |
+|---|---|---|---|
+| The saved world | A save that could not be read was replaced by a new world at the next write, without a word. The file was rewritten in place, so a crash in the middle of a write tore it. Closing the window wrote nothing. No test ever read a save back | Written to a new file and then put in place; the save from before is kept as `.bak`. A damaged save is set aside with "broken" in its name, the one before it is used, and the title screen says so. Written on closing too. "Burn the save" removes the kept copy as well | `tools/ci/save_test.sh` |
+| Loading | The game stood still for a moment in the middle of play each time a model was needed for the first time on a floor: the ember token and the flask on every floor, a spike effect's model, a called ghost. 46 such reads in 15 floors of self-play (the token and the flask 15 times each, a spike model 10 times, a ghost 6 times). The sweep's three stalls in play (0.4 to 1.1 s, each in the first ten seconds on a floor, on a cold disk) fit this | A place reads what it can still need before it is shown (`Level.later_ids`, `Main.read_later`). The play log names every model read in play (`model_read`), and every self-played run ends with a count of them. Each place's line says how long it took to appear and how much of that was reading | `tools/ci/load_test.sh` |
+| Leaving the game | In about 6 runs of 10 the log ended with "ObjectDB instances were leaked" and "resources still in use": sounds still being played. Harmless, but it reads like a fault and would hide a real leak | Every way out (Quit in the menu, the window's close button, the end of a self-test) silences every sound first (`Sfx.hush`) | `tools/ci/exit_test.sh` |
+| Documents | README said 26 characters and 198 effects, MESHY_NOTES ten models | 38, 202 and 24, as in the project | `tools/ci/docs_check.py` |
+| The play-log report | After a return to the town alive it went on counting the time as the floor's; it did not know the Dive; a death was taken to end the visit even when the second hero fought on | Counts by the lines `town_enter`, `dive_enter` and `life_begin`; new sections for loading times (a place over ten seconds is marked), for models read in play and for a save that could not be read | `tools/ci/report_test.py` |
+
+**Looked for and not found**
+
+- A leak in play: the nodes alive fall over a stay on a floor (the Mines: 1,878 on arriving, 1,454 on leaving),
+  and over six lives the town began at 560 to 580 nodes and The Fall at 1,048 to 1,074 every time. No orphan
+  node at any point.
+- A misspelling in the game's prose.
+- A script error, in any of the runs above.
+
+**Tested** on the committed tree, in one pass on 2 December (14:44 to 15:39)
+
+- `LOAD TEST all: 15 run, 0 failed -> ok`, then 8 self-played runs (each floor, the Dive, two heroes), each
+  ending with 0 models read in the middle of play. Its mutants: 22 of 22 killed. Before the fix, against
+  empty stubs, 13 of 14 tests failed.
+- `SAVE TEST all: 10 run, 0 failed -> ok`, and the game started twice in a row: the second start read the
+  first one's save and continued its life. Its mutants: 12 of 12.
+- `EXIT TEST all: 7 run -> ok`; its mutants 8 of 8. Before the fix every way out ended with the leak lines.
+- `PLAY TEST all: 8 run, 0 failed -> ok`; its mutants 10 of 10. `SHADOW TEST all: 9 run, 0 failed -> ok` (its
+  mutants were not run again: no shadow code was touched).
+- `REPORT TEST all: 7 run, 0 failed -> ok`. `DOCS TEST numbers: 8 claims checked, 0 stale -> ok`. `TEX TEST
+  modes: 369 model textures, 0 not in a GPU format -> ok`.
+- The whole battery: armour 36 of 36, town 15 of 15, the effects scenes ok, 8 self-play runs with 0 script
+  errors and 0 models read in play, static audits 0 findings, 27 of 27 claims true, 35 of 35 mutants killed,
+  source identical afterwards.
+- The load probe at High: `PERF TEST all: 7 places, 0 over budget -> ok`. Video memory 1,150 to 1,599 MB (it
+  was 1,061 to 1,495: what a place now reads ahead costs about 100 MB; the cap is 2,048). Triangles as on
+  29 November in five places. The Fall and the Mines read 11.94 and 18.25 million in this run, which saved no
+  stills, and 11.45 and 17.78 million, the numbers of 29 November, in a run that did: see "must know".
+- Reviewed by its author only. No second reviewer has read this branch.
+
+**Decisions made** (each with what it costs if wrong)
+
+1. Loading was fixed in the spirit of the plan's task 5, not to its letter. The plan reads every model a biome
+   can spawn before the floor is built (11, 15 and 20 kinds of foe in the three biomes; a floor is built with
+   only some of them). That would add 23
+   to 174 MB of model files a floor against the 2,048 MB video memory cap, and what a floor is built with is
+   read while it is built anyway. Instead the place, once built, reads what it can still need, from the tables
+   the fights themselves use (`Enemy.brings`, `Enemy.model_ids`, `Breakable.looses`, `Pickup.MODELS`, the props
+   named `fx_`). Cost: a new way of bringing a model into play that is not in those tables hitches again; it
+   shows as a `model_read` line and fails `LOAD TEST play` in any self-played run that meets it.
+2. Reading in the background (so the loading screen keeps moving) was not built. The plan makes it depend on a
+   place taking over ten seconds on the owner's PC, which nobody has measured; the play log and its report
+   now say it. Cost: on a slow disk a loading screen stands still for some seconds, as it always has.
+3. The plan's "stalls" line in the load probe was not built: the probe stands still in each place, and under a
+   software renderer every frame is over 250 ms. The count at the end of every self-played run does its work.
+   Cost: `perf_test.bat` prints no verdict on stalls; the play log has them.
+4. One commit for the whole hunt. `Main.gd`, `AutoBot.gd`, `PlayLog.gd`, `PlayLogRules.gd` and `README.md` each
+   carry lines of several fixes, and only the final tree was tested. Cost: one fix cannot be undone alone
+   without picking lines by hand.
+5. The window's close button no longer ends the game at once: the game leaves by `Main.quit_game` (it saves,
+   silences the sounds, waits 0.2 s, quits). Cost: if `quit_game` ever failed, the window would not close.
+6. `Sfx.hush` is for good: after it nothing sounds again. It is only for the way out. Cost: none while nobody
+   uses it for anything else.
+7. The mutants of the exit test break the silence itself, not the ways out. Without the silence the engine
+   reports something only in about 6 runs of 10, so a mutant there would pass or fail by chance. Cost: a way
+   out that forgets the silence is caught about 6 times in 10 by one run of the test.
+8. In the Dive the play log still says floor -1, as in the town; the report tells them apart by the
+   `dive_enter` line. Cost: anyone reading the raw log must know it.
+9. The saves' and the loading's self-tests are their own scenes (`saverules`, `loadrules`), not part of the old
+   battery. Cost: the battery in `workspace_scripts/` does not run them; the scripts in `tools/ci/` do.
+
+**Not done, and why**
+
+- The menus and the HUD in windows of other shapes: it needs a renderer and eyes. See "Next up" 9.
+- Self-play that repeats exactly from a seed: frames are not of fixed length without a window, so two runs
+  from one seed differ. Not needed for anything found.
+- A typo checker could not be installed in the workspace (the install was refused), so the prose was read
+  by its author's eye only.
+- Everything that needs the owner's PC or more disk is where it was (see "Next up").
+
+**What the next AI must know**
+
+- A new foe that calls, splits or changes into another kind is covered if it does so through `Enemy.TYPES`
+  (`summon` in an attack, `phase_summon`, `split`). Anything else that puts a model into play after a place is
+  built has to be added to `Level.later_ids`, and `tools/ci/load_test.sh` will say so if it is forgotten and
+  a run meets it.
+- Chaos chosen at the Ordeal Board wakes the second hero in the town at once, and its five models are read at
+  that moment: a pause at a menu. The play log writes it as `companion_wake`, not as a hitch.
+- The self-play bot puts two foes of its own on a floor for its tests (a skeleton, a crab). They go through
+  `AutoBot._own_foe` so that their models do not count as the game's hitches.
+- The bot's status line now ends with `nodes=`, `objects=` and `orphans=`.
+- What the engine reports at exit is partly chance. Twelve of the sweep's 33 runs ended clean before the fix.
+- A `SceneTreeTimer` counts whole frames: one asked for 0.2 s fired after 0.19 s.
+- `floor`, `hub_tier` and `level` come back from a save as decimal numbers; the game casts them where it reads.
+- In the town the forge shows the hero's whole armour on a stand, so the town has read those models already;
+  `read_later` there changes nothing today and is kept so that every place is entered the same way.
+- The load probe reads The Fall and the Mines differently with and without stills: 11.45 and 17.78 million
+  triangles when it saves stills, 11.94 and 18.25 million when it does not. The same code gave each pair
+  twice, exactly; the other five places read the same either way, and so does a place probed alone. It is the
+  probe, not the game: most likely because a place's seed is set before the fade-out, while the place before
+  it is still running, and saving a still moves that by a frame (not checked further). Both pairs are under
+  the cap of 19 million. See "Next up" 10.
+- At 1920x1080 the Mines read 17.97 million triangles and 1,222 MB (17.78 and 1,120 at 1280x720): the picture
+  size hardly moves the count. A 4K picture was not tried.
 
 ### 29 November 2026, evening · Claude, cloud session · branch `claude/phase-2-play-log`
 

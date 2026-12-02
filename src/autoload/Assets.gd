@@ -9,6 +9,16 @@ var _scenes: Dictionary = {}
 var _tex_cache: Dictionary = {}
 var _fixed_anims: Dictionary = {}
 
+## Loading, measured. A model is read from disk the first time it is needed, on the main thread: the game
+## stands still meanwhile. While a place is built that is a wait behind the loading screen; in the middle of
+## play it is a hitch the player feels (so a place reads what it can need later before it is shown: see
+## Level.later_ids). `loads` and `load_ms` count the reads and the time they took; `reads` names each one
+## until someone takes the names away: Main does after building a place, PlayLog does in play, where each
+## becomes a "model_read" line.
+var loads := 0
+var load_ms := 0
+var reads: Array = []         # of {"file": <res path>, "ms": <time>}
+
 
 func _ready() -> void:
 	var path := "res://data/assets.json"
@@ -32,7 +42,15 @@ func has_char(id: String) -> bool:
 
 func scene(path: String) -> PackedScene:
 	if not _scenes.has(path):
-		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
+		if ResourceLoader.exists(path):
+			var began: int = Time.get_ticks_msec()
+			_scenes[path] = load(path)
+			var took: int = Time.get_ticks_msec() - began
+			loads += 1
+			load_ms += took
+			reads.append({"file": path, "ms": took})
+		else:
+			_scenes[path] = null
 	return _scenes[path]
 
 

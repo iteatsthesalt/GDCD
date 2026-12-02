@@ -173,6 +173,44 @@ func _run_scene() -> void:
 		"playlog":
 			# a short scripted life, then the play log is read back from disk (see PlayLogRules)
 			await PlayLogRules.all(self)
+		"saverules":
+			# the saved world: written and read back, damaged, restored, and played on (see SaveRules)
+			await SaveRules.all(self)
+		"loadrules":
+			# once a place is on screen, nothing that happens there reads a model from disk (see LoadRules)
+			await LoadRules.all(self)
+		"quit":
+			# Quit chosen in the game's own menu while a floor is sounding (see tools/ci/exit_test.sh)
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await main.enter_floor(1)
+			await _wait(4.0)
+			say("quit from the menu")
+			main.quit_game()
+			return
+		"quitclose":
+			# the same moment, left the way a player mostly does: the window is closed
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await main.enter_floor(1)
+			await _wait(4.0)
+			say("window closed")
+			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+			await get_tree().create_timer(3.0, true, false, true).timeout
+			say("STILL RUNNING three seconds after the window was closed")
+		"quitbot":
+			# the same moment, left the way every self-test ends: by the bot's own quit below
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await main.enter_floor(1)
+			await _wait(4.0)
+		"hush":
+			# the silence before quitting, by its own rules (see Sfx.hush)
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await main.enter_floor(1)
+			await _wait(4.0)
+			await _hush_test()
 		"title":
 			await _frames(4)
 			await shot("title")
@@ -476,7 +514,7 @@ func _run_scene() -> void:
 			await shot("death")
 	say("scene done")
 	Save.write()
-	get_tree().quit()
+	_quit()
 
 
 func _ready() -> void:
@@ -556,10 +594,17 @@ func _process(delta: float) -> void:
 		say("effects: %d plays of %d different effects (library %d); guards broken %d; asked for but unknown %d" % [fx_plays, fx_ids.size(), FxLib.all().size(),
 			Enemy.guards_broken, FxLib.missing.size()])
 		say("fxplayed: " + ",".join(fx_bits))
+		# a model read from disk in the middle of play is a hitch: the play log names each one (see LoadRules)
+		var hitches: Array = []
+		for mr in PlayLogRules._of(PlayLogRules.read_log(), "model_read"):
+			var where: String = ("floor %d" % int(mr["floor"])) if int(mr.get("floor", -1)) >= 0 else "the surface"
+			hitches.append("%s on %s" % [String(mr.get("file", "?")).get_file(), where])
+		say("LOAD TEST play: %d models read from disk in the middle of play%s -> %s" % [hitches.size(),
+			"" if hitches.is_empty() else " (%s)" % ", ".join(hitches), "ok" if hitches.is_empty() else "FAILED"])
 		say("done: lives=%d deaths=%d bank=%d stars=%d anim_checks=%d pose_checks=%d camera_checks=%d camera_bad=%d" % [_lives, int(Save.meta["deaths"]), int(Save.bank["embers"]),
 			Save.data["stars"]["owned"].size(), _anim_checked, _pose_checked, _cam_checks, _cam_bad])
 		Save.write()
-		get_tree().quit()
+		_quit()
 		return
 	if scene != "":
 		if _phase == "boot":
@@ -585,7 +630,13 @@ func _process(delta: float) -> void:
 					main.life["boons"] = {"hp": 4, "dmg": 4, "flask": 3}
 					main.enter_floor(scene_floor)
 				else:
-					main.begin_life(being)
+					var saved = Save.living_of(being) if OS.get_cmdline_user_args().has("--at-keep-save") else null
+					if saved != null:
+						# a second launch: the life the save holds is taken up where it was left
+						say("continued a saved life: %s, level %d, floor %d" % [String(saved["name"]), int(saved["level"]), int(saved.get("floor", -1))])
+						main.continue_life(saved)
+					else:
+						main.begin_life(being)
 				_go_phase("play")
 		"play":
 			_play(delta)
@@ -747,6 +798,64 @@ func _ticks(n: int) -> void:
 		await get_tree().physics_frame
 
 
+## How many sound players in the whole game are playing right now.
+func _sounding() -> int:
+	var n := 0
+	for p in get_tree().root.find_children("*", "AudioStreamPlayer", true, false):
+		if (p as AudioStreamPlayer).playing:
+			n += 1
+	for p in get_tree().root.find_children("*", "AudioStreamPlayer3D", true, false):
+		if (p as AudioStreamPlayer3D).playing:
+			n += 1
+	return n
+
+
+## Sfx.hush by its own rules, on a floor that is sounding: everything falls silent, the mixer gets its moment
+## of real time, and nothing asked for afterwards starts. (That the ways out of the game call it is what
+## tools/ci/exit_test.sh looks at, in the engine's own words at exit.)
+func _hush_test() -> void:
+	var at: Vector3 = main.hero.global_position
+	Sfx.play("hit")
+	Sfx.play_at("slam", at)
+	var before: int = _sounding()
+	var began: int = Time.get_ticks_msec()
+	await Sfx.hush()
+	var took: int = Time.get_ticks_msec() - began
+	var after: int = _sounding()
+	say("EXIT TEST silence: %d players sounding before the hush (music, the cave, a blow, a slam), %d after -> %s" % [before, after,
+		"ok" if before >= 4 and after == 0 else "FAILED"])
+	# the timer counts whole frames, so it can fire up to a frame short of what was asked for
+	say("EXIT TEST moment: the mixer was given %d ms of real time to let go (%d asked for; at least half of that) -> %s" % [took,
+		int(Sfx.HUSH_S * 1000.0), "ok" if took >= int(Sfx.HUSH_S * 500.0) else "FAILED"])
+	Sfx.play("swing")
+	Sfx.play_at("hurt", at)
+	Sfx.music("mus_town")
+	Sfx.ambience("amb_wind")
+	var brazier: AudioStreamPlayer3D = Sfx.loop_at("amb_fire")
+	main.level.add_child(brazier)
+	await _frames(3)
+	var late: int = _sounding()
+	say("EXIT TEST for_good: a swing, a cry, other music, other air and a brazier asked for after the hush: %d sounding -> %s" % [late,
+		"ok" if late == 0 else "FAILED"])
+
+
+## The run is over: the bot stops, every sound is silenced, and only then does the game quit (see Sfx.hush).
+func _quit() -> void:
+	set_process(false)
+	set_physics_process(false)
+	await Sfx.hush()
+	get_tree().quit()
+
+
+## A foe the bot itself puts on a floor for one of its tests, awake. Reading its model is the test's doing
+## and not the place's, so that read is not left for the play log to write down as a hitch in play.
+func _own_foe(lvl: Level, kind: String, at: Vector3) -> Enemy:
+	var before: int = Assets.reads.size()
+	var e: Enemy = lvl.spawn_enemy(kind, at, {"awake": true})
+	Assets.reads.resize(before)
+	return e
+
+
 ## Wait this much game time (frames are not a fixed length of time in a self-played run).
 func _wait(seconds: float) -> void:
 	var left := seconds
@@ -836,7 +945,7 @@ func _camera_test(hero, lvl) -> void:
 		if G.flat_dist(try_at, hero.global_position) > 2.5 and cam.sees(try_at + Vector3(0, 1.0, 0)):
 			spot2 = try_at
 			break
-	var foe: Enemy = d.spawn_enemy("skeleton", spot2, {"awake": true})
+	var foe: Enemy = _own_foe(d, "skeleton", spot2)
 	foe.damage_taken_mult = 0.0          # it has to outlast the test
 	await _ticks(3)
 	cam.face_along(G.flat(foe.global_position - hero.global_position))
@@ -1048,7 +1157,7 @@ func _extras(hero, lvl) -> void:
 		_floor_tests(hero, lvl)
 	if not _tame_done and _play_t > 25.0 and hero.alive and not hero.busy() and not passive:
 		_tame_done = true
-		var crab: Enemy = lvl.spawn_enemy("crab", lvl.random_open_near(hero.global_position, 2.5), {"awake": true})
+		var crab: Enemy = _own_foe(lvl, "crab", lvl.random_open_near(hero.global_position, 2.5))
 		crab.take_damage(crab.max_hp * 0.72, hero, Vector3.ZERO, {})
 		say("tame test: crab cowed=%s" % str(crab.state == Enemy.St.COWED))
 		for c in crab.get_children():
@@ -1184,9 +1293,11 @@ func _play(delta: float) -> void:
 				for e in lvl.enemies:
 					if is_instance_valid(e) and e.alive:
 						alive_n += 1
-			say("state=%s place=%s pos=(%.0f,%.0f) hp=%d/%d lvl=%d embers=%d weapon=%s enemies=%d fps=%d" % [main.state, main.place_name(),
+			# nodes and objects alive: on one floor they must level off, not climb for as long as the fight lasts
+			say("state=%s place=%s pos=(%.0f,%.0f) hp=%d/%d lvl=%d embers=%d weapon=%s enemies=%d fps=%d nodes=%d objects=%d orphans=%d" % [main.state, main.place_name(),
 				h.global_position.x, h.global_position.z, int(h.hp), int(h.max_hp), int(h.life.get("level", 1)), main.carried_embers(), str(h.has_weapon), alive_n,
-				int(Engine.get_frames_per_second())])
+				int(Engine.get_frames_per_second()), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+				int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))])
 			# every actor's clips must still be fixed (looping, no root motion) after a change of place
 			var bad := _anim_check(lvl)
 			if bad != "":

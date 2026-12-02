@@ -51,6 +51,13 @@ func _ready() -> void:
 		add_child(bot)
 	apply_settings()
 	show_title()
+	# closing the window is a way out like the menu's Quit: the game leaves by quit_game, not at once
+	get_tree().set_auto_accept_quit(false)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
 
 
 # --- small services ------------------------------------------------------------------------------
@@ -249,7 +256,11 @@ func boons_changed() -> void:
 func mode_changed() -> void:
 	if level is Hub and hero and is_instance_valid(hero):
 		if Save.mode() == G.Mode.CHAOS and (companion == null or not is_instance_valid(companion)):
+			# the second hero's models are read here and now, at a menu: written down as that, not as a hitch in play
+			var read_before: int = Assets.load_ms
+			Assets.reads.clear()
 			_spawn_companion(hero.global_position + Vector3(1.8, 0, 0.6))
+			PlayLog.event("companion_wake", {"being": String(companion.being), "load_ms": Assets.load_ms - read_before, "files": _files_read()})
 			toast("%s wakes beside you." % companion.display_name, G.C_TEAL)
 		elif Save.mode() == G.Mode.NORMAL and companion and is_instance_valid(companion):
 			level.heroes.erase(companion)
@@ -260,6 +271,7 @@ func mode_changed() -> void:
 
 func quit_game() -> void:
 	Save.write()
+	await Sfx.hush()
 	get_tree().quit()
 
 
@@ -298,6 +310,41 @@ func show_title() -> void:
 	hud.fade = 0.0
 	Sfx.music("mus_title")
 	push(Screens.title(self))
+	save_notice()
+
+
+## Still behind the loading screen, once a place is built and the party stands in it: read every model that
+## can first be needed there later (Level.later_ids), so that none is read from disk in the middle of play.
+func read_later() -> void:
+	if level != null and is_instance_valid(level):
+		Assets.preload_list(level.later_ids())
+
+
+## The models read from disk since the names were last taken, as file names; the names are taken.
+func _files_read() -> Array:
+	var out: Array = []
+	for r in Assets.reads:
+		out.append(String(r["file"]))
+	Assets.reads.clear()
+	return out
+
+
+## Tell the player, once, when the saved world could not be read at launch (see Save.load_status).
+## True when there was something to tell.
+func save_notice() -> bool:
+	var status: String = Save.load_status
+	if status != "restored" and status != "unreadable":
+		return false
+	Save.load_status = "ok"
+	var text := "The saved world could not be read. "
+	if status == "restored":
+		text += "The copy from just before it was restored, so at most the last moments of play are missing."
+	else:
+		text += "Neither could the copy from just before it, so a new world has begun."
+	text += "\n\nNothing was thrown away. The damaged file was kept, with \"broken\" in its name, in the game's data folder:\n%s" % OS.get_user_data_dir()
+	push(Screens.notice("THE SAVED WORLD", text))
+	PlayLog.event("save_trouble", {"status": status, "kept": Save.last_set_aside.get_file()})
+	return true
 
 
 func to_title() -> void:
@@ -406,6 +453,9 @@ func enter_hub(rising: bool) -> void:
 	await _fade(1.0, 0.5)
 	await get_tree().process_frame
 	_clear_level()
+	var began: int = Time.get_ticks_msec()
+	var read_before: int = Assets.load_ms
+	Assets.reads.clear()
 	diving = false
 	life["floor"] = -1
 	var hub := Hub.new()
@@ -413,8 +463,11 @@ func enter_hub(rising: bool) -> void:
 	add_child(hub)
 	hub.setup_hub()
 	_spawn_party(hub.spawn_point)
+	read_later()
 	hero.face(Vector3(0, 0, 1), true)
 	state = "hub"
+	PlayLog.event("town_enter", {"tier": hub.tier, "build_ms": Time.get_ticks_msec() - began,
+		"load_ms": Assets.load_ms - read_before, "files": _files_read()})
 	Sfx.music("mus_town")
 	if rising:
 		# climb out of the cocoon
@@ -459,6 +512,9 @@ func enter_floor(index: int) -> void:
 	await _fade(1.0, 0.5)
 	await get_tree().process_frame
 	_clear_level()
+	var began: int = Time.get_ticks_msec()
+	var read_before: int = Assets.load_ms
+	Assets.reads.clear()
 	diving = false
 	life["floor"] = index
 	life["deepest"] = max(int(life.get("deepest", 0)), index + 1)
@@ -467,11 +523,13 @@ func enter_floor(index: int) -> void:
 	add_child(d)
 	d.setup_floor(index)
 	_spawn_party(d.entry_point())
+	read_later()
 	hero.drop_in()
 	if companion:
 		companion.drop_in(20.0)
 	state = "floor"
-	PlayLog.event("floor_enter", {"floor": index, "name": String(d.title)})
+	PlayLog.event("floor_enter", {"floor": index, "name": String(d.title), "build_ms": Time.get_ticks_msec() - began,
+		"load_ms": Assets.load_ms - read_before, "files": _files_read()})
 	Sfx.music("mus_%s" % d.biome)
 	Save.mark()
 	await get_tree().process_frame
@@ -553,12 +611,16 @@ func _enter_dive_depth() -> void:
 	await _fade(1.0, 0.5)
 	await get_tree().process_frame
 	_clear_level()
+	var began: int = Time.get_ticks_msec()
+	var read_before: int = Assets.load_ms
+	Assets.reads.clear()
 	diving = true
 	var d := Dungeon.new()
 	level = d
 	add_child(d)
 	d.setup_dive(dive_depth, int(life.get("level", 1)))
 	hero = _spawn_hero(life, d.entry_point(), true)
+	read_later()
 	hero.hp = hero.max_hp
 	hero.flasks = hero.max_flasks
 	G.player = hero
@@ -566,6 +628,8 @@ func _enter_dive_depth() -> void:
 	level.cam.snap()
 	hero.drop_in()
 	state = "dive"
+	PlayLog.event("dive_enter", {"depth": dive_depth, "biome": String(d.biome), "build_ms": Time.get_ticks_msec() - began,
+		"load_ms": Assets.load_ms - read_before, "files": _files_read()})
 	Sfx.music("mus_%s" % d.biome)
 	await get_tree().process_frame
 	await _fade(0.0, 0.8)

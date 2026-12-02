@@ -3,7 +3,7 @@
 Almost everything you can see in ASHROOT came out of Meshy: 21 rigged and animated characters, 77 props / kit
 pieces / creatures / effect models / armour pieces, 12 second-form armour skins, 11 tiling textures (ground, wall
 and three armour materials), 9 flat marks (eight for the effects, one for the forge), the title key art, and the
-pictures in the Rise cinematic. On top of those are ten models the owner made on the Meshy website (five of them
+pictures in the Rise cinematic. On top of those are 24 models the owner made on the Meshy website (17 of them
 characters, on rigs Meshy's website made). `docs/ASSETS.md` lists every file with its origin and the steps that produced it. (What is not from
 Meshy: particle sprites and the pictures on the HUD, which a script draws; see the end of this page.)
 

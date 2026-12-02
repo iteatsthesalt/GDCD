@@ -112,6 +112,14 @@ static func all(bot) -> void:
 	_ok(bot, "stall", after_short == stalls and all_stalls.size() == stalls + 1 and int(last_stall.get("ms", 0)) == 300 and int(last_stall.get("floor", -9)) == 0,
 		"a frame of 100 ms wrote %d line, one of 300 ms wrote %d, with ms %d and floor %d" % [
 			after_short - stalls, all_stalls.size() - after_short, int(last_stall.get("ms", 0)), int(last_stall.get("floor", -9))])
+	# a model read from disk in the middle of play is a hitch: it is written down with its name
+	Assets.reads.append({"file": "self_test_model.glb", "ms": 321})
+	await bot._frames(2)
+	var named := false
+	for e in _of(read_log(), "model_read"):
+		if String(e.get("file", "")) == "self_test_model.glb" and int(e.get("ms", 0)) == 321 and int(e.get("floor", -9)) == 0:
+			named = true
+	_ok(bot, "model_read", named and Assets.reads.is_empty(), "a model that took 321 ms to read in play: %s" % ("written with its name, its time and the floor" if named else "not written"))
 	# the end of the life
 	var foe_name := String(foe.display_name)
 	var most: float = float(hero.max_hp)
@@ -145,6 +153,10 @@ static func all(bot) -> void:
 		wrong.append("life_begin does not name the being")
 	if int(enter.get("floor", -9)) != 0 or String(enter.get("name", "")) == "":
 		wrong.append("floor_enter lacks the floor or its name")
+	if not (enter.has("load_ms") and enter.get("files") is Array) or float(enter.get("build_ms", -1.0)) < float(enter.get("load_ms", 0.0)):
+		wrong.append("floor_enter does not say how long the floor took to read and to build")
+	if not life_begin.is_empty() and not _of(events, "launch").is_empty() and not _of(events, "launch")[0].has("save"):
+		wrong.append("launch does not say how the save was found")
 	if String(hit.get("by", "")) != foe_name or float(hit.get("amount", 0.0)) <= 0.0 or float(hit.get("amount", 0.0)) > 10.0 or int(hit.get("floor", -9)) != 0:
 		wrong.append("hit_taken does not say who, how much or where")
 	for e in _of(events, "hit_taken"):

@@ -18,6 +18,8 @@ const KINDS := {
 }
 const BLAST := 3.7               # metres: how far a keg's explosion reaches
 const FUSE := 0.9
+const HAUNTS := "ghost"          # the kind that comes out of a sort with a "haunt" chance
+const RISES := "skeleton"        # the kind that gets up out of a sort with a "rise" chance
 
 var level: Level
 var kind := "crate"
@@ -32,6 +34,17 @@ var model: Node3D
 var _lit_by
 var _blocked: Array = []
 var _wobble: Tween
+
+
+## The kinds of foe that can come out of this sort of thing when it breaks (see Level.later_ids).
+static func looses(sort: String) -> Array:
+	var out: Array = []
+	var d: Dictionary = KINDS.get(sort, {})
+	if float(d.get("haunt", 0.0)) > 0.0:
+		out.append(HAUNTS)
+	if float(d.get("rise", 0.0)) > 0.0:
+		out.append(RISES)
+	return out
 
 
 func setup(lvl: Level, kind_id: String, pos: Vector3, turn: float = 0.0) -> Breakable:
@@ -142,12 +155,12 @@ func smash(by = null, rel: Vector3 = Vector3.ZERO) -> void:
 		level.add_zone(global_position, 1.9, 3.5, 3.0 + level.level_scale, "poison", color, "all", null)
 	if level.danger and G.chance(float(def.get("haunt", 0.0))):
 		FxLib.play(level, "apparition", global_position)
-		var g := level.spawn_enemy("ghost", level.random_open_near(global_position, 1.5), {"awake": true})
+		var g := level.spawn_enemy(HAUNTS, level.random_open_near(global_position, 1.5), {"awake": true})
 		if g:
 			g.xp *= 0.5
 	if level.danger and G.chance(float(def.get("rise", 0.0))):
 		FxLib.play(level, "necro_rise", global_position)
-		var s := level.spawn_enemy("skeleton", level.random_open_near(global_position, 1.2), {"awake": true})
+		var s := level.spawn_enemy(RISES, level.random_open_near(global_position, 1.2), {"awake": true})
 		if s:
 			s.xp *= 0.5
 	queue_free()

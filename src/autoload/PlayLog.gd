@@ -3,7 +3,14 @@ extends Node
 ## afterwards without anyone having to describe it. F9 flags a moment: a picture of the screen and a line.
 ##
 ## A line is {"t": seconds since launch, "kind": ..., and what belongs to that kind}:
-##   launch {version, when}        life_begin {being}             floor_enter {floor, name}
+##   launch {version, when, save}  life_begin {being}
+##   floor_enter {floor, name, build_ms, load_ms, files}: how long the floor took to appear behind its loading
+##       screen (the game stands still for it), how much of that was reading models from disk, and which
+##   town_enter {tier, build_ms, load_ms, files}    dive_enter {depth, biome, build_ms, load_ms, files}
+##   companion_wake {being, load_ms, files}: Chaos chosen at the Ordeal Board; the second hero is read then
+##   model_read {file, ms, floor}: a model read from disk in the middle of play (a hitch), with its name;
+##       a place reads what it can need later before it is shown, so there should be none
+##   save_trouble {status, kept}: the saved world could not be read at launch (see Save.load_status)
 ##   hit_taken {by, amount, floor, who}                           death {killer, floor, lived_s, who}
 ##   boss_dead {boss}              stall {ms, floor}              flag {floor, hp, x, z, png, note}
 ##   quit
@@ -38,7 +45,7 @@ func _ready() -> void:
 	else:
 		_file = FileAccess.open(path, FileAccess.WRITE)
 	event("launch", {"version": String(ProjectSettings.get_setting("application/config/version", "")),
-		"when": Time.get_datetime_string_from_system()})
+		"when": Time.get_datetime_string_from_system(), "save": String(Save.load_status)})
 
 
 func _exit_tree() -> void:
@@ -139,6 +146,11 @@ func _process(_delta: float) -> void:
 	if _last_ms >= 0:
 		frame_took(float(now - _last_ms))
 	_last_ms = now
+	# a model read from disk in the middle of play: the hitch gets a name
+	if not Assets.reads.is_empty():
+		for r in Assets.reads:
+			event("model_read", {"file": String(r["file"]), "ms": int(r["ms"]), "floor": current_floor()})
+		Assets.reads.clear()
 
 
 func _input(ev: InputEvent) -> void:

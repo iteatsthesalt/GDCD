@@ -10,6 +10,12 @@ signal changed
 var data: Dictionary = {}
 var _dirty := false
 var _timer := 0.0
+var _path := ""
+## What load_game found: "none" (no save yet), "ok", "restored" (the save could not be read, the copy from
+## just before it was used) or "unreadable" (neither could be read, the world is new).
+var load_status := "none"
+## Where the last save that could not be read was put, so that nothing overwrites it. "" if none was.
+var last_set_aside := ""
 
 
 func _ready() -> void:
@@ -22,6 +28,12 @@ func _process(delta: float) -> void:
 		_timer += delta
 		if _timer > 2.0:
 			write()
+
+
+## A change waits up to two seconds to be written. Closing the window, or leaving any other way, writes it now.
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE) and _dirty:
+		write()
 
 
 func fresh() -> Dictionary:
@@ -61,16 +73,71 @@ func fresh() -> Dictionary:
 	}
 
 
+## The file this run reads and writes. A self-test has its own and never touches the real save.
+## Decided once: the last write happens while the game is shutting down.
+func save_path() -> String:
+	if _path == "":
+		_path = TEST_PATH if G.autotest else PATH
+	return _path
+
+
 func load_game() -> void:
 	data = fresh()
-	if G.autotest:
-		return      # the self-test always starts from a clean world and never touches the real save
-	if FileAccess.file_exists(PATH):
-		var f := FileAccess.open(PATH, FileAccess.READ)
-		if f:
-			var parsed = JSON.parse_string(f.get_as_text())
-			if typeof(parsed) == TYPE_DICTIONARY and parsed.has("world"):
-				_merge(data, parsed)
+	load_status = "none"
+	if G.autotest and not OS.get_cmdline_user_args().has("--at-keep-save"):
+		return      # the self-test starts from a clean world, unless it is asked to start from its last save
+	load_status = read_from(save_path())
+
+
+## Read a save into `data` and say how it went: "none", "ok", "restored" or "unreadable" (see load_status).
+## A save that cannot be read is never left where the next write would overwrite it: it is renamed to
+## <name>.broken_<date>_<time>.json, and the copy of the save from just before it (<name>.bak) is used.
+func read_from(path: String) -> String:
+	data = fresh()
+	last_set_aside = ""
+	var backup := path + ".bak"
+	if not FileAccess.file_exists(path) and not FileAccess.file_exists(backup):
+		return "none"
+	var parsed = _parse(path)
+	if parsed != null:
+		_merge(data, parsed)
+		return "ok"
+	if FileAccess.file_exists(path):
+		_set_aside(path)
+	parsed = _parse(backup)
+	if parsed != null:
+		_merge(data, parsed)
+		return "restored"
+	if FileAccess.file_exists(backup):
+		_set_aside(backup)
+	return "unreadable"
+
+
+## The world in a save file, or null when the file is missing, cut short or not a save.
+func _parse(path: String):
+	if not FileAccess.file_exists(path):
+		return null
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return null
+	var json := JSON.new()
+	if json.parse(f.get_as_text()) != OK:
+		return null
+	if typeof(json.data) == TYPE_DICTIONARY and json.data.has("world"):
+		return json.data
+	return null
+
+
+func _set_aside(path: String) -> void:
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var stem: String = path.get_basename() if not path.ends_with(".bak") else path.trim_suffix(".bak").get_basename() + ".bak"
+	var to := "%s.broken_%s.json" % [stem, stamp]
+	var n := 2
+	while FileAccess.file_exists(to):
+		to = "%s.broken_%s_%d.json" % [stem, stamp, n]
+		n += 1
+	if DirAccess.rename_absolute(path, to) == OK:
+		last_set_aside = to
 
 
 func _merge(base: Dictionary, incoming: Dictionary) -> void:
@@ -87,12 +154,23 @@ func mark() -> void:
 	changed.emit()
 
 
+## Write the save. The new save is written beside the old one and checked before it takes its place, so a
+## crash or a full disk in the middle cannot leave half a save; the save it replaces is kept as <name>.bak.
 func write() -> void:
 	_dirty = false
 	_timer = 0.0
-	var f := FileAccess.open(TEST_PATH if G.autotest else PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data, "\t"))
+	var path := save_path()
+	var fresh_copy := path + ".tmp"
+	var f := FileAccess.open(fresh_copy, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(data, "\t"))
+	f.close()
+	if _parse(fresh_copy) == null:
+		return      # it did not arrive whole: the save on disk stays as it is
+	if _parse(path) != null:
+		DirAccess.rename_absolute(path, path + ".bak")
+	DirAccess.rename_absolute(fresh_copy, path)
 
 
 func wipe() -> void:
@@ -100,6 +178,9 @@ func wipe() -> void:
 	data = fresh()
 	data["settings"] = keep
 	write()
+	# burned is for good: the write has just set the burned world beside the new save as the copy from before
+	if FileAccess.file_exists(save_path() + ".bak"):
+		DirAccess.remove_absolute(save_path() + ".bak")
 	changed.emit()
 
 

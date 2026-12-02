@@ -39,7 +39,7 @@ They call `meshy-cli`, which must be signed in (`meshy auth login`). No keys are
 | `rig_bones.py` | Lists a rigged GLB's bones: name, parent, rest position, how many vertices each mostly carries. Tells a humanoid rig (mixamorig names) from a Smart Rig (`Bone_001` ...). |
 | `retarget.py` | `build`: puts the clips of one of the game's Meshy-rigged characters onto another Meshy humanoid rig, bone by bone, and can carry the rig's skin weights onto a denser model of the same character. `check`: does the same between two of the game's own characters and compares with the clip Meshy itself made. |
 | `retarget_checks.sh` | Runs `check` on four pairs of the game's characters. The numbers in `docs/MESHY_NOTES.md` come from it. |
-| `build_cast.py` | Builds each of the owner's five characters for the game: rig, donor of clips, denser model if there is one, textures to 2K. |
+| `build_cast.py` | Builds each of the owner's first five characters for the game: rig, donor of clips, denser model if there is one, textures to 2K. |
 | `build_cast2.py` | Builds the owner's twelve further characters the same way, from the humanoid rigs made for them on the website (by task id), their original models where the link was still live, and a donor of clips each. |
 | `cast_stats.py` | Reads the figures `docs/MESHY_NOTES.md` gives for those twelve (website and game triangles, bones, clips) from the files. |
 | `cast_bones.py` | Bone count of each built character, and whether the bones the tests and fits name are there. |

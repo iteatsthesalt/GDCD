@@ -78,7 +78,7 @@ mutant() {   # mutant <file> <sed expression> <test that must fail>
 
 # the four hooks in the game: without one of them its line is missing from the log
 mutant src/autoload/Save.gd '/PlayLog\.event("life_begin"/d' order
-mutant src/core/Main.gd '/PlayLog\.event("floor_enter"/d' order
+mutant src/core/Main.gd 's/PlayLog\.event("floor_enter", /PlayLog.event("floor_entered", /' order
 mutant src/core/Main.gd '/h\.damaged\.connect(PlayLog\.hero_hit)/d' order
 mutant src/core/Main.gd 's/PlayLog\.event("death", /PlayLog.event("dying", /' order
 # what a line says

@@ -37,7 +37,7 @@ def chain(a, aid):
 lines = ["# Asset list", "",
          "Every model, texture, rig and animation clip below was produced with Meshy. `tris` is the triangle count of the file",
          "shipped in `assets/`. Nothing this pipeline made was decimated after Meshy; textures were only re-encoded from PNG to JPEG.",
-         "The ten models at the end are the owner's own, made on the Meshy website: seven were thinned here, and the five characters among them stand on rigs Meshy's website made.", ""]
+         "The models in the last section are the owner's own, made on the Meshy website; that section says how many there are and what was done to each.", ""]
 
 lines += ["## Characters (rigged on Meshy's Mixamo skeleton, animated from the Meshy animation library)", "",
           "| id | origin | Meshy steps | tris | height | clips |", "|---|---|---|---:|---:|---|"]
