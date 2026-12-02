@@ -89,6 +89,7 @@ mutant src/autoload/PlayLog.gd 's/^\tif lost <= 0\.0:$/\tif lost < 0.0:/' nothin
 mutant src/autoload/G.gd '/"flag": \[KEY_F9\]/d' key
 mutant src/ui/Screens.gd 's/^\t\tPlayLog\.flag_soon(), 26, 560))$/\t\tm.is_queued_for_deletion(), 26, 560))/' menu
 mutant src/autoload/PlayLog.gd 's/^const STALL_MS := 250\.0/const STALL_MS := 2500.0/' stall
+mutant src/autoload/G.gd 's/^var VERSION: String = .*$/var VERSION: String = "1.0.0"/' version
 
 VERDICT=FAILED
 [ "$KILLED" = "$TOTAL" ] && VERDICT=ok

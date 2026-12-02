@@ -53,7 +53,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 | Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71`. It must end with `LOAD TEST play: 0 models read from disk in the middle of play -> ok` and without a script error | nothing |
 | One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog`, `saverules`, `loadrules`, `hush` | nothing |
 | What casts shadows | `tools/ci/shadow_rules.sh`, and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 10 of 10 must be killed) | nothing |
-| The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (10 of 10 must be killed) | nothing; `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan |
+| The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (11 of 11 must be killed) | nothing; `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan |
 | The saved world | `tools/ci/save_test.sh` (10 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (12 of 12) | nothing; 2 minutes, the mutants 1 |
 | Loading | `tools/ci/load_test.sh` (15 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (22 of 22) | nothing; 9 minutes, the mutants 4 |
 | Leaving the game | `tools/ci/exit_test.sh` (7 tests), and `tools/ci/exit_test.sh mutants` (8 of 8) | nothing; 1 minute, the mutants 1 |
@@ -113,8 +113,10 @@ list is newer.
    only if the owner's play log shows a place taking over ten seconds to appear. Then the Beastfolk and three
    creatures (task 6), and documents that cannot drift (task 7; a first check exists, `tools/ci/docs_check.py`).
 8. **Phase 4** (task 8): a Windows build that starts with a double-click.
-9. **Not looked at yet**: the menus and the HUD in windows of other shapes (16:10, ultrawide, 4:3). It needs a
-   renderer and someone to look at the pictures.
+9. **Windows of other shapes, the rest.** The title's menus and the HUD over the town were looked at in 4:3 and
+   the menus in 21:9 on 2 December, and were fine. Not looked at: the other screens (pause, the forge, the
+   stars, the death screen), the HUD in 21:9, and the HUD in a fight. It needs a renderer and someone to look
+   at the pictures (`--resolution WxH` with a picture scene of the bot, such as `--at-scene=title`).
 10. **Make the load probe read the same with and without stills** (see the log of 2 December, "must know"):
     in `PerfProbe.run`, clear the place before, wait a frame, and only then set the seed and enter the next.
     Then run it both ways and compare.
@@ -138,7 +140,8 @@ list is newer.
 The owner asked: "Test for bugs fix, polish, improve everything". This is not a task of the plan. Built on top of
 `claude/phase-2-play-log`. Stopped with everything committed and the tree clean.
 
-**Commit**: "Bug hunt: saves, loading hitches, a clean exit, stale documents", on top of `f8030b6`.
+**Commits**, on top of `f8030b6`: "Bug hunt: saves, loading hitches, a clean exit, stale documents" (`636706c`),
+then "Show the project's own version on the title screen".
 
 **What was looked at**
 
@@ -152,6 +155,8 @@ The owner asked: "Test for bugs fix, polish, improve everything". This is not a 
 - Nodes and objects alive over long runs, for leaks.
 - The 425 pieces of prose the game can show, proof-read.
 - The numbers in the documents against the project.
+- Stills in windows of other shapes: the title, the screen of the three beings and the settings in 4:3, the
+  first two in 21:9, and the HUD over the town in 4:3. Nothing was cut off or out of place.
 
 **Found and fixed**
 
@@ -161,6 +166,7 @@ The owner asked: "Test for bugs fix, polish, improve everything". This is not a 
 | Loading | The game stood still for a moment in the middle of play each time a model was needed for the first time on a floor: the ember token and the flask on every floor, a spike effect's model, a called ghost. 46 such reads in 15 floors of self-play (the token and the flask 15 times each, a spike model 10 times, a ghost 6 times). The sweep's three stalls in play (0.4 to 1.1 s, each in the first ten seconds on a floor, on a cold disk) fit this | A place reads what it can still need before it is shown (`Level.later_ids`, `Main.read_later`). The play log names every model read in play (`model_read`), and every self-played run ends with a count of them. Each place's line says how long it took to appear and how much of that was reading | `tools/ci/load_test.sh` |
 | Leaving the game | In about 6 runs of 10 the log ended with "ObjectDB instances were leaked" and "resources still in use": sounds still being played. Harmless, but it reads like a fault and would hide a real leak | Every way out (Quit in the menu, the window's close button, the end of a self-test) silences every sound first (`Sfx.hush`) | `tools/ci/exit_test.sh` |
 | Documents | README said 26 characters and 198 effects, MESHY_NOTES ten models | 38, 202 and 24, as in the project | `tools/ci/docs_check.py` |
+| The title screen | It showed version 1.0.0 (a number of its own in `G.gd`); the project is 1.1.0 | It shows the project's own version, the one the play log writes at launch | `tools/ci/playlog_test.sh` (PLAY TEST version) |
 | The play-log report | After a return to the town alive it went on counting the time as the floor's; it did not know the Dive; a death was taken to end the visit even when the second hero fought on | Counts by the lines `town_enter`, `dive_enter` and `life_begin`; new sections for loading times (a place over ten seconds is marked), for models read in play and for a save that could not be read | `tools/ci/report_test.py` |
 
 **Looked for and not found**
@@ -190,6 +196,9 @@ The owner asked: "Test for bugs fix, polish, improve everything". This is not a 
   was 1,061 to 1,495: what a place now reads ahead costs about 100 MB; the cap is 2,048). Triangles as on
   29 November in five places. The Fall and the Mines read 11.94 and 18.25 million in this run, which saved no
   stills, and 11.45 and 17.78 million, the numbers of 29 November, in a run that did: see "must know".
+- After the second commit (one line in `G.gd` and its test): `PLAY TEST all: 9 run, 0 failed -> ok`, its
+  mutants 11 of 11; then the load suite with its 8 self-played runs, and the save, shadow and exit suites
+  again, all ok. The battery and the load probe were not run again for that line.
 - Reviewed by its author only. No second reviewer has read this branch.
 
 **Decisions made** (each with what it costs if wrong)
@@ -225,7 +234,8 @@ The owner asked: "Test for bugs fix, polish, improve everything". This is not a 
 
 **Not done, and why**
 
-- The menus and the HUD in windows of other shapes: it needs a renderer and eyes. See "Next up" 9.
+- Most screens in windows of other shapes: only the title's menus and the HUD over the town were looked at.
+  See "Next up" 9.
 - Self-play that repeats exactly from a seed: frames are not of fixed length without a window, so two runs
   from one seed differ. Not needed for anything found.
 - A typo checker could not be installed in the workspace (the install was refused), so the prose was read

@@ -1,7 +1,8 @@
 extends Node
 ## Global constants, input map, shared references and small helpers.
 
-const VERSION := "1.0.0"
+## The game's version: the project's own (Project Settings, Application, Config), so there is one place to change it.
+var VERSION: String = String(ProjectSettings.get_setting("application/config/version", "?"))
 const TILE := 4.0  # metres per dungeon cell (the Meshy modular kit is built on 4 m modules)
 
 enum Mode { NORMAL, CHAOS }

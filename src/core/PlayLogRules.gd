@@ -174,4 +174,16 @@ static func all(bot) -> void:
 	_ok(bot, "fields", wrong.is_empty(), "hit by %s for %.1f on floor %d; death by '%s' on floor %d%s" % [
 		String(hit.get("by", "?")), float(hit.get("amount", 0.0)), int(hit.get("floor", -9)), String(death.get("killer", "?")), int(death.get("floor", -9)),
 		"" if wrong.is_empty() else " (" + ", ".join(wrong) + ")"])
+	# one version: the project's own is what the launch line says and what the title screen shows
+	var project_v := String(ProjectSettings.get_setting("application/config/version", ""))
+	var logged_v := String(_of(events, "launch")[0].get("version", "")) if not _of(events, "launch").is_empty() else ""
+	main.show_title()
+	await bot._frames(3)
+	var shown_v := ""
+	for l in main.get_tree().root.find_children("*", "Label", true, false):
+		var words := String((l as Label).text)
+		if words.contains("made with Meshy") and words.contains(" v"):
+			shown_v = words.substr(words.rfind(" v") + 2).strip_edges()
+	_ok(bot, "version", project_v != "" and logged_v == project_v and shown_v == project_v,
+		"the project is version %s; the launch line says %s; the title screen shows %s" % [project_v, logged_v, shown_v if shown_v != "" else "none"])
 	bot.say("PLAY TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])
