@@ -4,6 +4,9 @@
 owner's Meshy account. Some started from models and images that were already in that account; the rest were
 generated for this game. See `docs/ASSETS.md`. Check Meshy's terms for your plan before publishing or selling.
 
+**The Ashen Knight**, the knight the player wakes as, is the project owner's own Claude Knight, used as the owner
+made him, with the owner's own sword and lettered shield.
+
 **The Armourer and what she wears, the Lava-Scaled Demon and what he carries** (seven models: Female Samurai, Samurai
 Modular Armor Set, Samurai Greaves Boots, Samurai Serrated Katana, Demon Warrior, Demon Lava Sword, Demon Lava
 Shield) were made by the project owner with the Meshy 3D Agent, and **Drixelax, the Sporebark Hulk and the Cinder

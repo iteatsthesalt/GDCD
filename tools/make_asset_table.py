@@ -85,6 +85,8 @@ USER_NOTES = {
     "user_flame_warden": ("Mycelial Warden", "a foe of the Crimson Ossuary", "re-rigged as a humanoid on the website; the Gloam Cultist's clips"),
     "user_slime_behemoth": ("Crimson Slime Behemoth", "a foe of the Gloomvein Mines", "re-rigged as a humanoid on the website (the original's link had expired: the rigged copy as it is); the Emerald Golem's clips"),
     "user_claude_knight": ("Claude Knight", "a foe of the Crimson Ossuary, with the owner's sword and shield", "re-rigged as a humanoid on the website; the Pit Warden's clips"),
+    "user_claude_hero": ("Claude Knight (the same model, a second time)", "the Ashen Knight: the player's knight and the first of the three beings, with the owner's sword and shield",
+                         "the same website rig; the model and its textures as the owner made them (base colour 8K, nothing made smaller); the thirteen clips of the player kit, carried from the Knight's earlier body (`tools/build_hero.py`)"),
     "user_gearblade": ("Crimson Gearblade", "a foe of the Gloomvein Mines and the Crimson Ossuary", "re-rigged as a humanoid on the website; the Knight's clips"),
     "user_valkyrie": ("Celestial Valkyrie", "a foe of the Rootdeep", "re-rigged as a humanoid on the website; the Gloom Champion's clips"),
     "user_codex": ("Codex_Base_Paladin", "Codex, by the Memorial in Lastlight", "re-rigged as a humanoid on the website; the Lamplighter's clips"),
@@ -95,14 +97,15 @@ USER_NOTES = {
     "user_lava_sword": ("Demon Lava Sword", "in the Demon's right hand, and on the rack beside the forge", "thinned, textures to 2K"),
     "user_lava_shield": ("Demon Lava Shield", "on the Demon's left forearm, and beside the forge", "thinned, textures to 2K"),
     "user_knight_sword": ("Restored Knight Sword", "in the Mossbound Knight's right hand, and on the rack beside the forge", "remeshed on the website (its link had expired); textures to 2K"),
-    "user_claude_kit": ("sword and shield, lettered CLAUDE", "the Claude Knight's sword and shield (one model, cut in two at the gap between them)", "remeshed on the website (its link had expired); textures to 2K"),
+    "user_claude_kit": ("sword and shield, lettered CLAUDE", "the sword and shield of the Ashen Knight and of the Claude Knight (one model, cut in two at the gap between them)", "remeshed on the website (its link had expired); textures to 2K"),
 }
 lines += ["## The owner's own models, made on the Meshy website", "",
           "Made by the game's owner: seven with the Meshy 3D Agent (image to 3D with 4K textures), three rigged characters from the",
           "owner's workspace, twelve more characters re-rigged as humanoids on the website, and two weapons remeshed there. The",
           "Agent's models were thinned for the game by `tools/agent_prep.py`. All seventeen characters stand on humanoid rigs made",
           "by Meshy's website; the clips are the game's own, carried onto those rigs by `tools/retarget.py` (see",
-          "`docs/MESHY_NOTES.md`). None of them cost API credits.", "",
+          "`docs/MESHY_NOTES.md`). None of them cost API credits. One of the seventeen, the Claude Knight, is in the list twice:",
+          "as the foe he was, and as the Knight the player wakes as (`user_claude_hero`).", "",
           "| id | name in the account | what was done here | tris | clips | in the game |", "|---|---|---|---:|---|---|"]
 for aid, (title, where, done) in USER_NOTES.items():
     if aid in reg["chars"]:

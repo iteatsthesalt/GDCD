@@ -149,7 +149,7 @@ after another.
 | The sun's shadow | drawn in 2 passes, out to 30 m from the camera | `Level.shadow_plan` |
 | Lantern and lamp shadows | drawn on two half-spheres, not on six sides. Only a lamp that asks casts one: the first two street lamps of Lastlight, and the lantern tower once the town reaches tier 3. No lamp in the Root asks | `Level.shadow_plan`, `Hub._lamp`, `Level.add_light` |
 | Load budget | at High and 1280x720 no place may ask for more than 19 million triangles a frame or 2,048 MB of video memory, or run under 50 frames a second on a real card | `PerfProbe.BUDGET` |
-| Model textures | stored in GPU formats. The 90 colour maps that lost most in the plain format (under 34 dB against their source picture) get the better one, at twice the size | `project.godot` (`importer_defaults`), `tools/tex_modes.py`, `data/tex_high_quality.json` |
+| Model textures | stored in GPU formats. The 89 colour maps that lost most in the plain format (under 34 dB against their source picture) get the better one, at twice the size | `project.godot` (`importer_defaults`), `tools/tex_modes.py`, `data/tex_high_quality.json` |
 
 Shadows draw every model they touch a second time. Until 29 November 2026 the sun's was drawn in 4 passes out to
 60 m and the lantern's and the lamps' on six sides, and shadows were 80 to 92% of all triangles in a frame. With

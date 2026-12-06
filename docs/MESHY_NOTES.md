@@ -1,10 +1,11 @@
 # How Meshy made this game
 
-Almost everything you can see in ASHROOT came out of Meshy: 21 rigged and animated characters, 77 props / kit
+Almost everything you can see in ASHROOT came out of Meshy: 20 rigged and animated characters, 76 props / kit
 pieces / creatures / effect models / armour pieces, 12 second-form armour skins, 11 tiling textures (ground, wall
 and three armour materials), 9 flat marks (eight for the effects, one for the forge), the title key art, and the
-pictures in the Rise cinematic. On top of those are 24 models the owner made on the Meshy website (17 of them
-characters, on rigs Meshy's website made). `docs/ASSETS.md` lists every file with its origin and the steps that produced it. (What is not from
+pictures in the Rise cinematic. On top of those are 25 models the owner made on the Meshy website (18 of them
+characters, on rigs Meshy's website made; one character, the Claude Knight, is counted twice, as a foe and as the
+Knight the player wakes as). `docs/ASSETS.md` lists every file with its origin and the steps that produced it. (What is not from
 Meshy: particle sprites and the pictures on the HUD, which a script draws; see the end of this page.)
 
 The work was done through `meshy-cli` (the same REST API the web app uses), driven by the scripts in `tools/`.
@@ -95,8 +96,8 @@ Every playable being wears four separate pieces of armour that break off and can
 | Twelve armour pieces, four for each being | **Text to Image**, then **Image to 3D** with texture | Prompted as "one single isolated piece of armour floating upright exactly as it sits when worn by an invisible standing person, seen straight from the front", so that every piece comes back upright and facing forward. 80,000 to 100,000 triangles each. |
 | Twelve second forms | **Retexture** with `--enable-original-uv` | The same mesh and the same texture layout with new base colour, metal / roughness and normal maps, so the game swaps textures and keeps the model. |
 | Three third-form materials | **Text to Image** | One tiling material for each being. The game lays it over the piece; twelve more re-skins did not fit in the credits that were left. |
-| The Knight without his plate | **Image to Image** from his concept, then Image to 3D, Rigging, Animation | His first body had the plate and the sword modelled in. An image-to-image edit ("the same man in his arming clothes, no armour, empty hands") kept him recognisable. |
-| His sword | Text to Image, Image to 3D | A model of its own in his right hand. |
+| The Knight without his plate | **Image to Image** from his concept, then Image to 3D, Rigging, Animation | His first body had the plate and the sword modelled in. An image-to-image edit ("the same man in his arming clothes, no armour, empty hands") kept him recognisable. Not in the game since 6 December 2026: the Knight is the owner's Claude Knight now (see "The user's own models" below). His thirteen clips live on in that body. |
+| His sword | Text to Image, Image to 3D | A model of its own in his right hand. Not in the game since 6 December 2026: he carries the owner's sword. |
 
 Two things worth knowing. A re-skin made by Retexture with the original UVs is the cheapest way to get a second look
 for a model (10 credits against 39 for a new one), and it cannot misfit. And pieces made one at a time each come back
@@ -130,6 +131,7 @@ November; two are weapons whose links had expired, remeshed there the same day s
 | Mycelial Warden | 34,421 triangles; re-rigged, 50 bones | as it is, the Gloam Cultist's 9 clips | The Crimson Ossuary; sets you burning |
 | Crimson Slime Behemoth | link expired: Meshy's rigged copy, 41,580 triangles, 89 bones | as it is, the Emerald Golem's 8 clips | Gloomvein Mines; poisons |
 | Claude Knight | 40,318 triangles; re-rigged, 76 bones | as it is, the Pit Warden's 12 clips | The Crimson Ossuary, with the owner's sword and shield |
+| Claude Knight, a second time (6 December) | the same model on the same rig, its textures as the owner made them (base colour 8192 x 8192) | as it is, the Knight's 13 clips | **The Ashen Knight**, the player's own knight, with the same sword and shield (`tools/build_hero.py`) |
 | Crimson Gearblade | 32,077 triangles; re-rigged, 57 bones | as it is, the Knight's 13 clips | Gloomvein Mines and the Crimson Ossuary; makes you bleed |
 | Celestial Valkyrie | 39,372 triangles; re-rigged, 82 bones | as it is, the Gloom Champion's 12 clips | The Rootdeep |
 | Codex_Base_Paladin | 31,305 triangles; re-rigged, 63 bones | as it is, the Lamplighter's 4 clips | Codex, by the Memorial in Lastlight; he talks |

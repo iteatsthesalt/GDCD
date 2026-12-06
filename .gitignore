@@ -2,6 +2,10 @@
 .godot/
 *.translation
 export_presets.cfg
+# the 3D models are on the branch `models` of the repository, not on `main` (1.5 GB of them):
+# tools/get_models.sh (or .bat) fetches them into these two folders. Their .glb.import files ARE tracked here.
+assets/chars/*.glb
+assets/props/*.glb
 # textures Godot extracts from the GLBs at import (the originals live inside the .glb files)
 assets/chars/*.jpg
 assets/chars/*.jpg.import

@@ -10,14 +10,17 @@ not on its code or its rules.
 
 1. Install **Godot 4.7.2** (standard build, not .NET). That is the version this project was converted to,
    imported with and tested on.
-2. Open `project.godot`. The first import takes several minutes: there is about 1.6 GB of high-poly models, and
+2. **Fetch the 3D models first** if this folder is a git clone: they are on the branch `models` of the repository
+   (1.5 GB), not on `main`. Run `tools/get_models.sh` (Linux, macOS) or `tools\get_models.bat` (Windows) before
+   you open the project, so that Godot finds each model beside its import settings.
+3. Open `project.godot`. The first import takes several minutes: there is about 1.6 GB of high-poly models, and
    Godot builds LODs and stores each model's textures in a GPU format. Wait for it to finish.
-3. Run `python3 tools/tex_modes.py apply`, then import once more (reopen the project, or
-   `godot --headless --path . --import`). That marks the normal maps and gives the 90 colour maps listed in
+4. Run `python3 tools/tex_modes.py apply`, then import once more (reopen the project, or
+   `godot --headless --path . --import`). That marks the normal maps and gives the 89 colour maps listed in
    `data/tex_high_quality.json` the better GPU format. This second import took 20 minutes on two processor
    cores. `python3 tools/tex_modes.py check` must then end `-> ok`. The game runs without this step, with
    slightly coarser textures.
-4. Press **F5**.
+5. Press **F5**.
 
 It needs a real GPU (Forward+ renderer). If it runs slowly, set **Settings → Graphics** to Medium or Low. Medium
 drops volumetric fog and the shadows of the lantern and the lamps; Low also drops ambient occlusion and the sun's
@@ -141,6 +144,10 @@ The first time you take it, the ground gives way.
 Every being wears its own set of four separate pieces: head, shoulders, chest, limbs. Each piece is a model of its
 own on the body, with its own durability. `docs/ARMOUR.md` has every rule and number.
 
+The Knight is the exception in how it looks, not in how it works. He is one of the owner's own knights (the Claude
+Knight, as the owner made him) and is in plate already. His four pieces are that plate: the same rules, the same
+forge, the same squares on the HUD, but no separate models, so nothing hangs loose or flies off him.
+
 * **It takes blows.** A blow lands on one of the four places. A whole piece there takes a share of it on itself
   and wears down. Poison, fire, bleeding and falls go past armour.
 * **It breaks apart.** Below 30% a piece hangs loose and you are told. At nothing it comes off the body and
@@ -152,6 +159,7 @@ own on the body, with its own durability. `docs/ARMOUR.md` has every rule and nu
   Dawn plate; the Nightfox's Moonsteel, Eclipse and Starfall; the Unwritten's Graftshell, Bloomshell and Written.
 * The four squares beside the health bar are the four pieces: whole, failing (pulsing), or broken (struck through).
 
+**The Ashen Knight** is the owner's own Claude Knight, carrying the owner's own sword and lettered shield.
 **The Armourer** who stands at the forge is the owner's own Samurai, wearing the owner's own black-and-red
 armour and greaves with the serrated katana at her hip. The **Lava-Scaled Demon** you meet in the Crimson Ossuary is
 the owner's Demon Warrior, with the owner's burning sword in his hand and shield on his arm (a second sword and
@@ -299,10 +307,13 @@ python3 tools/make_armour_doc.py                                            writ
 Both take `--at-being=`; `gearrules` takes `--at-only=rules,gifts,words,forge,soak,breaks,rig,temper,play,demon,cast,brawl`
 (`brawl` alone runs about 150 game seconds, hence the longer `--at-time`).
 
-The saved world, loading, the play log, leaving the game and the shadows have theirs, each run by a script in
-`tools/ci/` that ends with a line saying `-> ok` or `-> FAILED` (set `GODOT` to the Godot 4.7.2 binary first):
+The saved world, loading, the play log, leaving the game, the shadows and the Knight's body have theirs, each run
+by a script in `tools/ci/` that ends with a line saying `-> ok` or `-> FAILED` (set `GODOT` to the Godot 4.7.2
+binary first):
 
 ```
+tools/ci/knight_test.sh     KNIGHT TEST: the Knight is one of the owner's own knights, all of the model, 1.85 m
+                            tall, in plate of his own (no piece drawn over him), with the owner's sword and shield
 tools/ci/save_test.sh       SAVE TEST: what is written comes back, a damaged save is kept and never overwritten,
                             and the game started twice in a row plays on
 tools/ci/load_test.sh       LOAD TEST: once a place is on screen, nothing that happens there reads a model from
@@ -315,7 +326,7 @@ python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
 ```
 
-Each of the five scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
+Each of the six scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
 test meant to notice says FAILED. Every self-played run also ends with a `LOAD TEST play` line: the number of
 models read from disk in the middle of play, which must be 0 (each one is a moment the game stands still).
 
