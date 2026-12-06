@@ -329,19 +329,25 @@ func _files_read() -> Array:
 	return out
 
 
-## Tell the player, once, when the saved world could not be read at launch (see Save.load_status).
+## Tell the player, once, when the saved world could not be read at launch, or was found only in the file a
+## write that did not finish left behind (see Save.load_status).
 ## True when there was something to tell.
 func save_notice() -> bool:
 	var status: String = Save.load_status
-	if status != "restored" and status != "unreadable":
+	if status != "restored" and status != "unreadable" and status != "stranded":
 		return false
 	Save.load_status = "ok"
 	var text := "The saved world could not be read. "
-	if status == "restored":
+	if status == "stranded":
+		text = "The game stopped in the middle of saving, before the new save was in its place. It had been written whole, so the world goes on from it."
+	elif status == "restored":
 		text += "The copy from just before it was restored, so at most the last moments of play are missing."
 	else:
 		text += "Neither could the copy from just before it, so a new world has begun."
-	text += "\n\nNothing was thrown away. The damaged file was kept, with \"broken\" in its name, in the game's data folder:\n%s" % OS.get_user_data_dir()
+	if Save.left_in_place != "":
+		text += "\n\nThe damaged file could not be moved aside (another program may have it open), so it is still where it was:\n%s\nThe game will not save over it: it tries to move it aside before every save, and saves nothing until it can." % ProjectSettings.globalize_path(Save.left_in_place)
+	elif status != "stranded":
+		text += "\n\nNothing was thrown away. The damaged file was kept, with \"broken\" in its name, in the game's data folder:\n%s" % OS.get_user_data_dir()
 	push(Screens.notice("THE SAVED WORLD", text))
 	PlayLog.event("save_trouble", {"status": status, "kept": Save.last_set_aside.get_file()})
 	return true

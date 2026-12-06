@@ -1,6 +1,7 @@
 #!/bin/bash
 # The saved world: what is written comes back, a save that cannot be read is never overwritten, the save
-# before it is restored, and a game started a second time plays on.
+# before it is restored, a save left whole in .tmp by a write that did not finish is found, a write that
+# fails is tried again, and a game started a second time plays on.
 #
 #   tools/ci/save_test.sh            the self-tests of src/core/SaveRules.gd (scene "saverules"), then the
 #                                    game is started twice in a row: the second start reads the first one's

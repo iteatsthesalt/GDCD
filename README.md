@@ -323,8 +323,12 @@ models read from disk in the middle of play, which must be 0 (each one is a mome
 
 `user://ashroot_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\ASHROOT`). Settings → "Burn the save" wipes it.
 
-The save is written to a new file first and only then put in place, and the save from before is kept beside it
-as `ashroot_save.json.bak`. It is also written when the window is closed. If the save cannot be read when the
-game starts, it is set aside with "broken" and the date in its name, never overwritten; the copy from before is
-used instead and the title screen says so. If that copy cannot be read either, a new world begins and both files
-are kept. "Burn the save" removes the copy from before as well.
+The save is written to a new file first (`ashroot_save.json.tmp`) and only then put in place, and the save from
+before is kept beside it as `ashroot_save.json.bak`. It is also written when the window is closed. If the game
+stops between those two steps, the next start finds the new save whole in the `.tmp` file, goes on from it and
+says so on the title screen. If the save cannot be read when the game starts, it is set aside with "broken" and
+the date in its name, never overwritten; the copy from before is used instead and the title screen says so. If
+that copy cannot be read either, a new world begins and both files are kept. If a damaged file cannot be moved
+aside (another program holding it open), the title screen says that instead, and the game saves nothing until it
+can move it. A save that cannot be written is tried again two seconds later and noted in the play log as
+`save_trouble`. "Burn the save" removes the copy from before as well.

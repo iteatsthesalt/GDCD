@@ -17,14 +17,17 @@ static func _ok(bot, test: String, good: bool, detail: String) -> void:
 
 
 ## Where two values differ, as text. A number is a number: 3 and 3.0 are the same, which is what a save file
-## makes of them. Returns "" when they are the same.
+## makes of them. A whole number must come back exactly (a world seed is one); a fraction to within what the
+## file keeps of it. Returns "" when they are the same.
 static func differ(a, b, at: String = "save") -> String:
 	var ta := typeof(a)
 	var tb := typeof(b)
 	var num_a: bool = ta == TYPE_INT or ta == TYPE_FLOAT
 	var num_b: bool = tb == TYPE_INT or tb == TYPE_FLOAT
 	if num_a and num_b:
-		return "" if is_equal_approx(float(a), float(b)) else "%s: %s became %s" % [at, str(a), str(b)]
+		var whole: bool = float(a) == floorf(float(a))
+		var same: bool = float(a) == float(b) if whole else is_equal_approx(float(a), float(b))
+		return "" if same else "%s: %s became %s" % [at, str(a), str(b)]
 	if ta != tb:
 		return "%s: a %s became a %s" % [at, type_string(ta), type_string(tb)]
 	if ta == TYPE_DICTIONARY:
@@ -160,6 +163,41 @@ static func all(bot) -> void:
 			kept += 1
 	_ok(bot, "unreadable", status == "unreadable" and Save.data["lives"].is_empty() and kept >= 3,
 		"neither file readable: status '%s', a new world, %d damaged files kept aside" % [status, kept])
+
+	# a save that was never read is not written over, even by a write that comes before any read
+	_clean()
+	_put(path, "{ torn")
+	Save.write()
+	var still_torn := ""
+	for name in DirAccess.open("user://").get_files():
+		if name.begins_with(Save.TEST_PATH.get_file().get_basename()) and _text("user://" + name) == "{ torn":
+			still_torn = name
+	_ok(bot, "never_overwritten", still_torn != "",
+		"a file at the save path that is not a save, then a write: it is still there as %s" % (still_torn if still_torn != "" else "NOTHING"))
+
+	# a write stopped between its two renames: the new save sits whole in .tmp, the save path is empty
+	_clean()
+	Save.bank["embers"] = 111
+	Save.write()
+	Save.bank["embers"] = 222
+	Save.write()
+	DirAccess.rename_absolute(path, path + ".bak")
+	Save.bank["embers"] = 333
+	_put(path + ".tmp", JSON.stringify(Save.data, "\t"))
+	status = Save.read_from(path)
+	var stranded_embers: int = int(Save.bank["embers"])
+	_ok(bot, "interrupted", stranded_embers == 333 and status != "restored",
+		"no save, the one before it holds 222, a whole one holding 333 in .tmp: status '%s', %d embers" % [status, stranded_embers])
+
+	# a write that cannot be made keeps the change waiting, to be tried again
+	_clean()
+	DirAccess.make_dir_absolute(path + ".tmp")
+	Save.mark()
+	Save.write()
+	var still_waiting: bool = Save._dirty
+	DirAccess.remove_absolute(path + ".tmp")
+	Save.write()
+	_ok(bot, "write_fails", still_waiting, "the new save cannot be opened: the change is still waiting to be written: %s" % ("yes" if still_waiting else "NO"))
 
 	# the player is told, once, when the save could not be read
 	Save.load_status = "restored"
