@@ -115,9 +115,7 @@ static func pause(main) -> Modal:
 	m.add(UI.button("Constellation", func(): main.open_stars(true), 26, 560))
 	m.add(UI.button("The Memorial", func(): main.open_memorial(), 26, 560))
 	m.add(UI.button("Settings", func(): main.open_settings(), 26, 560))
-	m.add(UI.button("Flag this moment (F9)", func():
-		m.close()
-		PlayLog.flag_soon(), 26, 560))
+	m.add(UI.button("Flag this moment (F9)", func(): PlayLog.flag_from_menu(m), 26, 560))
 	m.add(UI.button("Leave to title (your life is kept)", func(): main.to_title(), 26, 560))
 	m.add(UI.button("Quit game", func(): main.quit_game(), 26, 560))
 	m.add(UI.wrapped(main.controls_hint(), 18, G.C_DIM, 560))

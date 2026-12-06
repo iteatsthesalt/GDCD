@@ -102,6 +102,7 @@ static func all(bot) -> void:
 	await quiet(bot, "town", st)
 	await wake(bot)
 	lines(bot)
+	await lab(bot)
 	bot.say("LOAD TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])
 
 
@@ -356,3 +357,35 @@ static func lines(bot) -> void:
 				bad.append(kind)
 	_ok(bot, "lines", bad.is_empty() and seen.has("floor_enter") and seen.has("dive_enter") and seen.has("town_enter"),
 		"lines written for %s; malformed: %s" % [_list(seen), _list(bad)])
+
+
+## The Rig Lab, a button on the title, is not play: it reads from disk every character it shows, one at a time,
+## and those reads are not hitches in play. So the play log writes no "model_read" line for them; it writes that
+## the title and then the lab were entered ("title_enter", "lab_enter"), so that the time there is not counted as
+## the last place's.
+static func lab(bot) -> void:
+	var main = bot.main
+	var titles: int = PlayLogRules._of(PlayLogRules.read_log(), "title_enter").size()
+	var labs: int = PlayLogRules._of(PlayLogRules.read_log(), "lab_enter").size()
+	main.show_title()
+	await bot._frames(2)
+	var loads_before: int = Assets.loads
+	var lines_before: int = PlayLogRules._of(PlayLogRules.read_log(), "model_read").size()
+	await main.open_rig_lab()
+	var shown: Array = []
+	if main.level is RigLab:
+		var stage: RigLab = main.level
+		shown.append(String(stage.ids[stage.index]))
+		for i in [1, 2]:
+			await bot._frames(2)
+			stage.show_char(i)
+			shown.append(String(stage.ids[stage.index]))
+	await bot._frames(3)
+	var events: Array = PlayLogRules.read_log()
+	var written: int = PlayLogRules._of(events, "model_read").size() - lines_before
+	var n: int = Assets.loads - loads_before
+	var titled: bool = PlayLogRules._of(events, "title_enter").size() > titles
+	var labbed: bool = PlayLogRules._of(events, "lab_enter").size() > labs
+	_ok(bot, "lab", shown.size() == 3 and n >= 3 and written == 0 and titled and labbed,
+		"%d characters shown in the Rig Lab (%s), %d models read from disk; written down as read in the middle of play: %d; title_enter %s; lab_enter %s" % [
+		shown.size(), _list(shown), n, written, "written" if titled else "missing", "written" if labbed else "missing"])

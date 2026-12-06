@@ -306,6 +306,7 @@ func show_title() -> void:
 	close_all()
 	_clear_level()
 	state = "title"
+	PlayLog.event("title_enter")          # not play: the time from here on is not the last place's
 	diving = false
 	hud.fade = 0.0
 	Sfx.music("mus_title")
@@ -761,6 +762,7 @@ func open_rig_lab(effects: bool = false) -> void:
 	add_child(lab)
 	lab.setup_lab()
 	state = "lab"
+	PlayLog.event("lab_enter")          # not play either; written in the frame the lab was built in
 	if effects:
 		lab.set_fx_mode(true)
 		var fx_panel := FxLabPanel.new()
@@ -874,7 +876,8 @@ func _mix() -> void:
 	Sfx.muffle = maxf(low, 0.55 if veiled and get_tree().paused else 0.0)
 	Sfx.tension = fight
 	if post:
-		post.hold("blur", 0.7 if veiled and get_tree().paused else 0.0)
+		# hidden menus (a flag's picture taken from the pause menu) veil nothing
+		post.hold("blur", 0.7 if veiled and get_tree().paused and modal_root.visible else 0.0)
 
 
 func _process(_delta: float) -> void:

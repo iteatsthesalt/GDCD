@@ -27,3 +27,6 @@ src/core/Main.gd|play|/^func enter_floor/,/^func descend/s/^\tread_later()$/\tpa
 src/core/AutoBot.gd|play|s/^\tAssets\.reads\.resize(before)$/\tpass/
 src/core/Main.gd|wake|s/PlayLog\.event("companion_wake", /PlayLog.event("companion_woke", /
 src/core/Main.gd|wake|/companion_wake/s/"files": _files_read()/"files": []/
+src/autoload/PlayLog.gd|lab|s/^\t\tif G\.main != null and G\.main\.in_play():$/\t\tif true:/
+src/core/Main.gd|lab|s/PlayLog\.event("title_enter")/PlayLog.event("title_entered")/
+src/core/Main.gd|lab|s/PlayLog\.event("lab_enter")/PlayLog.event("lab_entered")/

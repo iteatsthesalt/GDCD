@@ -40,7 +40,14 @@ static func all(bot) -> void:
 	main.close_all()
 	# a life, a floor, a foe
 	main.life = Save.begin_life(bot.being)
+	# the frame the floor is built in is the game's own doing behind the loading screen, not a stall in play
+	var stalls_before: int = _of(read_log(), "stall").size()
 	await main.enter_floor(0)
+	var built_stalls: Array = _of(read_log(), "stall").slice(stalls_before)
+	var entered: Array = _of(read_log(), "floor_enter")
+	var build_ms: int = int(entered[-1].get("build_ms", -1)) if not entered.is_empty() else -1
+	_ok(bot, "own_stall", built_stalls.is_empty(), "the first floor took %d ms to build; stall lines written while it was entered: %d%s" % [
+		build_ms, built_stalls.size(), "" if built_stalls.is_empty() else " (of %s ms)" % ", ".join(PackedStringArray(built_stalls.map(func(e): return str(int(e.get("ms", 0))))))])
 	await bot._frames(6)
 	var hero: Hero = main.hero
 	var foe: Enemy = null
@@ -102,6 +109,31 @@ static func all(bot) -> void:
 	_ok(bot, "menu", found and after_menu == after_key + 1 and main.modals.is_empty(),
 		"the pause menu %s; pressed: %d flag written, %d menu left open" % [
 			"has the button 'Flag this moment (F9)'" if found else "has no flag button", after_menu - after_key, main.modals.size()])
+	# ... and the picture is sharp: the pause blur is gone when it is taken, not still easing out
+	menu = main.push(Screens.pause(main))
+	for i in 240:
+		if main.post.value("blur") > 0.6:
+			break
+		await bot._frames(1)
+	var blur_pressed: float = main.post.value("blur")
+	button = null
+	for b in menu.find_children("*", "Button", true, false):
+		if String((b as Button).text).begins_with("Flag this moment"):
+			button = b
+	var blur_flagged := -1.0
+	if button != null:
+		var flags_before: int = _of(read_log(), "flag").size()
+		button.pressed.emit()
+		for i in 60:
+			await bot._frames(1)
+			if _of(read_log(), "flag").size() > flags_before:
+				blur_flagged = main.post.value("blur")
+				break
+	_ok(bot, "menu_sharp", blur_pressed > 0.6 and blur_flagged >= 0.0 and blur_flagged < 0.05,
+		"the pause blur was %.3f when 'Flag this moment' was pressed; when the flag line was written it was %s" % [
+			blur_pressed, "%.3f" % blur_flagged if blur_flagged >= 0.0 else "never written"])
+	await bot._frames(3)
+	main.close_all()          # had the menu stayed open, the tests below would run paused
 	# a long frame is a stall, a short one is not
 	var stalls: int = _of(read_log(), "stall").size()
 	PlayLog.frame_took(100.0)
@@ -120,6 +152,30 @@ static func all(bot) -> void:
 		if String(e.get("file", "")) == "self_test_model.glb" and int(e.get("ms", 0)) == 321 and int(e.get("floor", -9)) == 0:
 			named = true
 	_ok(bot, "model_read", named and Assets.reads.is_empty(), "a model that took 321 ms to read in play: %s" % ("written with its name, its time and the floor" if named else "not written"))
+	# a second game writing to the same log at the same time: its line is kept, not written over by this game's next
+	var other := FileAccess.open(PlayLog.path, FileAccess.READ_WRITE)
+	var opened: bool = other != null
+	if opened:
+		other.seek_end()
+		other.store_line("{\"t\":0,\"kind\":\"other\"}")          # shorter than this game's next line
+		other.close()
+	PlayLog.event("self_test")
+	var theirs := -1
+	var ours := -1
+	var torn := 0
+	var lines: Array = read_log()
+	for i in lines.size():
+		var kind := String(lines[i].get("kind", ""))
+		if lines[i].is_empty():
+			torn += 1
+		elif kind == "other":
+			theirs = i
+		elif kind == "self_test":
+			ours = i
+	_ok(bot, "two_writers", opened and theirs >= 0 and ours > theirs and torn == 0,
+		"a line added through a second handle is %s; this game's next line is %s; %d lines not readable" % [
+			"kept" if theirs >= 0 else ("lost" if opened else "not added (the log could not be opened twice)"),
+			"after it" if ours > theirs and theirs >= 0 else ("written" if ours >= 0 else "missing"), torn])
 	# the end of the life
 	var foe_name := String(foe.display_name)
 	var most: float = float(hero.max_hp)

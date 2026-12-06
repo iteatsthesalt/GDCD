@@ -7,15 +7,25 @@ extends Node
 ##   floor_enter {floor, name, build_ms, load_ms, files}: how long the floor took to appear behind its loading
 ##       screen (the game stands still for it), how much of that was reading models from disk, and which
 ##   town_enter {tier, build_ms, load_ms, files}    dive_enter {depth, biome, build_ms, load_ms, files}
+##   title_enter    lab_enter: the title screen was shown, or the Rig Lab or the Effects Lab was opened; neither
+##       is play, so the time from here on is not the last place's
 ##   companion_wake {being, load_ms, files}: Chaos chosen at the Ordeal Board; the second hero is read then
 ##   model_read {file, ms, floor}: a model read from disk in the middle of play (a hitch), with its name;
-##       a place reads what it can need later before it is shown, so there should be none
-##   save_trouble {status, kept}: the saved world could not be read at launch (see Save.load_status)
+##       a place reads what it can need later before it is shown, so there should be none. Only play counts
+##       (a floor, the town, the Dive): the title and the labs read what they show, and that is not written
+##   save_trouble: the saved world, two ways. At launch {status, kept}: it could not be read as it should
+##       (status restored, unreadable or stranded: see Save.load_status; kept is the damaged file set aside, or
+##       ""). Or {status: "not_written", step}: a step of a save failed (Save._write_failed), written once until
+##       a save goes through whole
 ##   hit_taken {by, amount, floor, who}                           death {killer, floor, lived_s, who}
 ##   boss_dead {boss}              stall {ms, floor}              flag {floor, hp, x, z, png, note}
 ##   quit
+## A stall is one frame longer than STALL_MS in real time. The frame in which the game builds a place or wakes
+## the companion, and the drawing of what it built, is its own work behind a loading screen or at a menu, and is
+## not counted (see BUILT).
 ## Floor -1 is the town. The file is user://ashroot_playlog.jsonl and grows by about 100 KB an hour of play;
-## the pictures go to user://flags/. tools/playlog_report.py turns the file into a short report.
+## each line is added at the end of the file as it is then, so two games writing at once both keep their lines.
+## The pictures go to user://flags/. tools/playlog_report.py turns the file into a short report.
 ## The self-tests are in src/core/PlayLogRules.gd (AutoBot's scene "playlog").
 
 const PATH := "user://ashroot_playlog.jsonl"
@@ -23,12 +33,16 @@ const TEST_PATH := "user://ashroot_playlog_test.jsonl"      # a self-test writes
 const FLAGS := "user://flags"
 const TEST_FLAGS := "user://flags_test"
 const STALL_MS := 250.0          # one frame longer than this, in real time, is written down as a stall
+## The lines written in the very frame a place was built in (or the companion woken): neither that frame nor the
+## next, whose time is mostly the first drawing of what was built, is a stall.
+const BUILT := ["floor_enter", "town_enter", "dive_enter", "lab_enter", "companion_wake"]
 
 var path := PATH
 var flags_dir := FLAGS
 var _file: FileAccess
 var _launch_ms := 0
 var _last_ms := -1
+var _unwatched := 0              # frames the stall watch lets pass without measuring (see BUILT)
 
 
 func _ready() -> void:
@@ -40,8 +54,11 @@ func _ready() -> void:
 		_file = FileAccess.open(path, FileAccess.WRITE)
 	elif FileAccess.file_exists(path):
 		_file = FileAccess.open(path, FileAccess.READ_WRITE)
-		if _file != null:
-			_file.seek_end()
+		# a session cut off in the middle of its last line: end that line, or this launch's would be glued to it
+		if _file != null and _file.get_length() > 0:
+			_file.seek(_file.get_length() - 1)
+			if _file.get_8() != 10:
+				_file.store_8(10)
 	else:
 		_file = FileAccess.open(path, FileAccess.WRITE)
 	event("launch", {"version": String(ProjectSettings.get_setting("application/config/version", "")),
@@ -54,13 +71,18 @@ func _exit_tree() -> void:
 
 
 ## Write one line. It is on disk when this returns, so a crash right after loses nothing.
-func event(kind: String, data: Dictionary = {}) -> void:
+## True when it was written; false when the log could not be opened or written to.
+func event(kind: String, data: Dictionary = {}) -> bool:
+	if kind in BUILT:
+		_unwatched = 2          # this frame was spent building, and the next draws it for the first time
 	if _file == null:
-		return
+		return false
 	var line := {"t": snappedf(float(Time.get_ticks_msec() - _launch_ms) / 1000.0, 0.01), "kind": kind}
 	line.merge(data)
-	_file.store_line(JSON.stringify(line, "", false))          # keys as given: the time and the kind first
+	_file.seek_end()          # the end as it is now: another game may have added lines since this one's last
+	var stored: bool = _file.store_line(JSON.stringify(line, "", false))          # keys as given: the time and the kind first
 	_file.flush()
+	return stored
 
 
 ## Flag this moment: save a picture of the screen and write down where the hero stands.
@@ -87,17 +109,30 @@ func flag(note: String = "") -> String:
 		d["z"] = snappedf(float(main.hero.global_position.z), 0.1)
 	if note != "":
 		d["note"] = note
-	event("flag", d)
+	var written: bool = event("flag", d)
 	if main != null and main.has_method("toast"):
-		main.toast("Moment flagged. It is in the play log.", G.C_TEAL, 2.5)
+		if written:
+			main.toast("Moment flagged. It is in the play log.", G.C_TEAL, 2.5)
+		elif png != "":
+			main.toast("The play log cannot be written to, so only the picture of this moment was kept.", G.C_BONE, 4.0)
+		else:
+			main.toast("The play log cannot be written to, so this moment was not kept.", G.C_BONE, 4.0)
 	return png
 
 
-## From a menu: let the menu close and the game be drawn again first, so that the picture shows the game.
-func flag_soon() -> void:
-	await get_tree().process_frame
+## From the pause menu: the picture shows the game, sharp. The game stays paused and the menus are hidden while
+## it is taken, and the pause blur is dropped at once (left to ease out, it would still be strong in the picture).
+## Then the menus come back and the menu it was asked from closes, as its button says.
+func flag_from_menu(menu) -> void:
+	var main = G.main
+	main.modal_root.visible = false
+	main.post.drop("blur")
+	await get_tree().process_frame          # drawn once without the menus and the blur, then taken
 	await get_tree().process_frame
 	flag()
+	main.modal_root.visible = true
+	if is_instance_valid(menu):
+		menu.close()
 
 
 ## The hero's "damaged" signal ends here. The game also reports blows that did nothing (while the hero falls
@@ -143,13 +178,17 @@ func _name_of(source) -> String:
 
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_msec()
-	if _last_ms >= 0:
+	if _unwatched > 0:
+		_unwatched -= 1
+	elif _last_ms >= 0:
 		frame_took(float(now - _last_ms))
 	_last_ms = now
-	# a model read from disk in the middle of play: the hitch gets a name
+	# a model read from disk in the middle of play: the hitch gets a name. The title and the labs read what they
+	# show, which is not play: those reads are let go unwritten
 	if not Assets.reads.is_empty():
-		for r in Assets.reads:
-			event("model_read", {"file": String(r["file"]), "ms": int(r["ms"]), "floor": current_floor()})
+		if G.main != null and G.main.in_play():
+			for r in Assets.reads:
+				event("model_read", {"file": String(r["file"]), "ms": int(r["ms"]), "floor": current_floor()})
 		Assets.reads.clear()
 
 

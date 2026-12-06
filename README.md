@@ -35,8 +35,9 @@ place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphi
 ### The play log, and F9
 
 The game writes down what happens while it is played: each life begun, each place entered and how long it took
-to appear, each blow taken and from whom, each death, each boss killed, every frame that took longer than a
-quarter of a second, and every model that had to be read from disk in the middle of play. Nothing else is
+to appear, each return to the title and each visit to a lab, each blow taken and from whom, each death, each boss
+killed, every frame that took longer than a quarter of a second (but not the one in which the game builds a
+place, behind its loading screen), and every model that had to be read from disk in the middle of play. Nothing else is
 recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause menu) saves a picture of
 the screen and marks the spot, for anything that looks or feels wrong.
 
