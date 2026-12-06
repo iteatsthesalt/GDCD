@@ -267,6 +267,11 @@ static func all(bot) -> void:
 		"the copy from before cannot be moved, 999 embers written: the save holds %d, still waiting: %s" % [landed_embers, "YES" if unsaved else "no"])
 
 	# the player is told, once, when the save could not be read
+	# everything save_notice() reads is set here, for a damaged save that was set aside, and put back at the end
+	var was_set_aside: String = Save.last_set_aside
+	var was_left: Array = Save.left_in_place.duplicate()
+	Save.last_set_aside = path.get_basename() + ".broken_notice.json"
+	Save.left_in_place = []
 	Save.load_status = "restored"
 	main.show_title()
 	await bot._frames(3)
@@ -284,6 +289,8 @@ static func all(bot) -> void:
 		"after a restored save the title says so: %s; it says it once: %s; a good save says nothing: %s" % [
 			"yes" if told else "NO", "yes" if not again_told else "NO", "yes" if quiet else "NO"])
 	main.close_all()
+	Save.last_set_aside = was_set_aside
+	Save.left_in_place = was_left
 
 	# a save that was missing, not damaged: the title does not speak of a damaged file kept aside
 	_clean()
