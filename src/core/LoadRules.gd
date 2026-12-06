@@ -73,6 +73,18 @@ static func _break_chest(st: Dictionary) -> void:
 	st["chest"]["dur"][Gear.form(st, "chest") - 1] = 0.0
 
 
+## The being whose armour the tests break and mend: one whose chest is drawn on its body, so that mending it draws
+## a piece again. The Knight's set is not drawn (his plate is his own body; GearRig.fits holds only his sword and
+## shield), so when the scene runs as the Knight it is his partner, who stands beside him (see all).
+static func _mender(bot) -> String:
+	for b in [String(bot.being), String(bot.main._partner_of(String(bot.being)))]:
+		if Gear.has_set(b):
+			for row in GearRig.fits(b):
+				if String(row.get("slot", "")) == "chest":
+					return b
+	return ""
+
+
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
@@ -80,26 +92,35 @@ static func all(bot) -> void:
 	main.close_all()
 	tables(bot)
 	main.life = Save.begin_life(bot.being)
+	# the scene's being and its partner side by side (Chaos) on the floor and in the town: what each of them
+	# carries must be read before the place is shown, and one of them has a drawn set to mend (see _mender)
+	var was: int = Save.mode()
+	Save.settings["mode"] = G.Mode.CHAOS
 	# a piece of armour that is broken on the way in can be mended down there: that must not need the disk
-	var st: Dictionary = Gear.state(bot.being) if Gear.has_set(bot.being) else {}
+	var mender := _mender(bot)
+	var st: Dictionary = Gear.state(mender) if mender != "" else {}
 	_break_chest(st)
 	await main.enter_floor(2)
 	await bot._frames(4)
 	later(bot, "floor")
-	await quiet(bot, "floor", st)
+	await quiet(bot, "floor", st, mender)
 	await called(bot)
 	main.diving = true
 	main.dive_depth = 1
 	await main._enter_dive_depth()
 	await bot._frames(4)
 	later(bot, "dive")
-	await quiet(bot, "dive", {})
+	await quiet(bot, "dive", {}, "")
 	main.diving = false
 	_break_chest(st)
 	await main.enter_hub(false)
 	await bot._frames(4)
 	later(bot, "town")
-	await quiet(bot, "town", st)
+	await quiet(bot, "town", st, mender)
+	# Chaos chosen at the Ordeal Board wakes the partner: for that, the town is entered again alone
+	Save.settings["mode"] = was
+	await main.enter_hub(false)
+	await bot._frames(4)
 	await wake(bot)
 	lines(bot)
 	await lab(bot)
@@ -199,9 +220,12 @@ static func later(bot, where: String) -> void:
 	_ok(bot, "%s_read" % where, ids.size() > 0 and absent.is_empty(), "%d models can still be needed after the %s is built; not in memory: %s" % [
 		ids.size(), where, _list(absent)])
 	var must: Array = []
+	var carried: Array = []
 	for h in level.heroes:
+		carried.append(String(h.being))
 		for row in GearRig.fits(h.being):
 			must.append(String(row["asset"]))
+	var for_armour: int = must.size()
 	if level.danger:
 		must.append_array(["item_ember_token", "item_flask"])
 		for fx in FxLib.ids():
@@ -216,27 +240,40 @@ static func later(bot, where: String) -> void:
 	for id in must:
 		if not ids.has(id) and not unnamed.has(id):
 			unnamed.append(String(id))
-	_ok(bot, "%s_named" % where, must.size() > 0 and unnamed.is_empty(), "%d models it must name (%d of them for armour); not named: %s" % [
-		must.size(), GearRig.fits(bot.being).size(), _list(unnamed)])
+	_ok(bot, "%s_named" % where, must.size() > 0 and unnamed.is_empty(), "%d models it must name (%d of them carried by %s); not named: %s" % [
+		must.size(), for_armour, _list(carried), _list(unnamed)])
 
 
 ## The things that happen in play, done one after another on a place that is on screen. None may read a
-## model from disk. `st` is the gear of the hero if a piece of it was broken on the way in.
-static func quiet(bot, where: String, st: Dictionary) -> void:
+## model from disk. `st` is the gear of the hero of being `mender` if a piece of it was broken on the way in.
+static func quiet(bot, where: String, st: Dictionary, mender: String) -> void:
 	var main = bot.main
 	var level: Level = main.level
 	var hero: Hero = main.hero
 	var at: Vector3 = hero.global_position
+	var wearer: Hero = null
+	for h in level.heroes:
+		if is_instance_valid(h) and String(h.being) == mender:
+			wearer = h
 	var foe: Enemy = null
 	if level.danger:
 		foe = level.spawn_enemy("goblin", level.random_open_near(at, 3.0), {"awake": true})     # the test's own: read before the mark
 	_mark()
 	var did: Array = []
+	var undrawn := false          # a mend that drew nothing proves nothing about reading armour
 	if not st.is_empty():
 		# the piece broken on the way in, mended here (a well, the Armourer)
+		var before := 0
+		var drawn := 0
+		if wearer != null and wearer.gear_rig != null:
+			before = wearer.gear_rig.count_drawn()
 		Gear.repair(st, "chest")
-		hero.gear_changed()
-		did.append("a mended piece of armour (%d pieces drawn)" % hero.gear_rig.count_drawn())
+		if wearer != null and wearer.gear_rig != null:
+			wearer.gear_changed()
+			drawn = wearer.gear_rig.count_drawn()
+		undrawn = drawn <= before
+		did.append("a mended piece of armour on the %s (pieces drawn: %d before, %d after)" % [
+			mender if wearer != null else "%s, who is not there" % mender, before, drawn])
 	if level.danger:
 		level.drop_embers(at + Vector3(1.5, 0, 0), 30)
 		var flask := Pickup.new()
@@ -275,7 +312,8 @@ static func quiet(bot, where: String, st: Dictionary) -> void:
 	await bot._wait(2.5)                                 # parts of an effect that come a moment later
 	var read: Array = _read_since()
 	var n: int = Assets.loads - _loads_mark
-	_ok(bot, "%s_quiet" % where, n == 0 and did.size() > 0, "%s: %d models read from disk (%s)" % ["; ".join(did), n, _list(read)])
+	_ok(bot, "%s_quiet" % where, n == 0 and did.size() > 0 and not undrawn, "%s: %d models read from disk (%s)%s" % ["; ".join(did), n, _list(read),
+		" (the mend drew no piece again: it proves nothing)" if undrawn else ""])
 
 
 ## Foes that call others, split, or call at a phase, and breakables that loose things, put on a floor by the
