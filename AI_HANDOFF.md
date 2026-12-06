@@ -63,7 +63,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 | What casts shadows | `tools/ci/shadow_rules.sh`, and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 10 of 10 must be killed) | nothing |
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (11 of 11 must be killed) | nothing; `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan |
 | The saved world | `tools/ci/save_test.sh` (10 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (12 of 12) | nothing; 2 minutes, the mutants 1 |
-| Loading | `tools/ci/load_test.sh` (15 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (22 of 22) | nothing; 9 minutes, the mutants 4 |
+| Loading | `tools/ci/load_test.sh` (15 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (22 of 22 until 6 December; 21 of 22 on `main` since the Knight's new body, see the log of that day) | nothing; 9 minutes, the mutants 4 |
 | Leaving the game | `tools/ci/exit_test.sh` (7 tests), and `tools/ci/exit_test.sh mutants` (8 of 8) | nothing; 1 minute, the mutants 1 |
 | The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
 | The play-log report | `python3 tools/ci/report_test.py` (7 tests) | Python only |
@@ -143,8 +143,8 @@ list is newer.
     one frame is not enough: wait until the old place is freed.
 11. **The fixes for the three reviews of 6 December**: `docs/plans_2026-12-06/review_fixes.md`, seven tasks.
     See "In progress" for how far it is.
-12. **The Knight in the documents' pictures.** `docs/screenshots/` 03 to 12 were taken with his old body.
-    02, 15, 29 and 30 show the new one.
+12. ~~The Knight in the documents' pictures.~~ Done on 6 December: the twelve pictures in `docs/screenshots/`
+    that showed his old body (03 to 07, 09, 10, 12, 19, 21, 25, 28) were photographed again.
 13. **Make the load probe measure the heaviest being.** It begins as the Knight unless `--at-being=` is given,
     and `tools/ci/perf_shots.sh` and `perf_test.bat` cannot pass that. Since 6 December the Knight is the
     lightest of the three, so the gate as those two run it reads the lightest case (the log of 6 December has
@@ -214,8 +214,10 @@ list, the documents, the pictures, and how to fetch the models" (`9c37e8f`), "Ad
 - `knight_body` and `item_knight_sword` left the game; nothing else used them. They are in the history of the
   branch `models` and in the baseline's archives.
 - Documents and pictures: `README.md`, `docs/ARMOUR.md`, `docs/ASSETS.md`, `docs/MESHY_NOTES.md` and
-  `CREDITS.md` say what is true now; `docs/screenshots/` 02 and 15 were made again, 29 and 30 are new, and 17
-  (his cuirass breaking off) is gone.
+  `CREDITS.md` say what is true now. In `docs/screenshots/`, 02 and 15 were made again, 29 and 30 are new, and 17
+  (his cuirass breaking off) is gone. Later the same day the twelve other pictures that showed his old body
+  were photographed again from the same scenes and seed (03, 04, 06, 07, 09, 10, 12, 19, 21, 25, 28, and 05,
+  which is now `05_the_fall_a_fight.jpg`: the old pick has a wall across it in the new run).
 
 **The three reviews**
 
@@ -297,7 +299,11 @@ critical finding, 16 important ones and 17 minor ones. The important ones, in sh
 
 **Not done, and why**
 
-- `docs/screenshots/` 03 to 12 still show the Knight's old body ("Next up" 12).
+- The other suites' mutants were not run again after the Knight's change, and one of them shows it: since his
+  commit `tools/ci/load_test.sh mutants` kills 21 of 22 on `main`. The one left (the armour line of
+  `Level.later_ids`, named for the test `floor_quiet`) is still noticed by the `_named` tests, but the
+  mended-armour check it names mends a piece that is no longer drawn on the Knight. Found by the agent on task 2
+  of the plan of 6 December and being put right on `claude/review-fixes`.
 - A real clone from GitHub with the full set of models was not made: the workspace has 1.6 GB free and the
   set is 1.5 GB. `tools/get_models.bat` has never run on Windows.
 - The tag `v1.1.0-baseline` is not on GitHub.
