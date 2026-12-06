@@ -6,7 +6,7 @@ run two at once, without anything being done twice or undone.
 
 ## How every AI uses this file
 
-1. **Read it first.** Then `README.md`. The plans are in `docs/plans_2026-11-29/`.
+1. **Read it first.** Then `README.md`. The plans are in `docs/plans_2026-11-29/` and `docs/plans_2026-12-06/`.
 2. **Claim before you change anything.** Add an entry under "In progress": which AI you are, the date, your
    branch, and the files or areas you will touch.
 3. **Work on your own branch**, named `<ai>/<short-task>`, for example `claude/phase-1-fit-graphics-card`.
@@ -36,32 +36,41 @@ run two at once, without anything being done twice or undone.
 
 | Line | Where | State |
 |---|---|---|
-| Cloud line | this repository; the cloud workspace at `/home/claude/ashroot` | `main` is the tag `v1.1.0-baseline`: the game exactly as packed on 16 November 2026. Three branches, each on top of the one before: `claude/phase-1-fit-graphics-card` (phase 1), `claude/phase-2-play-log` (the play log), `claude/bug-hunt` (the bug hunt of 2 December; see "Log"). All tested, none merged: the owner has not seen the phase 1 pictures yet. **The newest code is `claude/bug-hunt`.** |
+| Cloud line | the repository `github.com/iteatsthesalt/GDCD` (public), branch `main`; the cloud workspace at `/home/claude/ashroot` | Since 6 December 2026 **`main` carries all of the cloud line's work**: phase 1, the play log, the bug hunt of 2 December and the Knight's new body (see "Log"). The owner asked for the repository to hold all of it. The phase 1 pictures are still unanswered ("Decisions waiting for the owner" 2). The baseline, the game exactly as packed on 16 November 2026, is commit `c2e7a45`; the tag `v1.1.0-baseline` exists only in the cloud workspace, because the session was not allowed to push tags. One branch is open: `claude/review-fixes` (see "In progress"). |
 | PC line | the owner's PC, under its own git | Began from the same archive. Its HANDOFF document of 17 November 2026 reports 479 audit findings, 333 fixed and committed ("Baseline", then "Parallel fix round"), and an integration pass under way. Not in this repository yet. Nothing here has been checked against it. |
 
-The PC line's "Baseline" commit holds the same files as the tag `v1.1.0-baseline` here, so the two lines can
+The PC line's "Baseline" commit holds the same files as commit `c2e7a45` here, so the two lines can
 be merged: push the PC history into this repository as its own branch, then merge.
 
 - Engine: Godot 4.7.2 standard build, Forward+ renderer, GDScript. One scene, everything else built in code.
 - After adding a script with a `class_name`, run an import once (`godot --headless --path . --import`) or the
   game cannot find the new class.
+- **A clone of `main` has no 3D models.** They are on the branch `models` of the same repository (121 files,
+  1.5 GB), which holds nothing else. `tools/get_models.sh` (Linux, macOS) or `tools\get_models.bat` (Windows)
+  fetches them into `assets/`. Do that before the project is opened for the first time; "Run it" in `README.md`
+  has the steps.
+- The repository's first commit (`163c92a`, made on GitHub's site) and the project's history are joined by the
+  merge commit `cd7b50f`. Nothing the repository held was overwritten and no push was forced. Two branches that
+  were on GitHub before (`copilot/add-game-features` and `ccr-bdd43033-547kxo`, pull requests 1 and 2) were
+  left as they are.
 
 ### Tests, and how to run them
 
 | What | Command | Needs |
 |---|---|---|
 | Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71`. It must end with `LOAD TEST play: 0 models read from disk in the middle of play -> ok` and without a script error | nothing |
-| One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog`, `saverules`, `loadrules`, `hush` | nothing |
+| One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog`, `saverules`, `loadrules`, `hush`, `knightrules` | nothing |
 | What casts shadows | `tools/ci/shadow_rules.sh`, and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 10 of 10 must be killed) | nothing |
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (11 of 11 must be killed) | nothing; `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan |
 | The saved world | `tools/ci/save_test.sh` (10 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (12 of 12) | nothing; 2 minutes, the mutants 1 |
 | Loading | `tools/ci/load_test.sh` (15 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (22 of 22) | nothing; 9 minutes, the mutants 4 |
 | Leaving the game | `tools/ci/exit_test.sh` (7 tests), and `tools/ci/exit_test.sh mutants` (8 of 8) | nothing; 1 minute, the mutants 1 |
+| The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
 | The play-log report | `python3 tools/ci/report_test.py` (7 tests) | Python only |
 | Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |
 | Textures in GPU formats | `python3 tools/tex_modes.py check` | an imported project |
 | Texture quality | `godot --headless --path . -s tools/ci/tex_quality.gd` (2 minutes) | an imported project |
-| Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead |
+| Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead. It measures as the Knight, the lightest being since 6 December: see "Next up" 13 |
 | The whole battery | the scripts in `workspace_scripts/` (`gear_regress.sh`, `final_regression.sh`, `static_audits.sh`, `fx_strict.py`, `map_claims.py`, `mutants_gear.sh`) | the cloud workspace: they use paths under `/home/claude/` |
 
 Set `GODOT` to the Godot 4.7.2 binary for the scripts in `tools/ci/`. In the cloud workspace run one Godot at a
@@ -71,8 +80,9 @@ time: two ran it out of memory.
 
 | What | Where |
 |---|---|
-| The game | this repository. The 122 models in `assets/chars` and `assets/props` (1.4 GB, the largest 44 MB) are part of the project but not committed yet: the workspace disk is too full. They are in the four archive parts. |
-| Plans | `docs/plans_2026-11-29/`: the audit of 29 November and the continuation, implementation and improvement plans. Each begins with a correction about the PC line. |
+| The game | this repository, branch `main`. The 121 models in `assets/chars` and `assets/props` (1.5 GB, the largest 67 MB) are on the branch `models` instead; `.gitignore` keeps them out of `main`, and `tools/get_models.sh` or `.bat` fetches them. They are also in the cloud workspace. The four archive parts hold the baseline's 122. |
+| Plans | `docs/plans_2026-11-29/`: the audit of 29 November and the continuation, implementation and improvement plans. Each begins with a correction about the PC line. `docs/plans_2026-12-06/review_fixes.md`: the plan that answers the three reviews. |
+| Reviews | `docs/reviews_2026-12-06/`: three reviews of the cloud line's three branches by second readers, word for word. |
 | Tests that travel with the project | `tools/ci/` and `tools/tex_modes.py` (see the table above). |
 | The cloud workspace's helper scripts | `workspace_scripts/`: the test battery, the packing scripts and the model pipeline, as they are. Not portable yet. |
 | Google Drive folder (owner's account, private) | "ASHROOT - Godot 4.7.2 third-person build": `START_HERE.md`, this file, the baseline's code and documents, the plans, and a zip of every file added or changed since the baseline. |
@@ -82,27 +92,37 @@ time: two ran it out of memory.
 
 ## In progress
 
-*(nothing claimed)*
+- **Claude, cloud session, since 6 December 2026 · branch `claude/review-fixes`**, begun from the Knight's
+  commit `79da4ea`. The fixes for the three reviews of 6 December, by `docs/plans_2026-12-06/review_fixes.md`:
+  seven tasks, one at a time, each read by a second reviewer before the next begins. Files it touches:
+  in `src/autoload/` `Save.gd`, `PlayLog.gd`, `Sfx.gd` and `Assets.gd`; in `src/core/` `Main.gd`, `AutoBot.gd`,
+  `SaveRules.gd`, `PlayLogRules.gd`, `LoadRules.gd`, `ShadowRules.gd` and `PerfProbe.gd`; `src/ui/Screens.gd`;
+  `tools/playlog_report.py`, `tools/tex_modes.py` and everything in `tools/ci/`; `play.bat` and `perf_test.bat`;
+  and the lines of `README.md`, `docs/DESIGN.md` and this file's tests table that describe those things.
 
 ## Next up
 
 In order. The plans in `docs/plans_2026-11-29/` give the detail; where this list and the plans differ, this
 list is newer.
 
-1. **The owner looks at the phase 1 pictures.** Then merge `claude/bug-hunt` into `main` (it contains phases 1
-   and 2), or undo commit `cafd4d9` first to get the old shadows back.
+1. ~~The owner looks at the phase 1 pictures. Then merge `claude/bug-hunt` into `main`.~~ Merged on 6 December:
+   the owner asked for the repository to carry all of the work. The pictures are still the owner's to judge
+   ("Decisions waiting for the owner" 2); `git revert cafd4d9` brings the old shadows back.
 2. **Join the two lines.** Push the PC line's git history into this repository as a branch. Merge the cloud
    line's work into it (or the other way round), run both lines' tests, and make the result `main`. Phase 1
    touches few lines of the game itself (`Level.gd`, `Hub.gd`, `Hero.gd`, `AutoBot.gd`), so it should carry
    over; measure again afterwards.
-3. **Get this repository onto GitHub.** The cloud session could not create a repository; it can push once the
-   owner names one that exists.
-4. **Phase 1, what is left** (implementation plan, task 3): check a fresh copy made from a new archive (import,
+3. ~~Get this repository onto GitHub.~~ Done on 6 December: `github.com/iteatsthesalt/GDCD`, `main` and the
+   branch `models`. Tags could not be pushed (see "State of the project").
+4. **Phase 1, what is left** (implementation plan, task 3): check a fresh copy (import,
    `python3 tools/tex_modes.py apply`, import again, `check`, then the load probe); change the packing scripts
-   `make_dist.py` and `accept.sh` to do that; build the new archive. Needs about 6 GB of free disk.
-5. **Phase 0, what is left** (task 1): commit the 122 models; make the battery portable inside `tools/ci/` (with
-   `shadow_rules.sh`, the texture check and a `perf` mode in it); run the restore drill; back up the raw Meshy
-   downloads.
+   `make_dist.py` and `accept.sh` to do that; build the new archive. Needs about 6 GB of free disk. Since
+   6 December a fresh copy is a clone of `main` plus `tools/get_models.sh`. **That has never been done with the
+   real repository and the full set of models**: `get_models.sh` was tried against a small stand-in
+   repository only, and `get_models.bat` has never run on Windows.
+5. **Phase 0, what is left** (task 1): ~~commit the 122 models~~ (on the branch `models` since 6 December); make
+   the battery portable inside `tools/ci/` (with `shadow_rules.sh`, the texture check and a `perf` mode in it);
+   run the restore drill; back up the raw Meshy downloads.
 6. **Phase 2** (task 4), the part on the owner's PC. The play log, the F9 key, `play.bat` and `perf_test.bat`
    are built and tested in the cloud. Left: run `perf_test.bat` on the PC from a folder with a space in its
    name and read `perf_report.txt` (frames a second on the real card); the owner plays 20 minutes with
@@ -119,21 +139,198 @@ list is newer.
    at the pictures (`--resolution WxH` with a picture scene of the bot, such as `--at-scene=title`).
 10. **Make the load probe read the same with and without stills** (see the log of 2 December, "must know"):
     in `PerfProbe.run`, clear the place before, wait a frame, and only then set the seed and enter the next.
-    Then run it both ways and compare.
+    Then run it both ways and compare. It is task 6 of the plan of 6 December; the review of phase 1 adds that
+    one frame is not enough: wait until the old place is freed.
+11. **The fixes for the three reviews of 6 December**: `docs/plans_2026-12-06/review_fixes.md`, seven tasks.
+    See "In progress" for how far it is.
+12. **The Knight in the documents' pictures.** `docs/screenshots/` 03 to 12 were taken with his old body.
+    02, 15, 29 and 30 show the new one.
+13. **Make the load probe measure the heaviest being.** It begins as the Knight unless `--at-being=` is given,
+    and `tools/ci/perf_shots.sh` and `perf_test.bat` cannot pass that. Since 6 December the Knight is the
+    lightest of the three, so the gate as those two run it reads the lightest case (the log of 6 December has
+    both readings). It is in the plan of 6 December, task 5.
 
 ## Decisions waiting for the owner
 
 1. Delete the leftover test copy in the cloud workspace (`/home/claude/accept`, 7.8 GB). It blocks "Next up"
-   4 and 5: the disk has 1.9 GB free.
+   4 and 5: the disk has 1.6 GB free.
 2. The phase 1 pictures: do the cheaper shadows and the GPU-format textures look right? (Sent in chat on
-   29 November; the same views before and after.)
-3. Which repository on GitHub holds the project, and whether it is public.
+   29 November; the same views before and after.) They are on `main` now; one revert takes the shadows back.
+3. ~~Which repository on GitHub holds the project, and whether it is public.~~ Answered on 6 December:
+   `iteatsthesalt/GDCD`. It is public, and so are the owner's models on its branch `models`. Whether it stays
+   public is the owner's to say.
 4. Which line is the real one, cloud or PC. Recommended: the PC line, with the cloud line's work merged in.
 5. The Pit Warden: keep him or soften him. Every death of the test bot since the lunge fix is to him.
 6. Agent credits on Meshy are spent only on the owner's word.
 7. Godot 4.8: stay on 4.7.2 until a build ships.
+8. How the Knight shows what he forges. Since 6 December he is in plate of his own and none of his set's pieces
+   is drawn on him, so a forged or a broken piece shows in the numbers, in the HUD and on the forge's stand,
+   but not on his body. Four ways to show it are in the log of 6 December ("Decisions made" 2).
+9. Which of the owner's two knights the Knight is. The Claude Knight was taken because he is a human knight in
+   plate; the Mossbound Knight has no head. The other choice is the same work again (one model built, two rows
+   of the fit table).
+10. The foe called Claude Knight still stands in the Crimson Ossuary and now looks like the player's Knight.
+    Keep him, rename him, or give that place another foe.
 
 ## Log
+
+### 6 December 2026 · Claude, cloud session · `main`, and the open branch `claude/review-fixes`
+
+The owner named the repository and asked: "rewrite it with all this new work you did and continue work with as
+many agents as you need. Fix the default knight should be one one the good ones not that junk". Three things
+followed. The project went to GitHub. The Knight's body became one of the owner's own knights (branch
+`claude/default-knight`, merged into `main`). Three second readers reviewed the cloud line's three branches, and
+their findings are being fixed on `claude/review-fixes`, which was still open when this was written: "In
+progress" says how far it is.
+
+**Commits** on `main`, on top of `85abfa0`: "Move ASHROOT into the GDCD repository" (`cd7b50f`, the merge that
+joins the two histories), "The Knight's body is the owner's Claude Knight" (`79da4ea`), "The Knight: a mutants
+list, the documents, the pictures, and how to fetch the models" (`9c37e8f`), "Add the three reviews of
+6 December and the plan that answers them" (`5390964`), and the commit that holds this entry.
+
+**The repository**
+
+- `github.com/iteatsthesalt/GDCD` held one commit, made on GitHub's site, and two older branches. The project's
+  history was joined to that commit by a merge. Nothing there was rewritten.
+- `main` is the cloud line's newest code. `claude/phase-1-fit-graphics-card`, `claude/phase-2-play-log`,
+  `claude/bug-hunt` and `claude/default-knight` are on GitHub too; `main` contains each of them.
+- The models are on the branch `models`. Once they were up, git's own checksum of every file on GitHub was
+  compared with the file in the workspace.
+- Before anything left the workspace it was scanned for keys, signed links and e-mail addresses: every commit
+  (its files and its author line) and the readable part of every model. Nothing was found.
+- Tags are refused by the session's proxy (HTTP 403). That was not worked around.
+
+**The Knight**
+
+- What the owner called junk: the Knight as he woke was the body `knight_body`, a man in arming clothes made by
+  an image-to-image edit, with four separate plate pieces drawn on him and `item_knight_sword` in his hand.
+- His body is now the owner's Claude Knight: the model `user_claude_hero`, built by `tools/build_hero.py` from
+  the owner's model and its textures exactly as they were made (40,318 triangles; the colour map 8192 pixels
+  square, the other two 4096), on the rig Meshy's site made for that model (76 joints), with the player's 13
+  clips carried over from the old body. He is shown 1.85 m tall. He carries the owner's sword and lettered
+  shield, the two halves of the owner's one model of both.
+- He is in plate already, so none of his set's pieces is drawn on him. The rules of his armour, the HUD, the
+  forge and its stand are as they were.
+- `knight_body` and `item_knight_sword` left the game; nothing else used them. They are in the history of the
+  branch `models` and in the baseline's archives.
+- Documents and pictures: `README.md`, `docs/ARMOUR.md`, `docs/ASSETS.md`, `docs/MESHY_NOTES.md` and
+  `CREDITS.md` say what is true now; `docs/screenshots/` 02 and 15 were made again, 29 and 30 are new, and 17
+  (his cuirass breaking off) is gone.
+
+**The three reviews**
+
+Three second readers, none of whom wrote the code, each read one branch (`c2e7a45..0c336e4`,
+`0c336e4..f8030b6`, `f8030b6..85abfa0`). Their reports are in `docs/reviews_2026-12-06/`, word for word: no
+critical finding, 16 important ones and 17 minor ones. The important ones, in short:
+
+- Saves: a save that could not be read can still be written over when setting it aside fails; the newest save
+  can be left stranded in its `.tmp` file; a write that fails says nothing.
+- The load gate: it passes while models are missing and stand-ins are drawn for them; the frame rate is judged
+  on the wrong frames; the triangle cap is tighter than the probe's own scatter; the shadow suite and the
+  texture check can say ok having checked nothing.
+- The play log and its report: the game's own long frames count as stalls; the report puts flags in the wrong
+  place, hides how a session ended, and counts a lab, the title and the frame a place is built in as play; the
+  flag's picture from the pause menu is blurred.
+- Leaving the game was never tested from the pause menu, and no test proves the sounds were silenced.
+- The two `.bat` files take a folder named like the Godot binary for Godot, and never check what happened.
+
+`docs/plans_2026-12-06/review_fixes.md` answers them in seven tasks. None of that is on `main` yet.
+
+**Tested** on the tree of this commit, 6 December, 15:19 to 16:31
+
+- The whole battery: armour 36 of 36, town 15 of 15, the effects scenes ok (`fxcensus` played all 202
+  effects), 8 self-played runs with 0 script errors, 0 bad camera views and 0 models read in the middle of
+  play, static audits 0 findings, 27 of 27 claims true, source identical afterwards.
+- The battery's mutants: 30 of 35 at first. The five that survived break what is drawn on a body and what
+  flies off it, and the battery had always run them as the Knight, who has nothing drawn on him now. Four of
+  them now run as the Nightfox and the cut runs against the Armourer's samurai pieces: 35 of 35.
+- `KNIGHT TEST all: 7 run, 0 failed -> ok`; its mutants 9 of 9. Four of the seven failed on the game as it
+  was (`body`, `hero`, `plate`, `arms`).
+- The suites in `tools/ci/`: `SAVE TEST all: 10 run, 0 failed -> ok` with the game started twice in a row,
+  `LOAD TEST all: 15 run, 0 failed -> ok`, `PLAY TEST all: 9 run, 0 failed -> ok`, `EXIT TEST all: 7 run -> ok`,
+  `SHADOW TEST all: 9 run, 0 failed -> ok`, `REPORT TEST all: 7 run, 0 failed -> ok`, `DOCS TEST numbers:
+  8 claims checked, 0 stale -> ok`. Their mutants were not run again, except the Knight's.
+- The load probe at High, twice: `PERF TEST all: 7 places, 0 over budget -> ok` both times.
+
+  | Place (the probe's name) | As the Knight | As the Unwritten | As the Knight on 2 December (his old body) |
+  |---|---|---|---|
+  | `town` (fully grown) | 9.83 million triangles, 1,327 MB | 17.36 million, 1,283 MB | 17.98 million, 1,300 MB |
+  | `fall` | 6.70 million, 1,141 MB | 11.49 million, 1,133 MB | 11.94 million, 1,150 MB |
+  | `mines` | 11.46 million, 1,246 MB | 16.25 million, 1,237 MB | 18.25 million, 1,254 MB |
+  | `ossuary` | 8.69 million, 1,378 MB | 12.27 million, 1,389 MB | 13.45 million, 1,406 MB |
+  | `nave` | 10.28 million, 1,525 MB | 14.64 million, 1,535 MB | 15.29 million, 1,551 MB |
+  | `rootdeep` | 5.81 million, 1,572 MB | 10.60 million, 1,582 MB | 11.06 million, 1,599 MB |
+  | `throne` | 7.41 million, 1,377 MB | 12.21 million, 1,387 MB | 12.66 million, 1,404 MB |
+
+  The caps are 19 million triangles and 2,048 MB. Video memory is no higher than with his old body, for all
+  of his 8192-pixel colour map. See "must know" for why the probe was run as the Unwritten too.
+- The import, `tex_modes.py apply`, and the import again: `TEX TEST modes: 363 model textures, 0 not in a GPU
+  format -> ok`, `TEX TEST quality: 245 colour maps, 0 under 34 dB -> ok`.
+- `tools/get_models.sh` against small stand-in repositories: it fetches every model of the branch and leaves
+  the checkout's own files alone, in a clone of one branch and in a clone of all of them; with no such branch
+  it fails. Changing a model from a clone of the branch's newest state alone, and pushing it, worked there too.
+- The Knight's change was reviewed by its author only.
+
+**Decisions made** (each with what it costs if wrong)
+
+1. The Knight is the Claude Knight and not the owner's other knight. The Mossbound Knight has no head, and the
+   Knight is "Aldric, Human". Cost: the same work once more (`tools/build_hero.py` with the other rig and model,
+   two rows of the fit table).
+2. None of his set's four pieces is drawn on him: over his own plate they would hide the model the owner asked
+   for. Cost: a forged form or a broken piece is not seen on his body. It is the owner's to choose how to show
+   it ("Decisions waiting for the owner" 8). Four ways, from the wildest to the plainest:
+   trophies (each forged piece hangs something of its own on him, a plume, a tabard, a crest, and a broken one
+   knocks it off); a map of his own plate (each piece's part of his model changes with its form and goes dark
+   when it breaks); one look for the whole plate (it takes the colour of the set's lowest form: Ashen as made,
+   Cinder with embers in the seams, Dawn pale gold); or leave it, numbers, HUD and stand only, as now.
+3. `main` carries all of the cloud line's work, by the owner's word that the repository should hold it. Cost:
+   if the owner dislikes the cheaper shadows, `git revert cafd4d9`.
+4. No forced push: the repository's first commit and the project's history are joined by a merge. Cost: one
+   extra commit in the history.
+5. The models have a branch of their own (`models`) and are not on `main`. `main` stays small (a clone of it
+   alone downloads 80 MB) and its history stays readable; putting 1.5 GB of models into it could not be undone
+   without rewriting it. Cost: a clone needs one more step, and the two branches can drift apart: nothing checks
+   yet that every model `data/assets.json` names is on `models` (the game draws a stand-in for a missing model;
+   task 5 of the plan of 6 December makes the load gate fail on that).
+6. Each commit an implementing agent makes carries the name of the model that wrote it in its
+   `Co-Authored-By` line. Cost: none.
+
+**Not done, and why**
+
+- `docs/screenshots/` 03 to 12 still show the Knight's old body ("Next up" 12).
+- A real clone from GitHub with the full set of models was not made: the workspace has 1.6 GB free and the
+  set is 1.5 GB. `tools/get_models.bat` has never run on Windows.
+- The tag `v1.1.0-baseline` is not on GitHub.
+- The review fixes are not finished ("In progress").
+- Everything that needs the owner's PC or more disk is where it was.
+
+**What the next AI must know**
+
+- `workspace_scripts/` is a copy of 29 November. Its `armour_fit.py`, `package_assets.py` and
+  `gear_portraits.sh` are from before the Knight's new body: running that `armour_fit.py` would draw the four
+  pieces on him again. The ones in `tools/` are current.
+- `data/armour_fit.json` has three tables now: `beings` (what is drawn on a being; for the Knight his sword and
+  shield only), `stands` (what the forge's stand shows when that differs; the Knight's set) and `wearers` (the
+  owner's characters as foes). `GearRig.stand_rows` reads the second and falls back to the first.
+- The armour tests know a being in plate of its own (`GearRules._own_plate`: no set piece in its `beings` rows).
+  For such a being they check the rules, the HUD and the forge, and that nothing is drawn or thrown. Rules of
+  what is drawn must therefore be proved on another being: a mutant for them runs with `--at-being=nightfox`.
+- The load probe begins its life as the self-test's default being, the Knight. As drawn he is now 79 thousand
+  triangles (his model, the sword and the shield); the Nightfox is 840 thousand and the Unwritten 848 thousand
+  (the body and six pieces), and every shadow draws the hero again. So the probe as the scripts run it reads
+  the lightest case. To read the heaviest, start the scene `perf` with `--at-being=unwritten` (the scripts
+  have no argument for it yet; "Next up" 13).
+- In `data/assets.json` a character's `height` is the height its model was rigged at (1.7 for
+  `user_claude_hero`). How tall a being is shown is `height` in `G.BEINGS` (1.85 for the Knight), which
+  `Hero.setup` passes on.
+- A model is changed on both branches: its file on `models`, its entry in `data/assets.json` and its
+  `.glb.import` on `main`. The README of `models` says how to change one from a small clone.
+- A plain `git clone` downloads the branch `models` as well (1.5 GB); `git clone --single-branch` does not.
+  Either way the models are only in `assets/` after `tools/get_models.sh`. A clone that runs takes about 7 GB:
+  the models, git's copy of them, and about 4 GB that Godot's import writes.
+- The cloud session pushes through a second clone that only carries objects to GitHub; the scripts for that
+  and for the models' branch are the workspace's (`/home/claude/audit/g02_push.sh`, `g03_models_push.sh`), not
+  the project's. From an ordinary clone, ordinary git does all of it.
 
 ### 2 December 2026 · Claude, cloud session · branch `claude/bug-hunt`
 

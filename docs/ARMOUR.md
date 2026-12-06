@@ -159,9 +159,12 @@ Run on Godot 4.7.2, headless, on the build machine:
 * `gearhub`: five tests (`forge_stands`, `forge_screen`, `armourer`, `collection`, `codex`), run as each being:
   15 of 15 `ok`.
 * `knightrules` (`tools/ci/knight_test.sh`, since 6 December 2026): seven tests of the Knight's body (`body`, `hero`,
-  `plate`, `arms`, `stand`, `named`, `portrait`): 7 of 7 `ok`, and eight rules broken on purpose, each noticed. Four
+  `plate`, `arms`, `stand`, `named`, `portrait`): 7 of 7 `ok`, and nine rules broken on purpose, each noticed. Four
   of the seven failed on the game as it was before his body changed. The armour tests above know a being in plate
   of its own: for the Knight they check the rules, the HUD and the forge, and that nothing is drawn or thrown.
+  What is drawn on a body, and what flies off it, is therefore proved on the Nightfox (the rules broken on purpose
+  for `rig` and for the break run as the Nightfox), and the cut on the Armourer's samurai pieces and on the
+  Knight's own sword and shield.
 * The tests were themselves tested: thirty-five rules were broken on purpose, one at a time (a durability constant,
   where blows land, a gift, the grammar list, a price, the dot exemption, the break, the twin's mirror image, the
   cut, a twin made twice, the Demon's nature, the Demon disarmed, the Armourer's idle, her armour taken off, a worn

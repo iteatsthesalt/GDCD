@@ -82,6 +82,8 @@ mutant src/actors/GearRig.gd 's/^\t\t\t\tfor row in fits(being):$/\t\t\t\tfor ro
 # what he carries: the shield, and the blade's own two points for the ribbon
 mutant src/actors/GearRig.gd 's/^\t\telif slot == "shield" and _shield == null:$/\t\telif slot == "shield" and false:/' arms
 mutant src/actors/GearRig.gd 's/^\t\t\tif _blade != null and row\.has("blade"):$/\t\t\tif false:/' arms
+# a cut part is the half its row names: his sword and his shield are the two halves of the owner's one model
+mutant src/actors/GearRig.gd 's/var above := String(cut\.get("keep", "above")) == "above"/var above := true/' arms
 # the Armourer's stand shows the set although he does not wear it as models
 mutant src/actors/GearRig.gd 's/^\treturn _stands\.get(being_id, worn)$/\treturn worn/' stand
 # no kind names a model that is gone: the corpse's body was the old knight's

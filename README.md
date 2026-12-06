@@ -12,7 +12,11 @@ not on its code or its rules.
    imported with and tested on.
 2. **Fetch the 3D models first** if this folder is a git clone: they are on the branch `models` of the repository
    (1.5 GB), not on `main`. Run `tools/get_models.sh` (Linux, macOS) or `tools\get_models.bat` (Windows) before
-   you open the project, so that Godot finds each model beside its import settings.
+   you open the project, so that Godot finds each model beside its import settings. Have 8 GB of disk free
+   before you begin: the models are 1.5 GB, git keeps its own copy of them, and the import of step 3 writes
+   about 4 GB more. A plain `git clone` downloads the models' branch along with the game; `git clone
+   --single-branch` downloads the game alone (80 MB), and the script then fetches the models' newest state by
+   itself and says how to give git's copy back.
 3. Open `project.godot`. The first import takes several minutes: there is about 1.6 GB of high-poly models, and
    Godot builds LODs and stores each model's textures in a GPU format. Wait for it to finish.
 4. Run `python3 tools/tex_modes.py apply`, then import once more (reopen the project, or

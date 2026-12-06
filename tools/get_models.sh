@@ -7,7 +7,8 @@
 #
 #   tools/get_models.sh [remote, default origin]
 #
-# Needs git and tar, and about 3 GB of free disk (git keeps what it fetched; see the last line it prints).
+# Needs git and tar, and about 3 GB of free disk: the models are 1.5 GB, and git keeps its own copy of what it
+# fetched (a plain `git clone` has downloaded that copy already; see the last lines this script prints).
 # Afterwards let Godot import them once:  godot --headless --path . --import   (several minutes)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,5 +24,6 @@ done
 VERDICT=FAILED
 [ "$WANT" -gt 0 ] && [ "$HAVE" = "$WANT" ] && VERDICT=ok
 echo "MODELS TEST fetched: $HAVE of the branch's $WANT models are in assets/ -> $VERDICT"
-echo "To give the disk back what git fetched: git prune (after the next fetch of anything else)."
+echo "git keeps its own copy of what it fetched, inside .git (about 1.5 GB)."
+echo "In a clone made with --single-branch that copy can go: delete the file .git/FETCH_HEAD, then run  git gc --prune=now"
 [ "$VERDICT" = ok ]
