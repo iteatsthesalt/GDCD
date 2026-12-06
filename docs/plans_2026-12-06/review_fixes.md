@@ -35,8 +35,8 @@ names the findings it answers; the finding's own text (what is wrong, the scenar
   `|` and `\|` inside a grep pattern all count), heredocs and inline scripts (`python3 -c`). Write scripts with
   the Write tool into `/home/claude/tmp/fix_<task number>/` and run them from there.
 - Commit with `git -C /home/claude/fix_tree add <the files you changed, by name>` and `git commit -F <message
-  file>`. Never `git add -A` or `git add .`. Never push. Every commit message ends with these two lines:
-  `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>` and
+  file>`. Never `git add -A` or `git add .`. Never push. Every commit message ends with the two attribution
+  lines your own session's instructions give you: the `Co-Authored-By:` line that names the model you are, and
   `Claude-Session: https://claude.ai/code/session_01UxT4cyN7GE5cLs6tAUUruh`
 - Follow the file you are in: tabs in `.gd`, typed variables, comments in plain words that say what and why.
 - Where a sentence in `README.md`, `docs/DESIGN.md` or the tests table of `AI_HANDOFF.md` stops being true,
@@ -230,7 +230,8 @@ Answers `phase1.md` findings 5, 6 and 1.
   `PerfProbe.BUDGET`.
 - Produces: `Assets.placeholders` (a count of placeholders made since the game started); a probe line
   `PERF TEST models: <n> placeholders -> ok|FAILED` that is part of the gate; the scene `perfrules`; the Python
-  test `tools/ci/tex_modes_test.py` printing `TEX TEST ...` lines.
+  test `tools/ci/tex_modes_test.py` printing `TEX TEST ...` lines; `PerfProbe.BEING` (the being the probe
+  measures as when no `--at-being=` is given) and the test `PERF TEST being` in the scene `perfrules`.
 
 - [ ] **Step 1 (finding 5): the shadow suite.** Tests first: two new mutants in `shadow_rules.sh`, `[all]` (a
   rule made to stop with an error: the suite must then fail, today it says ok) and `[plans]` (High with the
@@ -244,6 +245,19 @@ Answers `phase1.md` findings 5, 6 and 1.
   `PERF TEST models` says `FAILED` when a placeholder was made (ask `Assets.character` for an id that is not in
   the registry) and ok when none was. Then: `Assets` counts placeholders; `PerfProbe.run` prints the line and
   fails the gate on any; after each entry it asserts that the level and the hero it asked for are there.
+- [ ] **Step 3b (found on 6 December, after the Knight's body changed): the probe measures the heaviest
+  being.** The scene `perf` begins its life as the self-test's default being, the Knight. As drawn in play he
+  is now 79 thousand triangles (his own model, the sword and the shield); the Nightfox is 840 thousand and the
+  Unwritten 848 thousand (the body and six pieces), and every shadow pass draws the hero again. Measured on
+  6 December at High: as the Knight the seven places ask for 5.8 to 11.5 million triangles a frame, as the
+  Unwritten for 10.6 to 17.4 million. So the gate, as `tools/ci/perf_shots.sh` and `perf_test.bat` run it,
+  reads the lightest case. Test first, in the scene `perfrules`: `PERF TEST being` counts the triangles of
+  each being of `G.BEING_ORDER` as drawn in play (the body's model, and every row of `GearRig.fits(being)`,
+  a cut row as the part it keeps) and says ok only when the being the probe begins as, with no `--at-being=`
+  given, is the one with the most. On the code as it is that being is the Knight: `FAILED`. Then:
+  `PerfProbe.BEING` names the being the probe measures as; the scene `perf` uses it unless `--at-being=`
+  names another; the `PERF setup` line says which being it is. `AI_HANDOFF.md` "Next up" 13 and the note
+  about the probe under the log of 6 December then stop being true: change them.
 - [ ] **Step 4: Verify.** `/home/claude/audit/lock_run.sh tools/ci/shadow_rules.sh` ok and its `mutants` mode
   kills all 12; `python3 tools/ci/tex_modes_test.py` ok; the scene `perfrules` ok
   (`/home/claude/audit/lock_run.sh /home/claude/tools/godot_bin --headless --path /home/claude/fix_tree --
