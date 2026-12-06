@@ -10,6 +10,11 @@ extends Node
 ## The three forms of a piece are one shape. The first wears the textures it was made with, the
 ## second the textures of its Meshy re-skin, the third a Meshy-made material laid over the piece's own
 ## sculpted detail, with the bright parts of that material glowing.
+##
+## The Knight is in plate of his own: his body is one of the owner's own knights, a model that is armoured
+## already, so the fit table lists no piece of his set to draw on him. What it lists for him is what he
+## carries, the owner's sword and shield. His set is still his (Gear.gd does not know the difference), and
+## the Armourer's stand still shows it: the table keeps those rows apart, under "stands".
 
 const FIT_PATH := "res://data/armour_fit.json"
 const CLAD_SHADER := """
@@ -58,6 +63,7 @@ const CLAD := {
 const ASKEW := Vector3(0.12, 0.05, -0.16)        # how a failing piece hangs (radians about its own axes)
 
 static var _fits: Dictionary = {}
+static var _stands: Dictionary = {}     # a being in plate of its own -> the rows of its set, for the Armourer's stand
 static var _wearers: Dictionary = {}    # the owner's two characters -> the rows of the owner's pieces they wear
 static var _fits_loaded := false
 static var _mats: Dictionary = {}
@@ -71,6 +77,10 @@ var shown: Dictionary = {}            # slot -> the form drawn there (0 = nothin
 var hanging: Dictionary = {}          # slot -> drawn askew
 var _parts: Dictionary = {}           # slot -> [{"att", "holder", "base", "meshes"}]
 var _blade: Node3D                    # the Knight's sword, if this rig carries one
+var _shield: Node3D                   # and his shield
+## Two points along the sword's edge in the sword model's own units, for the ribbon of a swing. A row of the fit
+## table may name its own ("blade"); without one the grip is taken to be at the origin and the blade to run up +y.
+var _blade_pts: Array = [Vector3(0, 0.15, 0), Vector3(0, 0.93, 0)]
 
 
 # --- the fit table ------------------------------------------------------------------------------------
@@ -82,13 +92,22 @@ static func fits(being_id: String) -> Array:
 			var parsed = JSON.parse_string(FileAccess.get_file_as_string(FIT_PATH))
 			if typeof(parsed) == TYPE_DICTIONARY:
 				_fits = parsed.get("beings", {})
+				_stands = parsed.get("stands", {})
 				_wearers = parsed.get("wearers", {})
 	return _fits.get(being_id, [])
+
+
+## The rows of a being's set as the Armourer's stand shows it. For most beings that is what they wear; a being
+## in plate of its own (the Knight) has its set listed apart.
+static func stand_rows(being_id: String) -> Array:
+	var worn := fits(being_id)            # reads the table once
+	return _stands.get(being_id, worn)
 
 
 static func reload_fits() -> void:
 	_fits_loaded = false
 	_fits = {}
+	_stands = {}
 	_wearers = {}
 
 
@@ -484,45 +503,64 @@ func break_off(slot: String, away: Vector3, into: Node, floor_y: float) -> int:
 func clear() -> void:
 	for slot in _parts.keys():
 		_take_off(slot)
-	if _blade != null and is_instance_valid(_blade):
-		_blade.get_parent().queue_free()
+	for held in [_blade, _shield]:
+		if held != null and is_instance_valid(held):
+			held.get_parent().queue_free()
 	_blade = null
+	_shield = null
 
 
-# --- the Knight's sword -------------------------------------------------------------------------------------
-## His hands are empty now that the plate is separate, so the sword is a model of its own in his right hand.
+# --- the Knight's sword and shield --------------------------------------------------------------------------
+## What a being carries: the rows of the fit table with the slot "weapon" (in a hand) and "shield" (on a
+## forearm). The Knight's are the owner's own sword and shield, two parts of one model, each cut from it by
+## its row. They are not armour: they do not wear, break or change form.
 func _carry_blade() -> void:
-	if not usable() or _blade != null:
+	if not usable():
 		return
 	for row in fits(being):
-		if String(row["slot"]) != "weapon":
-			continue
-		var bone := model.bone_index(String(row["bone"]))
-		var meshes: Array = []
-		var inst := piece(being, String(row["asset"]), 1, meshes)
-		if bone == -1 or inst == null:
-			return
-		var att := BoneAttachment3D.new()
-		model.skel.add_child(att)
-		att.bone_idx = bone
-		var holder := Node3D.new()
-		att.add_child(holder)
-		holder.transform = (_skel_in_model() * model.skel.get_bone_global_rest(bone)).affine_inverse() * _xform(row)
-		holder.add_child(inst)
-		for mi in meshes:
-			model.adopt(mi)
-		_blade = holder
-		return
+		var slot := String(row["slot"])
+		if slot == "weapon" and _blade == null:
+			_blade = _carry(row)
+			if _blade != null and row.has("blade"):
+				var b: Array = row["blade"]
+				_blade_pts = [Vector3(b[0][0], b[0][1], b[0][2]), Vector3(b[1][0], b[1][1], b[1][2])]
+		elif slot == "shield" and _shield == null:
+			_shield = _carry(row)
+
+
+## One carried model on its bone. Returns the node that holds it (in the model's own units), or null.
+func _carry(row: Dictionary) -> Node3D:
+	var bone := model.bone_index(String(row["bone"]))
+	if bone == -1:
+		return null
+	var meshes: Array = []
+	var inst := piece(being, String(row["asset"]), 1, meshes, row)
+	if inst == null:
+		return null
+	var att := BoneAttachment3D.new()
+	model.skel.add_child(att)
+	att.bone_idx = bone
+	var holder := Node3D.new()
+	att.add_child(holder)
+	holder.transform = (_skel_in_model() * model.skel.get_bone_global_rest(bone)).affine_inverse() * placement(row, inst)
+	holder.add_child(inst)
+	for mi in meshes:
+		model.adopt(mi)
+	return holder
 
 
 func has_blade() -> bool:
 	return _blade != null and is_instance_valid(_blade)
 
 
-## Two points along the outer half of the blade, for the sword's ribbon of light.
+func has_shield() -> bool:
+	return _shield != null and is_instance_valid(_shield)
+
+
+## Two points along the blade, from near the guard to near the tip, for the sword's ribbon of light.
 func blade_points() -> Array:
 	var gt := _blade.global_transform
-	return [gt * Vector3(0, 0.15, 0), gt * Vector3(0, 0.93, 0)]
+	return [gt * (_blade_pts[0] as Vector3), gt * (_blade_pts[1] as Vector3)]
 
 
 # --- off the body -------------------------------------------------------------------------------------------
@@ -534,9 +572,9 @@ static func stand(being_id: String, forms: Dictionary) -> Node3D:
 	var top := 0.0
 	var mid := Vector3.ZERO
 	var n := 0
-	for row in fits(being_id):
+	for row in stand_rows(being_id):
 		var slot := String(row["slot"])
-		if slot == "weapon":
+		if not Gear.SLOTS.has(slot):          # what a being carries is not on the stand
 			continue
 		var f := int(forms.get(slot, 0))
 		if f <= 0:

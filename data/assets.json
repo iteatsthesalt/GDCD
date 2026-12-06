@@ -396,18 +396,6 @@
    ],
    "tris": 15092
   },
-  "item_knight_sword": {
-   "path": "res://assets/props/item_knight_sword.glb",
-   "aabb": [
-    -0.1964,
-    -0.9519,
-    -0.0495,
-    0.1961,
-    0.9512,
-    0.0485
-   ],
-   "tris": 61664
-  },
   "item_sword": {
    "path": "res://assets/props/item_sword.glb",
    "aabb": [
@@ -1356,6 +1344,29 @@
    "skeleton": "mixamo",
    "by": "user"
   },
+  "user_claude_hero": {
+   "path": "res://assets/chars/user_claude_hero.glb",
+   "height": 1.7,
+   "kit": "PLAYER",
+   "anims": {
+    "idle": "idle",
+    "walk": "walk",
+    "run": "run",
+    "attack1": "attack1",
+    "attack2": "attack2",
+    "attack3": "attack3",
+    "heavy": "heavy",
+    "dodge": "dodge",
+    "hit": "hit",
+    "death": "death",
+    "rise": "rise",
+    "drink": "drink",
+    "cast": "cast"
+   },
+   "tris": 40318,
+   "skeleton": "mixamo",
+   "by": "user"
+  },
   "ascended": {
    "path": "res://assets/chars/ascended.glb",
    "height": 2.4,
@@ -1613,28 +1624,6 @@
     "death": "death"
    },
    "tris": 154853,
-   "skeleton": "mixamo"
-  },
-  "knight_body": {
-   "path": "res://assets/chars/knight_body.glb",
-   "height": 1.85,
-   "kit": "PLAYER",
-   "anims": {
-    "idle": "idle",
-    "walk": "walk",
-    "run": "run",
-    "attack1": "attack1",
-    "attack2": "attack2",
-    "attack3": "attack3",
-    "heavy": "heavy",
-    "dodge": "dodge",
-    "hit": "hit",
-    "death": "death",
-    "rise": "rise",
-    "drink": "drink",
-    "cast": "cast"
-   },
-   "tris": 309300,
    "skeleton": "mixamo"
   },
   "nightfox": {

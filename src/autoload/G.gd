@@ -20,8 +20,10 @@ const C_DIM := Color(0.62, 0.6, 0.58)
 
 # --- beings (playable characters). All are available from the start. ----------------------------
 const BEINGS := {
+	# His body is one of the owner's own knights (the Claude Knight, tools/build_hero.py), shown 1.85 m tall
+	# as the Knight has always been. He is in plate of his own: see GearRig.
 	"knight": {
-		"title": "The Ashen Knight", "name": "Aldric", "kind": "Human", "model": "knight_body",
+		"title": "The Ashen Knight", "name": "Aldric", "kind": "Human", "model": "user_claude_hero", "height": 1.85,
 		"hp": 130.0, "stamina": 100.0, "dmg": 17.0, "speed": 5.4, "crit": 0.05, "color": Color(1.0, 0.6, 0.25),
 		"blurb": "Steel, patience and a heavy arm. Hits hard, shrugs off blows, tires slowly.",
 		"special": "Cleaving Arc", "special_desc": "Heavy attack sweeps a wide arc and staggers.",

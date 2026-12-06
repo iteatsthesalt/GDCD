@@ -24,9 +24,13 @@ HI_RES = {"prop_throne_teal", "prop_throne_crimson", "town_house_a", "town_house
 CHAR_IDS = {"knight", "nightfox", "unwritten", "goblin", "skeleton", "gloomtaken", "crimsontaken", "beastfolk",
             "cultist", "priest", "golem_emerald", "golem_amethyst", "golem_sapphire", "golem_obsidian", "golem_topaz",
             "golem_frost", "paladin", "gloom_champion", "crimson_ascendant", "ascended", "warden", "knight_body"}
-# The Knight's first body had his plate (and his sword) modelled into it. Armour is separate now: he is
-# knight_body, wearing the arm_knight_* pieces, and the old model is no longer shipped.
-RETIRED_CHARS = {"knight"}
+# The Knight's first body had his plate (and his sword) modelled into it. Then armour became separate and he was
+# knight_body (a man in arming clothes) wearing the arm_knight_* pieces. Since 6 December 2026 he is one of the
+# owner's own knights, user_claude_hero (tools/build_hero.py), in plate of his own, carrying the owner's sword
+# and shield; neither of the two older bodies is shipped, nor the sword made for the second one's hand.
+# The arm_knight_* pieces stay: they are his set on the Armourer's stand and in the forge's pictures.
+RETIRED_CHARS = {"knight", "knight_body"}
+RETIRED_PROPS = {"item_knight_sword"}
 # The user's own models, made with the Meshy Agent and thinned by tools/agent_prep.py (pipeline/user_assets).
 # Props are shown or worn as they are. The two characters are on the humanoid rigs Meshy's website made for them:
 # the rig's skin weights were carried onto the denser model, and the clips onto its skeleton, by tools/retarget.py.
@@ -44,7 +48,11 @@ USER_CHARS = {"user_samurai": (1.7, "NPC", "user_samurai_meshy.glb"), "user_demo
               "user_myc_warden": (1.7, "MOB", "user_myc_warden.glb"), "user_flame_warden": (1.7, "CASTER", "user_flame_warden.glb"),
               "user_slime_behemoth": (1.7, "GOLEM", "user_slime_behemoth.glb"), "user_claude_knight": (1.7, "BOSS", "user_claude_knight.glb"),
               "user_gearblade": (1.7, "PLAYER", "user_gearblade.glb"), "user_valkyrie": (1.7, "BOSS", "user_valkyrie.glb"),
-              "user_codex": (1.7, "NPC", "user_codex.glb"), "user_sillaex": (1.7, "PLAYER", "user_sillaex.glb")}
+              "user_codex": (1.7, "NPC", "user_codex.glb"), "user_sillaex": (1.7, "PLAYER", "user_sillaex.glb"),
+              # the Knight's body: the Claude Knight again, as the owner made it (no texture made smaller), with
+              # the player's thirteen clips (tools/build_hero.py). 1.7 is the height it was rigged at; the game
+              # shows the Knight 1.85 m tall (G.BEINGS).
+              "user_claude_hero": (1.7, "PLAYER", "user_claude_hero.glb")}
 # What the third form of each being's set looks like on the HUD: its first-form picture in these colours.
 THIRD_TINT = {"knight": (1.0, 0.88, 0.55), "fox": (0.62, 0.82, 1.0), "nil": (1.0, 0.8, 0.32)}
 VISTAS = ["01a1d6de-490f", "01a1d6de-46cc", "01a1d6de-4418", "01a1d6de-41b7", "01a1d6d9-6704", "01a1d6d9-6451",
@@ -179,6 +187,17 @@ def sigil(src, dst):
     Image.fromarray(arr, "RGBA").save(dst)
 
 
+def retire(folder, mid):
+    """Take a model that is no longer shipped out of the game: the .glb, its import file, and the textures Godot
+    wrote beside it when it imported the model (<id>_<name>.jpg or .png, each with its own import file)."""
+    for name in sorted(os.listdir(folder)):
+        whole = name in (mid + ".glb", mid + ".glb.import")
+        beside = name.startswith(mid + "_") and name.endswith((".jpg", ".png", ".jpg.import", ".png.import"))
+        if whole or beside:
+            os.remove(os.path.join(folder, name))
+            print("retired", os.path.relpath(os.path.join(folder, name), GAME))
+
+
 def main():
     reg_path = os.path.join(GAME, "data", "assets.json")
     os.makedirs(os.path.dirname(reg_path), exist_ok=True)
@@ -191,6 +210,9 @@ def main():
     for aid in sorted(os.listdir(OUT)):
         d = os.path.join(OUT, aid)
         if aid in CHAR_IDS:
+            continue
+        if aid in RETIRED_PROPS:
+            retire(os.path.join(GAME, "assets", "props"), aid)
             continue
         model = os.path.join(d, "model.glb")
         concept = os.path.join(d, "concept.png")
@@ -277,7 +299,8 @@ def main():
             src = os.path.join(FINAL_CHARS, f)
             dst = os.path.join(GAME, "assets", "chars", f)
             if cid in RETIRED_CHARS:
-                for old in (dst, dst + ".import", os.path.join(GAME, "assets", "ui", "portraits", cid + ".jpg"),
+                retire(os.path.join(GAME, "assets", "chars"), cid)
+                for old in (os.path.join(GAME, "assets", "ui", "portraits", cid + ".jpg"),
                             os.path.join(GAME, "assets", "ui", "portraits", cid + ".jpg.import")):
                     if os.path.exists(old):
                         os.remove(old)

@@ -270,6 +270,15 @@ func _run_scene() -> void:
 			await main.enter_floor(maxi(scene_floor, 1))
 			await _frames(30)
 			await GearRules.all(self)
+		"knightrules":
+			# the Knight's body: the owner's own knight in his own plate, with sword and shield (see KnightRules)
+			main.close_all()
+			main.life = Save.begin_life("knight")
+			main.life["level"] = 3
+			main.life["weapon"] = false
+			await main.enter_floor(maxi(scene_floor, 1))
+			await _frames(30)
+			await KnightRules.all(self)
 		"gearhub":
 			# the Armourer's forge in Lastlight and its screen
 			main.close_all()

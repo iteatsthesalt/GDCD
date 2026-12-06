@@ -9,6 +9,10 @@ the FITS table below; the drawings (front, back, both sides, top) are how they w
     armour_fit.py write <out.json>           write every fit for the game
 
 A placement is p_body = R * S * (p_piece - pin) + anchor + offset, in metres, in the body's rest pose.
+
+The Knight is the exception (OWN_PLATE below): his body is the owner's Claude Knight, who is in plate already.
+His set is not drawn on him. Its rows are written apart, under "stands", for the Armourer's stand, and what
+is written for him under "beings" is what he carries: the owner's sword and shield.
 """
 import json
 import sys
@@ -62,8 +66,6 @@ FITS = {
         {"slot": "limbs", "asset": "arm_knight_legs", "bone": "LeftLeg", "twin": "RightLeg",
          "scale": [0.44, 0.335, 0.47], "turn": [0, 0, 0], "pin": [0, 0.0, -0.03], "to": "shin_l",
          "offset": [0.0, -0.02, -0.04]},
-        {"slot": "weapon", "asset": "item_knight_sword", "bone": "RightHand", "scale": 0.60, "turn": [90, 0, 0],
-         "pin": [0, -0.78, 0], "to": "palm_r", "offset": [0, -0.03, 0.0]},
     ],
     "nightfox": [
         {"slot": "head", "asset": "arm_fox_head", "bone": "Head", "scale": 0.18, "turn": [0, 0, 0],
@@ -121,15 +123,24 @@ WEARS = {
     ],
     # The Claude Knight: the owner's sword and shield, one model; the sword is the part left of x -0.24
     # (grip at y +0.57..+0.76), the shield the part right of it (a plate at the back, its face towards +z).
+    # "blade": two points along the sword's edge, in the piece's own units, for the ribbon of light a hero's
+    # swing draws. The guard is at y +0.32 and the tip at y -0.94 (measured: 15% and 93% of the way down).
     "user_claude_knight": [
         {"slot": "weapon", "asset": "user_claude_kit", "bone": "RightHand", "scale": 0.55, "turn": [-90, 0, -60],
          "lean": [0, 90, 0], "pin": [-0.526, 0.67, -0.015], "to": "palm_r", "offset": [0, 0, 0],
-         "cut": {"axis": 0, "at": -0.24, "keep": "below"}},
+         "cut": {"axis": 0, "at": -0.24, "keep": "below"},
+         "blade": [[-0.53, 0.13, -0.02], [-0.53, -0.85, -0.02]]},
         {"slot": "shield", "asset": "user_claude_kit", "bone": "LeftForeArm", "scale": 0.55, "turn": [0, 90, 60],
          "pin": [0.28, 0.0, -0.095], "to": "forearm_l", "offset": [0.025, 0.045, 0],
          "cut": {"axis": 0, "at": -0.24, "keep": "above"}},
     ],
 }
+
+
+# A playable being whose body is one of the owner's own characters and wears its plate as part of that model.
+# "body": the rigged model the game uses for it; "carries": whose rows of WEARS it is seen carrying.
+# Its set (FITS) is fitted to the body it was made for (BODY) and goes to the Armourer's stand only.
+OWN_PLATE = {"knight": {"body": f"{UA}/user_claude_hero.glb", "carries": "user_claude_knight"}}
 
 
 def fits_of(who):
@@ -223,6 +234,8 @@ def placements(being, body):
         if "cut" in fit:                                     # one of a pair: this row is only that side of the model
             row["cut"] = dict(fit["cut"])
             row["side"] = True
+        if "blade" in fit:
+            row["blade"] = fit["blade"]
         out.append(row)
         if skirt:
             out.append({"slot": fit["slot"], "asset": fit["asset"], "bone": skirt["bone"], "m": m, "mirrored": False,
@@ -298,38 +311,43 @@ def draw(being, out_path, only=None, band=None, hide_body=False):
     print("wrote", out_path)
 
 
+def rows_of(who, body):
+    """The rows the game reads for one wearer on one body."""
+    rows = []
+    for pl in placements(who, body):
+        m = pl["m"]
+        row = {"slot": pl["slot"], "asset": pl["asset"], "bone": pl["bone"], "mirrored": pl["mirrored"],
+               "basis": [round(float(v), 5) for v in m[:3, :3].T.reshape(-1)],     # three columns
+               "origin": [round(float(v), 5) for v in m[:3, 3]]}
+        if "cut" in pl:
+            row["cut"] = pl["cut"]
+        if "blade" in pl:
+            row["blade"] = pl["blade"]
+        rows.append(row)
+    return rows
+
+
 def write(out_path):
-    doc = {"note": "Where each armour piece sits on its being, in metres, in the rest pose. Written by tools/armour_fit.py.",
-           "beings": {}}
+    doc = {"note": "Where each armour piece sits on its being, in metres, in the rest pose. Written by tools/armour_fit.py. "
+                   "\"stands\": a set that is not drawn on its being (the Knight wears his own plate), as the Armourer's stand shows it.",
+           "beings": {}, "stands": {}}
     for being in FITS:
-        body = glbmesh.load(f"{CHARS}/{BODY[being]}.glb")
-        rows = []
-        for pl in placements(being, body):
-            m = pl["m"]
-            row = {"slot": pl["slot"], "asset": pl["asset"], "bone": pl["bone"], "mirrored": pl["mirrored"],
-                   "basis": [round(float(v), 5) for v in m[:3, :3].T.reshape(-1)],     # three columns
-                   "origin": [round(float(v), 5) for v in m[:3, 3]]}
-            if "cut" in pl:
-                row["cut"] = pl["cut"]
-            rows.append(row)
-        doc["beings"][being] = rows
-    # the owner's own pieces on the owner's own two characters: the same kind of row, kept apart from the
+        rows = rows_of(being, glbmesh.load(f"{CHARS}/{BODY[being]}.glb"))
+        if being in OWN_PLATE:
+            # in plate already: the set goes to the stand, and what is drawn on the being is what it carries
+            own = OWN_PLATE[being]
+            doc["stands"][being] = rows
+            doc["beings"][being] = rows_of(own["carries"], glbmesh.load(own["body"]))
+        else:
+            doc["beings"][being] = rows
+    # the owner's own pieces on the owner's own characters: the same kind of row, kept apart from the
     # playable beings' sets (these do not break, mend or change form)
     doc["wearers"] = {}
     for who in WEARS:
-        body = glbmesh.load(body_file(who))
-        rows = []
-        for pl in placements(who, body):
-            m = pl["m"]
-            row = {"slot": pl["slot"], "asset": pl["asset"], "bone": pl["bone"], "mirrored": pl["mirrored"],
-                   "basis": [round(float(v), 5) for v in m[:3, :3].T.reshape(-1)],
-                   "origin": [round(float(v), 5) for v in m[:3, 3]]}
-            if "cut" in pl:
-                row["cut"] = pl["cut"]
-            rows.append(row)
-        doc["wearers"][who] = rows
+        doc["wearers"][who] = rows_of(who, glbmesh.load(body_file(who)))
     json.dump(doc, open(out_path, "w"), indent=1)
-    print("wrote", out_path, {b: len(r) for b, r in doc["beings"].items()}, {b: len(r) for b, r in doc["wearers"].items()})
+    print("wrote", out_path, {b: len(r) for b, r in doc["beings"].items()}, {b: len(r) for b, r in doc["stands"].items()},
+          {b: len(r) for b, r in doc["wearers"].items()})
 
 
 if __name__ == "__main__":

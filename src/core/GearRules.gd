@@ -45,10 +45,34 @@ static func _drops(bot) -> int:
 
 
 ## How many armour models a being's whole set is drawn as (twins and the two parts of a cut piece each count).
+## What it carries in its hands (a sword, a shield) is not armour and is not counted.
 static func _models(being: String) -> int:
 	var n := 0
 	for row in GearRig.fits(being):
-		if String(row["slot"]) != "weapon":
+		if Gear.SLOTS.has(String(row["slot"])):
+			n += 1
+	return n
+
+
+## A being in plate of its own: the armour is part of its model, so nothing of its set is drawn as a separate
+## model, hangs loose or flies off (the Knight: see KnightRules). The rules of its gear are everyone's.
+static func _own_plate(being: String) -> bool:
+	return _models(being) == 0
+
+
+## The form of a place as it is seen on the hero: the form drawn there, or, for a being in plate of its own
+## (nothing of its set is drawn), the form the rules say is worn there. 0 = broken or off.
+static func _seen(hero: Hero, slot: String) -> int:
+	if _own_plate(hero.being):
+		return Gear.form(hero.gear, slot) if Gear.intact(hero.gear, slot) else 0
+	return int(hero.gear_rig.shown.get(slot, 0))
+
+
+## How many models the Armourer's stand shows a being's whole set as.
+static func _stand_models(being: String) -> int:
+	var n := 0
+	for row in GearRig.stand_rows(being):
+		if Gear.SLOTS.has(String(row["slot"])):
 			n += 1
 	return n
 
@@ -245,6 +269,7 @@ static func breaks(bot) -> void:
 	await FxRules._clear(bot)
 	var hero := _new_set(bot)
 	var gr := hero.gear_rig
+	var own := _own_plate(hero.being)            # nothing drawn: nothing to fly off or to put back
 	var drawn0 := gr.count_drawn()
 	var meshes0 := hero.model.meshes.size()
 	# a piece under a third hangs loose and the player is told
@@ -263,9 +288,10 @@ static func breaks(bot) -> void:
 	_hit(hero, 12.0)
 	await bot._frames(2)
 	var thrown := _drops(bot) - drops0
-	var off_ok := Gear.broken(hero.gear, "shoulders") and int(gr.shown.get("shoulders", 0)) == 0 and thrown == 2 \
-		and gr.count_drawn() == drawn0 - 2 and hero.model.meshes.size() < meshes0 and hero.gear_events.has(["broke", "shoulders"]) \
-		and int(FxLib.played.get("gear_break", 0)) == break0 + 1
+	var gone := 0 if own else 2
+	var off_ok := Gear.broken(hero.gear, "shoulders") and _seen(hero, "shoulders") == 0 and thrown == gone \
+		and gr.count_drawn() == drawn0 - gone and (hero.model.meshes.size() == meshes0 if own else hero.model.meshes.size() < meshes0) \
+		and hero.gear_events.has(["broke", "shoulders"]) and int(FxLib.played.get("gear_break", 0)) == break0 + 1
 	var lost_ok := float(hero.bonus.get(gift_key, 0.0)) < had - 0.0001 and not Gear.whole(hero.gear)
 	# the next blow there lands on the body
 	var hp0 := hero.hp
@@ -277,7 +303,7 @@ static func breaks(bot) -> void:
 	# mended, it is worn again and gives again
 	Gear.repair(hero.gear, "shoulders")
 	hero.gear_changed()
-	var back_ok := int(gr.shown.get("shoulders", 0)) == 1 and gr.count_drawn() == drawn0 and hero.model.meshes.size() == meshes0 \
+	var back_ok := _seen(hero, "shoulders") == 1 and gr.count_drawn() == drawn0 and hero.model.meshes.size() == meshes0 \
 		and _near(float(hero.bonus.get(gift_key, 0.0)), had, 0.0001) and not bool(gr.hanging.get("shoulders", false))
 	hero.gear_aim = ""
 	_ok(bot, "breaks", low_ok and off_ok and lost_ok and open_ok and cleared and back_ok,
@@ -296,8 +322,24 @@ static func drawn(bot) -> void:
 	for row in rows:
 		if String(row["slot"]) == "weapon":
 			has_blade = true
-		else:
+		elif Gear.SLOTS.has(String(row["slot"])):
 			pieces += 1
+	if _own_plate(hero.being):
+		# in plate of its own model: nothing of the set is drawn on the body (KnightRules looks at what it carries);
+		# the HUD still shows the four places and every picture of the set is still there
+		var bare_ok := gr.count_drawn() == 0 and gr.has_blade() == has_blade and has_blade == (hero.being == "knight")
+		bot.main.hud.counts.erase("gear_drawn")
+		await bot._frames(3)
+		var places_ok := int(bot.main.hud.counts.get("gear_drawn", 0)) == 4
+		var pictures := 0
+		for slot in Gear.SLOTS:
+			for f in [1, 2, 3]:
+				if Assets.texture("icon_%s_t%d" % [Gear.asset(hero.being, slot), f]) != null:
+					pictures += 1
+		_ok(bot, "rig", bare_ok and places_ok and pictures == 12,
+			"%s is in plate of his own model: no piece of the set is drawn over him (%d drawn, sword in hand: %s) (%s), the HUD draws the four places (%s) and all 12 pictures exist (%d)"
+			% [hero.display_name, gr.count_drawn(), has_blade, bare_ok, places_ok, pictures])
+		return
 	var worn_ok := pieces >= 6 and gr.count_drawn() == pieces and gr.has_blade() == has_blade and has_blade == (hero.being == "knight")
 	# every piece is a model of its own, carried by a bone, and counted as part of the body (it flashes and fades with it)
 	var models := 0
@@ -460,10 +502,13 @@ static func temper(bot) -> void:
 		"corpse": {"being": hero.being, "name": hero.display_name, "embers": 0, "level": 1}, "model": String(G.BEINGS[hero.being]["model"])})
 	body.set_physics_process(false)
 	var worn := 0
+	var armed := false
 	for c in body.get_children():
 		if c is GearRig:
 			worn = (c as GearRig).count_drawn()
-	var corpse_ok := worn >= 6 and worn == _models(hero.being)
+			armed = (c as GearRig).has_blade()
+	# (a being in plate of its own has no piece drawn, alive or dead; the Knight's corpse still holds his sword)
+	var corpse_ok := worn == _models(hero.being) and (worn >= 6 or _own_plate(hero.being)) and armed == (hero.being == "knight")
 	_ok(bot, "temper", one_ok and elite_ok and ready_ok and dive_ok and undone and heir_ok and corpse_ok,
 		"a kill tempers every worn piece by one (%s), an elite by three and a broken piece not at all (%s), the kill that fills it is announced (%s), the Dive wears a copy (%s) and leaves the real set as it was (%s), the next life of the being finds the gear as it was left (%s), and what was a hero stands up in its armour (%d pieces: %s)"
 		% [one_ok, elite_ok, ready_ok, dive_ok, undone, heir_ok, worn, corpse_ok])
@@ -515,7 +560,7 @@ static func play(bot) -> void:
 	# an Ember Well patches the worst piece by half, and shows it
 	var mend0 := int(FxLib.played.get("gear_mend", 0))
 	var slot := hero.patch_gear()
-	var patch_ok := slot == "head" and _near(Gear.dur(hero.gear, "head"), 50.0) and int(hero.gear_rig.shown.get("head", 0)) == 1 \
+	var patch_ok := slot == "head" and _near(Gear.dur(hero.gear, "head"), 50.0) and _seen(hero, "head") == 1 \
 		and int(FxLib.played.get("gear_mend", 0)) == mend0 + 1
 	Gear.repair_all(hero.gear)
 	hero.gear_changed()
@@ -819,7 +864,7 @@ static func hub(bot) -> void:
 		for c in lvl._forge_stand.get_children():
 			if c.get_child_count() > 0:
 				stand_n += 1
-	var stand_ok := stand_n >= 6 and stand_n == _models(being)
+	var stand_ok := stand_n >= 6 and stand_n == _stand_models(being)
 	_ok(bot, "forge_stands", there and stand_ok, "the Armourer's Forge is in Lastlight and can be used (%s); its stand wears %d pieces of the set's next form (%s)" % [there, stand_n, stand_ok])
 	# the screen: mend, change, reforge, paid from the bank
 	Save.bank["embers"] = 1000
@@ -848,7 +893,7 @@ static func hub(bot) -> void:
 	if all_btn != null:
 		all_btn.pressed.emit()
 	await bot._frames(2)
-	var all_mended := int(Save.bank["embers"]) == 900 and Gear.repair_all_cost(hero.gear) == 0 and int(hero.gear_rig.shown.get("head", 0)) == 1
+	var all_mended := int(Save.bank["embers"]) == 900 and Gear.repair_all_cost(hero.gear) == 0 and _seen(hero, "head") == 1
 	# reforge: the greaves (or claws) become their second form, worn at once; the stand moves on to the third
 	var forge0 := int(FxLib.played.get("gear_reforge", 0))
 	var re_btn: Button = null
@@ -860,7 +905,7 @@ static func hub(bot) -> void:
 	if re_btn != null and open_n == 1:              # only the tempered piece can be reforged
 		re_btn.pressed.emit()
 	await bot._frames(3)
-	var reforged := int(Save.bank["embers"]) == 750 and Gear.form(hero.gear, "limbs") == 2 and int(hero.gear_rig.shown.get("limbs", 0)) == 2 \
+	var reforged := int(Save.bank["embers"]) == 750 and Gear.form(hero.gear, "limbs") == 2 and _seen(hero, "limbs") == 2 \
 		and int(FxLib.played.get("gear_reforge", 0)) == forge0 + 1 and Gear.owned(hero.gear, "limbs", 1)
 	# change: back to the first form, and forward again
 	var change_btn: Button = null
@@ -870,7 +915,7 @@ static func hub(bot) -> void:
 	if change_btn != null:
 		change_btn.pressed.emit()
 	await bot._frames(2)
-	var changed := Gear.form(hero.gear, "limbs") == 1 and int(hero.gear_rig.shown.get("limbs", 0)) == 1 and int(Save.bank["embers"]) == 750
+	var changed := Gear.form(hero.gear, "limbs") == 1 and _seen(hero, "limbs") == 1 and int(Save.bank["embers"]) == 750
 	# with an empty bank nothing can be bought
 	hero.gear["chest"]["dur"][0] = 30.0
 	Save.bank["embers"] = 3

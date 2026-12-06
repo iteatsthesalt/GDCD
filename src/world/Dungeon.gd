@@ -1215,7 +1215,7 @@ func _world_memory() -> void:
 		var pos := _valid_spot(Vector3(float(pit["x"]), 0, float(pit["z"])))
 		_pit_marker(pos)
 		var being: String = String(pit.get("being", "knight"))
-		var e := spawn_enemy("corpse", pos + Vector3(1.6, 0, 0.8), {"room": room_at(pos), "corpse": pit, "model": G.BEINGS[being]["model"] if G.BEINGS.has(being) else "knight_body"})
+		var e := spawn_enemy("corpse", pos + Vector3(1.6, 0, 0.8), {"room": room_at(pos), "corpse": pit, "model": G.BEINGS[being]["model"] if G.BEINGS.has(being) else G.BEINGS["knight"]["model"]})
 		e.set_meta("pit", pit)
 	# monuments to the lives that ended here; they wear away as new lives begin
 	for m in Save.monuments_on(floor_index):

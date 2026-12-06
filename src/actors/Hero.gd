@@ -129,7 +129,8 @@ func setup(being_id: String, life_record: Dictionary, lvl: Level) -> void:
 	display_name = String(life.get("name", info["name"]))
 	collision_layer = 2
 	build_body(0.42, 1.7)
-	set_model(Assets.character(info["model"]))
+	# a being may name the height it is shown at; without one the model keeps the height it was rigged at
+	set_model(Assets.character(info["model"], float(info.get("height", -1.0))))
 	wear_gear(false)
 	recompute()
 	hp = max_hp if float(life.get("hp", -1.0)) <= 0.0 else min(float(life["hp"]), max_hp)

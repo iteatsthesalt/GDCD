@@ -1,192 +1,72 @@
 {
- "note": "Where each armour piece sits on its being, in metres, in the rest pose. Written by tools/armour_fit.py.",
+ "note": "Where each armour piece sits on its being, in metres, in the rest pose. Written by tools/armour_fit.py. \"stands\": a set that is not drawn on its being (the Knight wears his own plate), as the Armourer's stand shows it.",
  "beings": {
   "knight": [
    {
-    "slot": "head",
-    "asset": "arm_knight_head",
-    "bone": "Head",
-    "mirrored": false,
-    "basis": [
-     0.335,
-     0.0,
-     0.0,
-     0.0,
-     0.335,
-     0.0,
-     0.0,
-     0.0,
-     0.335
-    ],
-    "origin": [
-     0.0,
-     1.70036,
-     -0.00112
-    ]
-   },
-   {
-    "slot": "shoulders",
-    "asset": "arm_knight_shoulder",
-    "bone": "LeftShoulder",
-    "mirrored": false,
-    "basis": [
-     0.0,
-     0.0,
-     0.215,
-     0.0,
-     0.215,
-     0.0,
-     -0.215,
-     0.0,
-     0.0
-    ],
-    "origin": [
-     0.19402,
-     1.46496,
-     -0.04849
-    ]
-   },
-   {
-    "slot": "shoulders",
-    "asset": "arm_knight_shoulder",
-    "bone": "RightShoulder",
-    "mirrored": true,
-    "basis": [
-     -0.0,
-     0.0,
-     0.215,
-     0.0,
-     0.215,
-     0.0,
-     0.215,
-     0.0,
-     0.0
-    ],
-    "origin": [
-     -0.18604,
-     1.46895,
-     -0.05029
-    ]
-   },
-   {
-    "slot": "chest",
-    "asset": "arm_knight_chest",
-    "bone": "Spine2",
-    "mirrored": false,
-    "basis": [
-     0.6,
-     0.0,
-     0.0,
-     0.0,
-     0.56,
-     0.0,
-     0.0,
-     0.0,
-     0.64
-    ],
-    "origin": [
-     0.0,
-     1.13805,
-     0.00231
-    ],
-    "cut": {
-     "axis": 1,
-     "at": -0.1,
-     "keep": "above"
-    }
-   },
-   {
-    "slot": "chest",
-    "asset": "arm_knight_chest",
-    "bone": "Hips",
-    "mirrored": false,
-    "basis": [
-     0.6,
-     0.0,
-     0.0,
-     0.0,
-     0.56,
-     0.0,
-     0.0,
-     0.0,
-     0.64
-    ],
-    "origin": [
-     0.0,
-     1.13805,
-     0.00231
-    ],
-    "cut": {
-     "axis": 1,
-     "at": -0.1,
-     "keep": "below"
-    }
-   },
-   {
-    "slot": "limbs",
-    "asset": "arm_knight_legs",
-    "bone": "LeftLeg",
-    "mirrored": false,
-    "basis": [
-     0.44,
-     0.0,
-     0.0,
-     0.0,
-     0.335,
-     0.0,
-     0.0,
-     0.0,
-     0.47
-    ],
-    "origin": [
-     0.14368,
-     0.31831,
-     -0.01831
-    ]
-   },
-   {
-    "slot": "limbs",
-    "asset": "arm_knight_legs",
-    "bone": "RightLeg",
-    "mirrored": true,
-    "basis": [
-     -0.44,
-     0.0,
-     0.0,
-     0.0,
-     0.335,
-     0.0,
-     0.0,
-     0.0,
-     0.47
-    ],
-    "origin": [
-     -0.14767,
-     0.31631,
-     -0.0182
-    ]
-   },
-   {
     "slot": "weapon",
-    "asset": "item_knight_sword",
+    "asset": "user_claude_kit",
     "bone": "RightHand",
     "mirrored": false,
     "basis": [
-     0.6,
+     -0.47631,
+     -0.275,
+     -0.0,
      0.0,
      0.0,
-     0.0,
-     0.0,
-     0.6,
-     0.0,
-     -0.6,
+     -0.55,
+     0.275,
+     -0.47631,
      0.0
     ],
     "origin": [
-     -0.74864,
-     1.37748,
-     0.41123
+     -0.99016,
+     1.11464,
+     0.30749
+    ],
+    "cut": {
+     "axis": 0,
+     "at": -0.24,
+     "keep": "below"
+    },
+    "blade": [
+     [
+      -0.53,
+      0.13,
+      -0.02
+     ],
+     [
+      -0.53,
+      -0.85,
+      -0.02
+     ]
     ]
+   },
+   {
+    "slot": "shield",
+    "asset": "user_claude_kit",
+    "bone": "LeftForeArm",
+    "mirrored": false,
+    "basis": [
+     0.0,
+     0.0,
+     -0.55,
+     -0.47631,
+     0.275,
+     0.0,
+     0.275,
+     0.47631,
+     0.0
+    ],
+    "origin": [
+     0.60501,
+     1.38254,
+     0.08107
+    ],
+    "cut": {
+     "axis": 0,
+     "at": -0.24,
+     "keep": "above"
+    }
    }
   ],
   "nightfox": [
@@ -458,6 +338,174 @@
    }
   ]
  },
+ "stands": {
+  "knight": [
+   {
+    "slot": "head",
+    "asset": "arm_knight_head",
+    "bone": "Head",
+    "mirrored": false,
+    "basis": [
+     0.335,
+     0.0,
+     0.0,
+     0.0,
+     0.335,
+     0.0,
+     0.0,
+     0.0,
+     0.335
+    ],
+    "origin": [
+     0.0,
+     1.70036,
+     -0.00112
+    ]
+   },
+   {
+    "slot": "shoulders",
+    "asset": "arm_knight_shoulder",
+    "bone": "LeftShoulder",
+    "mirrored": false,
+    "basis": [
+     0.0,
+     0.0,
+     0.215,
+     0.0,
+     0.215,
+     0.0,
+     -0.215,
+     0.0,
+     0.0
+    ],
+    "origin": [
+     0.19402,
+     1.46496,
+     -0.04849
+    ]
+   },
+   {
+    "slot": "shoulders",
+    "asset": "arm_knight_shoulder",
+    "bone": "RightShoulder",
+    "mirrored": true,
+    "basis": [
+     -0.0,
+     0.0,
+     0.215,
+     0.0,
+     0.215,
+     0.0,
+     0.215,
+     0.0,
+     0.0
+    ],
+    "origin": [
+     -0.18604,
+     1.46895,
+     -0.05029
+    ]
+   },
+   {
+    "slot": "chest",
+    "asset": "arm_knight_chest",
+    "bone": "Spine2",
+    "mirrored": false,
+    "basis": [
+     0.6,
+     0.0,
+     0.0,
+     0.0,
+     0.56,
+     0.0,
+     0.0,
+     0.0,
+     0.64
+    ],
+    "origin": [
+     0.0,
+     1.13805,
+     0.00231
+    ],
+    "cut": {
+     "axis": 1,
+     "at": -0.1,
+     "keep": "above"
+    }
+   },
+   {
+    "slot": "chest",
+    "asset": "arm_knight_chest",
+    "bone": "Hips",
+    "mirrored": false,
+    "basis": [
+     0.6,
+     0.0,
+     0.0,
+     0.0,
+     0.56,
+     0.0,
+     0.0,
+     0.0,
+     0.64
+    ],
+    "origin": [
+     0.0,
+     1.13805,
+     0.00231
+    ],
+    "cut": {
+     "axis": 1,
+     "at": -0.1,
+     "keep": "below"
+    }
+   },
+   {
+    "slot": "limbs",
+    "asset": "arm_knight_legs",
+    "bone": "LeftLeg",
+    "mirrored": false,
+    "basis": [
+     0.44,
+     0.0,
+     0.0,
+     0.0,
+     0.335,
+     0.0,
+     0.0,
+     0.0,
+     0.47
+    ],
+    "origin": [
+     0.14368,
+     0.31831,
+     -0.01831
+    ]
+   },
+   {
+    "slot": "limbs",
+    "asset": "arm_knight_legs",
+    "bone": "RightLeg",
+    "mirrored": true,
+    "basis": [
+     -0.44,
+     0.0,
+     0.0,
+     0.0,
+     0.335,
+     0.0,
+     0.0,
+     0.0,
+     0.47
+    ],
+    "origin": [
+     -0.14767,
+     0.31631,
+     -0.0182
+    ]
+   }
+  ]
+ },
  "wearers": {
   "user_samurai": [
    {
@@ -687,7 +735,19 @@
      "axis": 0,
      "at": -0.24,
      "keep": "below"
-    }
+    },
+    "blade": [
+     [
+      -0.53,
+      0.13,
+      -0.02
+     ],
+     [
+      -0.53,
+      -0.85,
+      -0.02
+     ]
+    ]
    },
    {
     "slot": "shield",

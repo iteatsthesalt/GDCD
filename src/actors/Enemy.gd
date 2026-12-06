@@ -237,7 +237,7 @@ const TYPES := {
 		"title": "What the Root made of you"},
 	"crab": {"name": "Dragon Crab", "static": "beast_crab", "h": 0.95, "hp": 70.0, "dmg": 8.0, "speed": 4.2, "r": 0.6, "ai": "neutral",
 		"attacks": [A_CRAB_PINCH], "xp": 12.0, "embers": 0, "tameable": true},
-	"corpse": {"name": "Reanimated Corpse", "model": "knight_body", "h": 1.85, "hp": 110.0, "dmg": 13.0, "speed": 3.8, "r": 0.45, "ai": "melee",
+	"corpse": {"name": "Reanimated Corpse", "model": "user_claude_hero", "h": 1.85, "hp": 110.0, "dmg": 13.0, "speed": 3.8, "r": 0.45, "ai": "melee",
 		"attacks": [A_CORPSE_SLASH, A_CORPSE_HEAVY], "xp": 40.0, "embers": 0, "aura": Color(0.3, 1.0, 0.8), "ghostly": 0.8},
 }
 

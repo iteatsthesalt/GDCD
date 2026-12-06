@@ -7,7 +7,6 @@ extends Level
 const COLORS := [Color(0.88, 0.48, 0.27), Color(1.0, 0.55, 0.15), Color(0.2, 0.95, 0.85), Color(0.95, 0.15, 0.2),
 	Color(0.75, 0.4, 1.0), Color(0.5, 0.85, 1.0), Color(1.0, 0.85, 0.35), Color(0.5, 1.0, 0.4)]
 const COLOR_NAMES := ["Copper", "Ember", "Teal", "Crimson", "Violet", "Ice", "Gold", "Venom"]
-const FIRST := ["knight_body", "nightfox", "unwritten"]
 
 var ids: Array = []
 var index := 0
@@ -92,9 +91,10 @@ func setup_lab() -> void:
 	cam.cam.fov = 40.0
 	cam.target = anchor
 	cam.offset = Vector3(0, 0.55, 5.4)
-	for id in FIRST:
-		if Assets.chars.has(id):
-			ids.append(id)
+	for b in G.BEING_ORDER:              # the playable beings first, in their own order
+		var first := String(G.BEINGS[b]["model"])
+		if Assets.chars.has(first):
+			ids.append(first)
 	var rest: Array = Assets.chars.keys()
 	rest.sort()
 	for id in rest:
@@ -116,7 +116,11 @@ func show_char(i: int) -> void:
 	if model:
 		model.queue_free()
 	Assets.clear_cache()      # one character in memory at a time
-	model = Assets.character(ids[index])
+	var tall := -1.0             # a playable being stands as tall as it does in play
+	var b := being_shown()
+	if b != "":
+		tall = float(G.BEINGS[b].get("height", -1.0))
+	model = Assets.character(ids[index], tall)
 	holder.add_child(model)
 	var h: float = model.height
 	anchor.position = Vector3(0, h * 0.5 - 0.9, 0)
