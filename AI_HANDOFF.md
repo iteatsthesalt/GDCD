@@ -54,7 +54,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 | One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog`, `saverules`, `loadrules`, `hush` | nothing |
 | What casts shadows | `tools/ci/shadow_rules.sh`, and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 10 of 10 must be killed) | nothing |
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (11 of 11 must be killed) | nothing; `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan |
-| The saved world | `tools/ci/save_test.sh` (13 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (16 of 16) | nothing; 2 minutes, the mutants 1 |
+| The saved world | `tools/ci/save_test.sh` (16 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (20 of 20) | nothing; 2 minutes, the mutants 1 |
 | Loading | `tools/ci/load_test.sh` (15 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (22 of 22) | nothing; 9 minutes, the mutants 4 |
 | Leaving the game | `tools/ci/exit_test.sh` (7 tests), and `tools/ci/exit_test.sh mutants` (8 of 8) | nothing; 1 minute, the mutants 1 |
 | The play-log report | `python3 tools/ci/report_test.py` (7 tests) | Python only |
