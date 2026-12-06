@@ -28,7 +28,6 @@ The models in the last section are the owner's own, made on the Meshy website; t
 | `skeleton` | new: text-to-image concept | text-to-image → image-to-3D + PBR texture → rig (Mixamo skeleton) → 10 animation clips | 104,089 | 1.8 m | idle, walk, run, attack1, attack2, throw, shoot, roar, hit, death |
 | `cultist` | new: text-to-image concept | text-to-image → image-to-3D + PBR texture → rig (Mixamo skeleton) → 9 animation clips | 121,585 | 1.9 m | idle, walk, run, cast1, cast2, slam, summon, hit, death |
 | `warden` | new: text-to-image concept | text-to-image → image-to-3D + PBR texture → rig (Mixamo skeleton) → 4 animation clips | 154,686 | 1.7 m | idle, idle2, drink, wave |
-| `knight_body` | existing image, re-posed with image-to-image | image-to-image → image-to-3D + PBR texture | 309,300 | 1.85 m | idle, walk, run, attack1, attack2, attack3, heavy, dodge, hit, death, rise, drink, cast |
 
 ## Props, kit pieces, creatures and items
 
@@ -110,7 +109,6 @@ The models in the last section are the owner's own, made on the Meshy website; t
 | `arm_nil_shoulder` | new: text-to-image concept | text-to-image → image-to-3D + PBR texture | 82,779 |
 | `arm_nil_chest` | new: text-to-image concept | text-to-image → image-to-3D + PBR texture | 103,766 |
 | `arm_nil_legs` | new: text-to-image concept | text-to-image → image-to-3D + PBR texture | 82,657 |
-| `item_knight_sword` | new: text-to-image concept | text-to-image → image-to-3D + PBR texture | 61,664 |
 
 ## Textures and pictures
 
@@ -161,7 +159,8 @@ Made by the game's owner: seven with the Meshy 3D Agent (image to 3D with 4K tex
 owner's workspace, twelve more characters re-rigged as humanoids on the website, and two weapons remeshed there. The
 Agent's models were thinned for the game by `tools/agent_prep.py`. All seventeen characters stand on humanoid rigs made
 by Meshy's website; the clips are the game's own, carried onto those rigs by `tools/retarget.py` (see
-`docs/MESHY_NOTES.md`). None of them cost API credits.
+`docs/MESHY_NOTES.md`). None of them cost API credits. One of the seventeen, the Claude Knight, is in the list twice:
+as the foe he was, and as the Knight the player wakes as (`user_claude_hero`).
 
 | id | name in the account | what was done here | tris | clips | in the game |
 |---|---|---|---:|---|---|
@@ -178,6 +177,7 @@ by Meshy's website; the clips are the game's own, carried onto those rigs by `to
 | `user_flame_warden` | Mycelial Warden | re-rigged as a humanoid on the website; the Gloam Cultist's clips | 34,421 | idle, walk, run, cast1, cast2, slam, summon, hit, death | a foe of the Crimson Ossuary |
 | `user_slime_behemoth` | Crimson Slime Behemoth | re-rigged as a humanoid on the website (the original's link had expired: the rigged copy as it is); the Emerald Golem's clips | 41,580 | idle, walk, attack1, slam, attack2, roar, hit, death | a foe of the Gloomvein Mines |
 | `user_claude_knight` | Claude Knight | re-rigged as a humanoid on the website; the Pit Warden's clips | 40,318 | idle, walk, run, attack1, spin, combo, sweep, taunt, cast, slam, hit, death | a foe of the Crimson Ossuary, with the owner's sword and shield |
+| `user_claude_hero` | Claude Knight (the same model, a second time) | the same website rig; the model and its textures as the owner made them (base colour 8K, nothing made smaller); the thirteen clips of the player kit, carried from the Knight's earlier body (`tools/build_hero.py`) | 40,318 | idle, walk, run, attack1, attack2, attack3, heavy, dodge, hit, death, rise, drink, cast | the Ashen Knight: the player's knight and the first of the three beings, with the owner's sword and shield |
 | `user_gearblade` | Crimson Gearblade | re-rigged as a humanoid on the website; the Knight's clips | 32,077 | idle, walk, run, attack1, attack2, attack3, heavy, dodge, hit, death, rise, drink, cast | a foe of the Gloomvein Mines and the Crimson Ossuary |
 | `user_valkyrie` | Celestial Valkyrie | re-rigged as a humanoid on the website; the Gloom Champion's clips | 39,372 | idle, walk, run, attack1, spin, combo, sweep, taunt, cast, slam, hit, death | a foe of the Rootdeep |
 | `user_codex` | Codex_Base_Paladin | re-rigged as a humanoid on the website; the Lamplighter's clips | 31,305 | idle, idle2, drink, wave | Codex, by the Memorial in Lastlight |
@@ -188,4 +188,4 @@ by Meshy's website; the clips are the game's own, carried onto those rigs by `to
 | `user_lava_sword` | Demon Lava Sword | thinned, textures to 2K | 60,000 | | in the Demon's right hand, and on the rack beside the forge |
 | `user_lava_shield` | Demon Lava Shield | thinned, textures to 2K | 100,000 | | on the Demon's left forearm, and beside the forge |
 | `user_knight_sword` | Restored Knight Sword | remeshed on the website (its link had expired); textures to 2K | 51,525 | | in the Mossbound Knight's right hand, and on the rack beside the forge |
-| `user_claude_kit` | sword and shield, lettered CLAUDE | remeshed on the website (its link had expired); textures to 2K | 38,935 | | the Claude Knight's sword and shield (one model, cut in two at the gap between them) |
+| `user_claude_kit` | sword and shield, lettered CLAUDE | remeshed on the website (its link had expired); textures to 2K | 38,935 | | the sword and shield of the Ashen Knight and of the Claude Knight (one model, cut in two at the gap between them) |

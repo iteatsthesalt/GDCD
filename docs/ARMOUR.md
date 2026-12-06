@@ -4,6 +4,8 @@
 
 Every playable being wears its own set of four separate pieces of armour. Each piece is its own Meshy model, carried on the rig by a bone, with its own durability. Blows wear a piece down; at nothing it breaks apart, comes off the body and flies, and what it gave is gone. It stays broken, across floors and across lives, until it is mended, or changed for another form of the piece that you have forged. Every piece has three forms, unique to its being.
 
+The Knight is the exception in how it looks, not in how it works. His body is one of the owner's own knights (the Claude Knight, as the owner made him), a model that is in plate already. His four pieces are that plate: every rule below holds for them, the forge mends and reforges them, the HUD shows them, but they are not drawn as separate models, so on him nothing hangs loose, flies off, or changes its look with its form.
+
 ## The rules in one place
 
 - **Where a blow lands.** One of four places, out of 100: chest 40, shoulders 25, limbs 20, head 15.
@@ -84,29 +86,31 @@ Forms: **Graftshell**, **Bloomshell**, **Written**. While all four pieces are wo
 | Twelve piece models (four for each being) | text to image, then image to 3D with textures, 80,000 to 100,000 triangles each | 12 x 39 = 468 |
 | Twelve second forms | Meshy retexture of each piece: same mesh, same UVs, new base colour, metal/roughness and normal maps | 12 x 10 = 120 |
 | Three third-form materials | text to image, one tiling material for each being | 3 x 9 = 27 |
-| The Knight's body without plate | image to image from his concept, image to 3D (about 300,000 triangles), rig, 13 clips | 12 + 30 + 5 + 39 = 86 |
-| The Knight's sword | text to image, image to 3D | 39 |
+| The Knight's body without plate (no longer in the game) | image to image from his concept, image to 3D (about 300,000 triangles), rig, 13 clips | 12 + 30 + 5 + 39 = 86 |
+| The Knight's sword (no longer in the game) | text to image, image to 3D | 39 |
 | The Armourer's sign | text to image | 9 |
 | **Total** | | **749** |
 
 The first and second forms are full Meshy skins. A third form is the same piece clad by the game in its being's Meshy-made material: the material is laid over the piece from three sides, the piece's own first skin still shades it, its own normal map still shapes it, and the bright parts of the material glow. Twelve more re-skins would have cost 120 credits; 77 were left when the second forms were done.
 
-The Knight's first body had his plate and his sword modelled into it, so armour could not come off it. He has a new body (`knight_body`, in his arming clothes), wears the plate as pieces, and holds a sword that is a model of its own. The old body is no longer shipped.
+The Knight has had three bodies. The first had his plate and his sword modelled into it, so armour could not come off it. The second (`knight_body`, a man in arming clothes, made by an image-to-image edit of his concept) wore the plate as pieces and held a sword that was a model of its own. Since 6 December 2026 he is one of the owner's own knights: `user_claude_hero`, the owner's Claude Knight as the owner made him (40,318 triangles, no texture made smaller), on the humanoid rig Meshy's website made for him, with the Knight's thirteen clips carried onto that rig (`tools/build_hero.py`). That model is in plate already, so his set is not drawn on him. He carries the owner's sword and shield, two parts of one model. Neither older body is shipped, nor the second one's sword. The four pieces made for his set are still his set: on the Armourer's stand and in the forge's pictures.
 
 ## Where each piece sits
 
 `data/armour_fit.json` says, for every piece, which bone carries it and where it sits on the body in the rest pose. It is written by `tools/armour_fit.py`, which reads the bodies' and pieces' GLB files, measures the body from its joints, and draws the result from five sides so that the numbers can be chosen by looking.
 
 - **Twins.** Shoulder and limb pieces are one model worn twice. The second is the mirror image of the mesh (made once, when it is first worn), laid on the other side's own joints: a rig is rarely quite symmetric, and the Nightfox's is not even centred. It is a mirrored mesh on an ordinary placement, not an ordinary mesh on a mirroring placement, because these skins are seen from both sides and the engine lights a two-sided skin on a mirrored model from the wrong side.
-- **A piece on two bones.** The Knight's cuirass is one model with a skirt of plates. Worn whole on the chest, the skirt swung out of the body whenever he leaned. The model is cut at its waist (`tools/piece_profile.py` finds it): the breastplate hangs from the chest bone and the skirt from the hips. When the cuirass breaks, both parts fly.
+- **A piece on two bones.** A cuirass with a skirt of plates is one model. Worn whole on the chest, the skirt swings out of the body whenever its wearer leans. So the model is cut at its waist (`tools/piece_profile.py` finds it): the breastplate hangs from the chest bone and the skirt from the hips. The Armourer's own cuirass is worn that way, and the Knight's is cut that way on the stand.
+- **One model, two things.** The owner's sword and shield are one model. A row of the table names which side of a cut it keeps, so the Knight (and the Claude Knight he meets in the Ossuary) has the sword in his right hand and the shield on his left forearm. The sword's row also names two points along its blade: the ribbon of light a swing draws runs between them.
 
 | Being | Place | Model | Carried by |
 |---|---|---|---|
-| Knight | Head | `arm_knight_head` (102,449 triangles) | Head |
-| Knight | Shoulders | `arm_knight_shoulder` (79,702 triangles) | LeftShoulder and RightShoulder |
-| Knight | Chest | `arm_knight_chest` (100,957 triangles) | Spine2 and Hips |
-| Knight | Limbs | `arm_knight_legs` (81,538 triangles) | LeftLeg and RightLeg |
-| Knight | Right hand (sword) | `item_knight_sword` (61,664 triangles) | RightHand |
+| Knight | Right hand (sword) | `user_claude_kit` (38,935 triangles) | RightHand |
+| Knight | Left forearm (shield) | `user_claude_kit` (38,935 triangles) | LeftForeArm |
+| Knight (on the Armourer's stand only) | Head | `arm_knight_head` (102,449 triangles) | Head |
+| Knight (on the Armourer's stand only) | Shoulders | `arm_knight_shoulder` (79,702 triangles) | LeftShoulder and RightShoulder |
+| Knight (on the Armourer's stand only) | Chest | `arm_knight_chest` (100,957 triangles) | Spine2 and Hips |
+| Knight (on the Armourer's stand only) | Limbs | `arm_knight_legs` (81,538 triangles) | LeftLeg and RightLeg |
 | Nightfox | Head | `arm_fox_head` (101,214 triangles) | Head |
 | Nightfox | Shoulders | `arm_fox_shoulder` (81,950 triangles) | LeftArm and RightArm |
 | Nightfox | Chest | `arm_fox_chest` (102,064 triangles) | Spine2 |
@@ -154,6 +158,13 @@ Run on Godot 4.7.2, headless, on the build machine:
   `brawl`), run as the Knight, as the Nightfox and as the Unwritten: 36 of 36 `ok`.
 * `gearhub`: five tests (`forge_stands`, `forge_screen`, `armourer`, `collection`, `codex`), run as each being:
   15 of 15 `ok`.
+* `knightrules` (`tools/ci/knight_test.sh`, since 6 December 2026): seven tests of the Knight's body (`body`, `hero`,
+  `plate`, `arms`, `stand`, `named`, `portrait`): 7 of 7 `ok`, and nine rules broken on purpose, each noticed. Four
+  of the seven failed on the game as it was before his body changed. The armour tests above know a being in plate
+  of its own: for the Knight they check the rules, the HUD and the forge, and that nothing is drawn or thrown.
+  What is drawn on a body, and what flies off it, is therefore proved on the Nightfox (the rules broken on purpose
+  for `rig` and for the break run as the Nightfox), and the cut on the Armourer's samurai pieces and on the
+  Knight's own sword and shield.
 * The tests were themselves tested: thirty-five rules were broken on purpose, one at a time (a durability constant,
   where blows land, a gift, the grammar list, a price, the dot exemption, the break, the twin's mirror image, the
   cut, a twin made twice, the Demon's nature, the Demon disarmed, the Armourer's idle, her armour taken off, a worn
@@ -191,8 +202,14 @@ on 63 bones by the Memorial, plays his idle, and says his lines when spoken to.
 * **Fit is by eye, in a few poses.** Pieces are rigid and sit where drawings of the rest pose put them. They were
   looked at standing, in two frames of a swing, running and in a heavy blow. Other poses will clip: a skirt
   through a thigh in a deep lunge, a pauldron into the neck with the arm straight up.
-* **The beings' rigs have no finger bones**, so the Knight's sword lies through an open hand. (The owner's
-  characters, rigged on the website, do have them; the clips carried onto them do not move the fingers.)
+* **The Knight's forged forms do not show on him.** His plate is his model. A Cinder or Dawn piece changes his
+  numbers, its square on the HUD and the stand at the forge, not his look; a broken piece is said, shown on the
+  HUD and heard, but nothing leaves his body. How (or whether) to show forms on him is the owner's to choose.
+* **The Knight meets his own likeness.** The Claude Knight is still a foe of the Crimson Ossuary, the same model
+  with smaller textures and the Pit Warden's moves.
+* **The Knight's sword lies in an open hand.** His rig, like those of the owner's other characters, has finger
+  bones, but the clips carried onto it do not move them. The Nightfox's and the Unwritten's rigs have no finger
+  bones at all.
 * **Third forms are a material, not a re-skin.** The being's Meshy-made material is laid over the piece from three
   sides. It follows the piece's shape and normal map but not its seams: a pattern can run across a strap.
 * **The owner's characters move on clips Meshy made for other characters.** The rigs are Meshy's own; the clips

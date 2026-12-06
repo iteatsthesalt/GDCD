@@ -149,14 +149,22 @@ after another.
 | The sun's shadow | drawn in 2 passes, out to 30 m from the camera | `Level.shadow_plan` |
 | Lantern and lamp shadows | drawn on two half-spheres, not on six sides. Only a lamp that asks casts one: the first two street lamps of Lastlight, and the lantern tower once the town reaches tier 3. No lamp in the Root asks | `Level.shadow_plan`, `Hub._lamp`, `Level.add_light` |
 | Load budget | at High and 1280x720 no place may ask for more than 19 million triangles a frame or 2,048 MB of video memory, or run under 50 frames a second on a real card | `PerfProbe.BUDGET` |
-| Model textures | stored in GPU formats. The 90 colour maps that lost most in the plain format (under 34 dB against their source picture) get the better one, at twice the size | `project.godot` (`importer_defaults`), `tools/tex_modes.py`, `data/tex_high_quality.json` |
+| Model textures | stored in GPU formats. The 89 colour maps that lost most in the plain format (under 34 dB against their source picture) get the better one, at twice the size | `project.godot` (`importer_defaults`), `tools/tex_modes.py`, `data/tex_high_quality.json` |
 
 Shadows draw every model they touch a second time. Until 29 November 2026 the sun's was drawn in 4 passes out to
 60 m and the lantern's and the lamps' on six sides, and shadows were 80 to 92% of all triangles in a frame. With
 the rules above each of the seven places asks for 33 to 60% fewer triangles a frame, and stills of the same views
-differ from the old ones by 42 to 50 dB (PSNR), which is hard to see. The heaviest place is Lastlight fully
-grown: 18.7 million triangles a frame, where it was 33.2 million. Model textures were stored lossless until the
-same day and took 3.7 GB of video memory in the town; in GPU formats they take about a third of that.
+differ from the old ones by 42 to 50 dB (PSNR), which is hard to see. The heaviest place was Lastlight fully
+grown: 18.7 million triangles a frame, where it had been 33.2 million. Model textures were stored lossless until
+the same day and took 3.7 GB of video memory in the town; in GPU formats they take about a third of that.
+
+What a place asks for also depends on who walks through it, because every shadow draws the hero again. The
+Nightfox and the Unwritten are about 840 thousand triangles each as drawn (the body and its six pieces). The
+Knight was heavier still until 6 December 2026; since then he is the owner's own knight, one model of
+40 thousand triangles, 79 thousand with his sword and shield. Measured that day at High: as the Unwritten the
+seven places ask for 10.6 to 17.4 million triangles a frame (Lastlight most), as the Knight for 5.8 to
+11.5 million (the Mines most), and for 1.1 to 1.6 GB of video memory either way. The probe measures as the
+Knight unless it is started with `--at-being=`.
 
 The numbers come from `tools/ci/perf_shots.sh` (the load probe, `src/core/PerfProbe.gd`). `tools/ci/shadow_rules.sh`
 checks that the sun, the lantern and the lamps follow the plan at every setting, and `tools/ci/tex_quality.gd`

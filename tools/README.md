@@ -41,6 +41,8 @@ They call `meshy-cli`, which must be signed in (`meshy auth login`). No keys are
 | `retarget_checks.sh` | Runs `check` on four pairs of the game's characters. The numbers in `docs/MESHY_NOTES.md` come from it. |
 | `build_cast.py` | Builds each of the owner's first five characters for the game: rig, donor of clips, denser model if there is one, textures to 2K. |
 | `build_cast2.py` | Builds the owner's twelve further characters the same way, from the humanoid rigs made for them on the website (by task id), their original models where the link was still live, and a donor of clips each. |
+| `build_hero.py` | Builds the Knight's body: the owner's Claude Knight on the same website rig, the model and its textures as the owner made them (nothing made smaller), with the player kit's thirteen clips carried from the Knight's earlier body. |
+| `get_models.sh`, `get_models.bat` | Fetch the 3D models from the branch `models` of the repository into `assets/` (they are not on `main`). Run before the project is first opened. The `.bat` has never run on Windows. |
 | `cast_stats.py` | Reads the figures `docs/MESHY_NOTES.md` gives for those twelve (website and game triangles, bones, clips) from the files. |
 | `cast_bones.py` | Bone count of each built character, and whether the bones the tests and fits name are there. |
 | `fit_poke.py` | Measures where a body shows through a piece laid over it, by height and by direction round the body. |

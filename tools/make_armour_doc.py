@@ -41,6 +41,11 @@ def main():
       "the body and flies, and what it gave is gone. It stays broken, across floors and across lives, until it is mended, "
       "or changed for another form of the piece that you have forged. Every piece has three forms, unique to its being.")
     w("")
+    w("The Knight is the exception in how it looks, not in how it works. His body is one of the owner's own knights "
+      "(the Claude Knight, as the owner made him), a model that is in plate already. His four pieces are that plate: "
+      "every rule below holds for them, the forge mends and reforges them, the HUD shows them, but they are not drawn as "
+      "separate models, so on him nothing hangs loose, flies off, or changes its look with its form.")
+    w("")
     w("## The rules in one place")
     w("")
     struck = ", ".join("%s %d" % (PLACE[s].lower(), n) for s, n in r["struck"])
@@ -92,8 +97,8 @@ def main():
     w("| Twelve piece models (four for each being) | text to image, then image to 3D with textures, 80,000 to 100,000 triangles each | 12 x 39 = 468 |")
     w("| Twelve second forms | Meshy retexture of each piece: same mesh, same UVs, new base colour, metal/roughness and normal maps | 12 x 10 = 120 |")
     w("| Three third-form materials | text to image, one tiling material for each being | 3 x 9 = 27 |")
-    w("| The Knight's body without plate | image to image from his concept, image to 3D (about 300,000 triangles), rig, 13 clips | 12 + 30 + 5 + 39 = 86 |")
-    w("| The Knight's sword | text to image, image to 3D | 39 |")
+    w("| The Knight's body without plate (no longer in the game) | image to image from his concept, image to 3D (about 300,000 triangles), rig, 13 clips | 12 + 30 + 5 + 39 = 86 |")
+    w("| The Knight's sword (no longer in the game) | text to image, image to 3D | 39 |")
     w("| The Armourer's sign | text to image | 9 |")
     w("| **Total** | | **749** |")
     w("")
@@ -102,9 +107,14 @@ def main():
       "its own normal map still shapes it, and the bright parts of the material glow. Twelve more re-skins would have cost 120 "
       "credits; 77 were left when the second forms were done.")
     w("")
-    w("The Knight's first body had his plate and his sword modelled into it, so armour could not come off it. He has a new body "
-      "(`knight_body`, in his arming clothes), wears the plate as pieces, and holds a sword that is a model of its own. "
-      "The old body is no longer shipped.")
+    w("The Knight has had three bodies. The first had his plate and his sword modelled into it, so armour could not come off "
+      "it. The second (`knight_body`, a man in arming clothes, made by an image-to-image edit of his concept) wore the plate "
+      "as pieces and held a sword that was a model of its own. Since 6 December 2026 he is one of the owner's own knights: "
+      "`user_claude_hero`, the owner's Claude Knight as the owner made him (40,318 triangles, no texture made smaller), on "
+      "the humanoid rig Meshy's website made for him, with the Knight's thirteen clips carried onto that rig "
+      "(`tools/build_hero.py`). That model is in plate already, so his set is not drawn on him. He carries the owner's sword "
+      "and shield, two parts of one model. Neither older body is shipped, nor the second one's sword. The four "
+      "pieces made for his set are still his set: on the Armourer's stand and in the forge's pictures.")
     w("")
     w("## Where each piece sits")
     w("")
@@ -116,21 +126,33 @@ def main():
       "when it is first worn), laid on the other side's own joints: a rig is rarely quite symmetric, and the Nightfox's is not "
       "even centred. It is a mirrored mesh on an ordinary placement, not an ordinary mesh on a mirroring placement, because "
       "these skins are seen from both sides and the engine lights a two-sided skin on a mirrored model from the wrong side.")
-    w("- **A piece on two bones.** The Knight's cuirass is one model with a skirt of plates. Worn whole on the chest, the skirt "
-      "swung out of the body whenever he leaned. The model is cut at its waist (`tools/piece_profile.py` finds it): the "
-      "breastplate hangs from the chest bone and the skirt from the hips. When the cuirass breaks, both parts fly.")
+    w("- **A piece on two bones.** A cuirass with a skirt of plates is one model. Worn whole on the chest, the skirt swings "
+      "out of the body whenever its wearer leans. So the model is cut at its waist (`tools/piece_profile.py` finds it): the "
+      "breastplate hangs from the chest bone and the skirt from the hips. The Armourer's own cuirass is worn that way, and "
+      "the Knight's is cut that way on the stand.")
+    w("- **One model, two things.** The owner's sword and shield are one model. A row of the table names which side of a "
+      "cut it keeps, so the Knight (and the Claude Knight he meets in the Ossuary) has the sword in his right hand and "
+      "the shield on his left forearm. The sword's row also names two points along its blade: the ribbon of light a "
+      "swing draws runs between them.")
     w("")
     w("| Being | Place | Model | Carried by |")
     w("|---|---|---|---|")
     names = {"knight": "Knight", "nightfox": "Nightfox", "unwritten": "Unwritten"}
-    for being, _title in BEINGS:
+    carried = {"weapon": "Right hand (sword)", "shield": "Left forearm (shield)"}
+
+    def rows_of(label, rows):
         seen = {}
-        for row in FIT["beings"][being]:
+        for row in rows:
             seen.setdefault((row["slot"], row["asset"]), []).append(row["bone"])
         for (slot, asset), bones in seen.items():
             tris = ASSETS["props"].get(asset, {}).get("tris", 0)
-            w("| %s | %s | `%s` (%s triangles) | %s |" % (names[being], PLACE.get(slot, "Right hand (sword)"), asset,
+            w("| %s | %s | `%s` (%s triangles) | %s |" % (label, PLACE.get(slot, carried.get(slot, slot)), asset,
                                                           format(tris, ","), " and ".join(bones)))
+
+    for being, _title in BEINGS:
+        rows_of(names[being], FIT["beings"][being])
+        if being in FIT.get("stands", {}):
+            rows_of(names[being] + " (on the Armourer's stand only)", FIT["stands"][being])
     w("")
     return "\n".join(out)
 
