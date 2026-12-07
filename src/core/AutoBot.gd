@@ -198,6 +198,21 @@ func _run_scene() -> void:
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 			await get_tree().create_timer(3.0, true, false, true).timeout
 			say("STILL RUNNING three seconds after the window was closed")
+		"quitpaused":
+			# the same moment, left the way a player gets to Quit: through the pause menu, which pauses the game
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await main.enter_floor(1)
+			await _wait(4.0)
+			main.push(Screens.pause(main))
+			if not get_tree().paused:
+				say("NOT PAUSED by the pause menu: this scene cannot test what it is for")
+			else:
+				say("quit from the menu, the game paused")
+				main.quit_game()
+				await get_tree().create_timer(3.0, true, false, true).timeout
+				say("STILL RUNNING three seconds after Quit was chosen in the pause menu")
+			main.close_all()        # unpaused, so that a way out held up by the pause can still end the game
 		"quitbot":
 			# the same moment, left the way every self-test ends: by the bot's own quit below
 			main.close_all()
@@ -566,6 +581,7 @@ func _ready() -> void:
 			scene_floor = int(a.split("=")[1])
 	Save.settings["fullscreen"] = false
 	start_mode = int(Save.settings.get("mode", 0))
+	Sfx.tree_exiting.connect(_say_hushed)
 	print("[AT] autotest start limit=", limit, " shots=", shots_dir, " being=", being, " seed=", Save.world["seed"], " speed=", speed)
 
 
@@ -854,6 +870,14 @@ func _quit() -> void:
 	set_physics_process(false)
 	await Sfx.hush()
 	get_tree().quit()
+
+
+## Every way out silences every sound before the engine takes the game down. Whether it did is read at the
+## moment Sfx leaves the tree, as the engine takes the game down and before its own report at exit (see
+## tools/ci/exit_test.sh). Every self-played run and scene prints this line.
+func _say_hushed() -> void:
+	say("EXIT TEST hushed: Sfx left the tree %s -> %s" % ["hushed" if Sfx._hushed else "NOT hushed",
+		"ok" if Sfx._hushed else "FAILED"])
 
 
 ## A foe the bot itself puts on a floor for one of its tests, awake. Reading its model is the test's doing
