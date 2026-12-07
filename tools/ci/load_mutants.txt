@@ -3,7 +3,9 @@
 # The test "play" is a self-played floor instead of the scene: its closing "LOAD TEST play" line must say FAILED.
 #
 # The read_later() call in Main.enter_hub was once left out of this list (the town's forge shows the hero's whole
-# armour on a stand, so breaking it changed nothing); since the town mends the partner's broken piece, it is noticed.
+# armour on a stand, so breaking it changed nothing). The town test of the plan before (town_quiet) noticed it
+# already: it mends the partner's broken piece itself, which no action of the game does today (the Armourer and
+# a well mend the hero's own armour only), to show that nothing would then be read from disk.
 src/core/Main.gd|town_quiet|/^func enter_hub/,/^func fall_to_floor/s/^\tread_later()$/\tpass/
 src/core/Main.gd|partner_ready|/^func mode_changed/,/^func quit_game/s/^\t\t\tread_later()$/\t\t\tpass/
 src/actors/GearRig.gd|skin_ready|s/^\t\t\t_read_skin(slot, Gear\.form(st, slot))$/\t\t\tpass/

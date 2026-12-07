@@ -260,7 +260,8 @@ func mode_changed() -> void:
 			var read_before: int = Assets.load_ms
 			Assets.reads.clear()
 			_spawn_companion(hero.global_position + Vector3(1.8, 0, 0.6))
-			# and, while still at the menu, all it can need later: a piece broken now and mended in the town
+			# and, while still at the menu, its whole armour, a broken piece included, so that nothing of it is first
+			# read in play. No action of the game mends the partner's armour today; this guards the day one does
 			read_later()
 			PlayLog.event("companion_wake", {"being": String(companion.being), "load_ms": Assets.load_ms - read_before, "files": _files_read()})
 			toast("%s wakes beside you." % companion.display_name, G.C_TEAL)

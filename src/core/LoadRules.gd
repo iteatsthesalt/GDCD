@@ -212,7 +212,7 @@ static func tables(bot) -> void:
 
 ## Everything the place says it can need later is in memory now, and the list names what it must: the whole
 ## armour of each hero there and, where there is danger, what drops, what effects are made of, what the foes
-## there can bring and what the breakables there can loose.
+## there can bring and what the breakables there can loose, with what that can bring in turn.
 static func later(bot, where: String) -> void:
 	var level: Level = bot.main.level
 	var ids: Array = level.later_ids()
@@ -239,6 +239,8 @@ static func later(bot, where: String) -> void:
 		for b in level.breakables:
 			for k in Breakable.looses(b.kind):
 				must.append_array(Enemy.model_ids(String(k)))
+				for c in Enemy.brings(String(k)):          # what a loosed kind can bring in turn
+					must.append_array(Enemy.model_ids(String(c)))
 	var unnamed: Array = []
 	for id in must:
 		if not ids.has(id) and not unnamed.has(id):
@@ -357,27 +359,19 @@ static func called(bot) -> void:
 
 
 ## A breakable broken in the middle of play looses a ghost or a skeleton. What such a kind can bring in turn
-## (Enemy.brings: a call, a split) must be among what the place read ahead, as what the foes there bring is.
-## Run on the floor of `called`, where a breakable of every sort that looses something stands. A ghost and a
-## skeleton bring nothing today, so the rule the place follows (Level.with_brought) is also given, as if a
-## breakable loosed them, every kind that does bring others: what they bring must come with them.
+## (Enemy.brings: a call, a split) must be among what the place read ahead, as what the foes there bring is
+## (the tests "<place>_named" check that on each place). A ghost and a skeleton bring nothing today, so that check
+## cannot fail on them: here the rule the place follows (Level.with_brought) is given, as if a breakable loosed
+## them, every kind that does bring others, and what they bring must come with them.
 static func loosed_ready(bot) -> void:
-	var level: Level = bot.main.level
-	var ids: Array = level.later_ids()
 	var loosed: Array = []
-	for b in level.breakables:
-		if is_instance_valid(b):
-			for k in Breakable.looses(b.kind):
-				if not loosed.has(k):
-					loosed.append(String(k))
+	for sort in Breakable.KINDS:
+		for k in Breakable.looses(String(sort)):
+			if not loosed.has(k):
+				loosed.append(String(k))
 	var brought: Array = []
-	var unnamed: Array = []
 	for k in loosed:
-		for c in Enemy.brings(String(k)):
-			brought.append(String(c))
-			for id in Enemy.model_ids(String(c)):
-				if not ids.has(id) and not unnamed.has(id):
-					unnamed.append(String(id))
+		brought.append_array(Enemy.brings(String(k)))
 	var bringers: Array = []
 	var left_out: Array = []
 	for k in Enemy.TYPES:
@@ -388,9 +382,9 @@ static func loosed_ready(bot) -> void:
 		for c in Enemy.brings(String(k)):
 			if not followed.has(c) and not left_out.has(c):
 				left_out.append(String(c))
-	_ok(bot, "loosed_ready", loosed.size() > 0 and unnamed.is_empty() and bringers.size() > 0 and left_out.is_empty(),
-		"kinds loosed by the breakables here: %s; what they bring: %s; its models not named: %s; %d kinds that bring others, if loosed, would leave out: %s" % [
-		_list(loosed), _list(brought), _list(unnamed), bringers.size(), _list(left_out)])
+	_ok(bot, "loosed_ready", bringers.size() > 0 and left_out.is_empty(),
+		"kinds a breakable can loose: %s (they bring %s today); %d kinds that bring others, if loosed, would leave out: %s" % [
+		_list(loosed), _list(brought), bringers.size(), _list(left_out)])
 
 
 ## Chaos chosen at the Ordeal Board wakes the second hero in the town at once. Its models are read then and
@@ -420,8 +414,10 @@ static func wake(bot) -> void:
 
 
 ## The second hero woken in a town that was built without it (Chaos chosen at the Ordeal Board), with a piece of
-## its armour broken: that piece is not drawn on it, so waking it did not read it. Mended at the Armourer, it is
-## drawn: that must not read a model from disk, in the town or anywhere.
+## its armour broken: that piece is not drawn on it, so drawing it did not read it. Waking it reads its whole
+## armour all the same (Main.mode_changed). No action of the game mends the partner's armour today (the Armourer
+## and a well mend the hero's own); this test mends the piece itself, to show that nothing would then be read
+## from disk, which guards the day one does.
 static func partner_ready(bot) -> void:
 	var main = bot.main
 	var was: int = Save.mode()
@@ -449,7 +445,7 @@ static func partner_ready(bot) -> void:
 	var read: Array = _read_since()
 	var n: int = Assets.loads - _loads_mark
 	_ok(bot, "partner_ready", there and not st.is_empty() and drawn > before and n == 0,
-		"%s woke beside the hero in the town; its chest mended at the Armourer (pieces drawn: %d before, %d after): %d models read from disk (%s)" % [
+		"%s woke beside the hero in the town; its broken chest mended by the test, as no action of the game does today (pieces drawn: %d before, %d after): %d models read from disk (%s)" % [
 		partner if there else "nobody", before, drawn, n, _list(read)])
 	Save.settings["mode"] = was
 	main.mode_changed()
