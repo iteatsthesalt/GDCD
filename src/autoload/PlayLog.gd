@@ -20,14 +20,17 @@ extends Node
 ##       step written once until a save goes through cleanly, however often it fails again
 ##   hit_taken {by, amount, floor, who}                           death {killer, floor, lived_s, who}
 ##   boss_dead {boss}              stall {ms, floor}              flag {floor, hp, x, z, png, note}
-##   first_draw {after, frame_ms, next_ms, floor}: the two frames after a line of BUILT (named in after), in whole
-##       milliseconds of real time: the frame the place was built in (or the companion woken) and the one after
-##       it. The first drawing of what was built falls into one of them. floor is the floor when it is written
+##   first_draw {after, frame_ms, next_ms, floor, flag}: the two frames after a line of BUILT (named in after), in
+##       whole milliseconds of real time: the frame the place was built in (or the companion woken) and the one
+##       after it. floor is the floor when it is written. flag (true, else absent) says a flag's picture was saved
+##       in one of the two, and its time is in them. Under a software renderer (tools/ci/playlog_test.sh picture)
+##       floor 0 took frame_ms 1402 and next_ms 5600: the first drawing fell into the frame after the build. On a
+##       real graphics card, where it falls is not known
 ##   quit
 ## A stall is one frame longer than STALL_MS in real time. The two frames after a line of BUILT (the frame in which
 ## the game builds a place or wakes the companion, and the one after it) are its own work behind a loading screen
 ## or at a menu: they are not stalls, and first_draw says how long they took. Nor is the frame in which a flag
-## saves its picture a stall; that one is written nowhere.
+## saves its picture a stall; outside those two frames it is written nowhere.
 ## Floor -1 is the town. The file is user://ashroot_playlog.jsonl and grows by about 100 KB an hour of play;
 ## each line is added at the end of the file as it is then, so two games writing at once both keep their lines.
 ## The pictures go to user://flags/. tools/playlog_report.py turns the file into a short report.
@@ -39,7 +42,7 @@ const FLAGS := "user://flags"
 const TEST_FLAGS := "user://flags_test"
 const STALL_MS := 250.0          # one frame longer than this, in real time, is written down as a stall
 ## The lines written in the very frame a place was built in (or the companion woken): neither that frame nor the
-## next, in one of which what was built is drawn for the first time, is a stall. Both are written as first_draw.
+## next is a stall. Both are written as one first_draw line (see the list of lines above).
 const BUILT := ["floor_enter", "town_enter", "dive_enter", "lab_enter", "companion_wake"]
 
 var path := PATH
@@ -50,6 +53,8 @@ var _last_ms := -1
 var _unwatched := 0              # frames the stall watch lets pass without measuring (see BUILT)
 var _drawing_after := ""         # the line of BUILT whose two frames are being measured for first_draw, or ""
 var _drawing_ms: Array[int] = [] # those frames measured so far
+var _drawing_flag := false       # a flag's picture was saved in one of those frames (its time is in them)
+var _flagged := false            # a flag's picture was saved since the last frame was measured
 
 
 func _ready() -> void:
@@ -81,9 +86,10 @@ func _exit_tree() -> void:
 ## True when it was written; false when the log could not be opened or written to.
 func event(kind: String, data: Dictionary = {}) -> bool:
 	if kind in BUILT:
-		_unwatched = 2          # this frame was spent building, and what was built is drawn in it or the next
+		_unwatched = 2          # this frame was spent building, and the next is the first after it: first_draw
 		_drawing_after = kind          # a place built again before both have passed: they are the later one's
 		_drawing_ms.clear()
+		_drawing_flag = false
 	if _file == null:
 		return false
 	var line := {"t": snappedf(float(Time.get_ticks_msec() - _launch_ms) / 1000.0, 0.01), "kind": kind}
@@ -102,6 +108,7 @@ func event(kind: String, data: Dictionary = {}) -> bool:
 ## Returns the picture's path, or "" when there is no renderer to take one from.
 func flag(note: String = "") -> String:
 	_unwatched = maxi(_unwatched, 1)          # the frame the picture is saved in is the game's own work, not a stall
+	_flagged = true          # and if it is one of the two frames of a first_draw, that line says so
 	var png := ""
 	if DisplayServer.get_name() != "headless":
 		var img: Image = get_viewport().get_texture().get_image()
@@ -166,17 +173,24 @@ func hero_hit(actor, amount, source) -> void:
 
 ## One frame took this long in real time. A frame the game spent on its own work (a place built and first drawn,
 ## the companion woken, a flag's picture saved: see _unwatched) is not a stall. The two after a line of BUILT are
-## written together as first_draw when the second has passed; a flag's frame is written nowhere.
+## written together as first_draw when the second has passed (with flag when a picture was saved in them); a
+## flag's frame outside them is written nowhere.
 func frame_took(ms: float) -> void:
+	var flagged := _flagged
+	_flagged = false
 	if _unwatched > 0:
 		_unwatched -= 1
 		if _drawing_after != "":
 			_drawing_ms.append(int(ms))
+			_drawing_flag = _drawing_flag or flagged
 			if _drawing_ms.size() == 2:
-				event("first_draw", {"after": _drawing_after, "frame_ms": _drawing_ms[0], "next_ms": _drawing_ms[1],
-					"floor": current_floor()})
+				var d := {"after": _drawing_after, "frame_ms": _drawing_ms[0], "next_ms": _drawing_ms[1], "floor": current_floor()}
+				if _drawing_flag:
+					d["flag"] = true          # F9 pressed as the place appeared: the picture's time is in these frames
+				event("first_draw", d)
 				_drawing_after = ""
 				_drawing_ms.clear()
+				_drawing_flag = false
 		return
 	if ms > STALL_MS:
 		event("stall", {"ms": int(ms), "floor": current_floor()})

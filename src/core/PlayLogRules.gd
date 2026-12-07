@@ -101,6 +101,17 @@ static func _of(events: Array, kind: String) -> Array:
 	return out
 
 
+## What first_draw lines say, for a test's printed line: "after frame_ms+next_ms" each, and "flag" if they say so.
+static func _said(draws: Array) -> String:
+	if draws.is_empty():
+		return "no first_draw"
+	var out := PackedStringArray()
+	for d in draws:
+		out.append("%s %d+%d ms%s" % [String(d.get("after", "?")), int(d.get("frame_ms", -1)), int(d.get("next_ms", -1)),
+			", flag %s" % str(d["flag"]) if d.has("flag") else ""])
+	return "; ".join(out)
+
+
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
@@ -245,13 +256,38 @@ static func all(bot) -> void:
 	# the floor's first drawing was written once, after its floor_enter, for the frame it was built in and the next;
 	# the flags since (by call, by F9, from the menu, and the frames fed by hand above) wrote none
 	var flag_draws: int = _of(read_log(), "first_draw").size() - draws_before_flags
+	# two cases fed by hand, frame by frame, as flag_frame does. A flag inside the two frames after a line of BUILT
+	# (F9 pressed while a place first appears): the first_draw is still written, and says a picture was saved in
+	# its frames, whose time is in them
+	var by_hand: int = _of(read_log(), "first_draw").size()
+	PlayLog.event("lab_enter")
+	PlayLog.frame_took(100.0)
+	PlayLog.flag("inside the first drawing")
+	PlayLog.frame_took(200.0)
+	var flagged: Array = _of(read_log(), "first_draw").slice(by_hand)
+	var flagged_draw: Dictionary = flagged[0] if flagged.size() == 1 else {}
+	# a second line of BUILT before the two frames of the first have passed: one first_draw, the later one's, with
+	# its own two frames only
+	by_hand = _of(read_log(), "first_draw").size()
+	PlayLog.event("lab_enter")
+	PlayLog.frame_took(110.0)
+	PlayLog.event("companion_wake", {"being": "self_test", "load_ms": 0, "files": []})
+	PlayLog.frame_took(120.0)
+	PlayLog.frame_took(130.0)
+	var again: Array = _of(read_log(), "first_draw").slice(by_hand)
+	var again_draw: Dictionary = again[0] if again.size() == 1 else {}
 	_ok(bot, "first_draw", drawn.size() == 1 and String(draw.get("after", "")) == "floor_enter"
 		and int(draw.get("frame_ms", -1)) >= build_ms and build_ms >= 0 and int(draw.get("next_ms", -1)) >= 0
-		and int(draw.get("floor", -9)) == 0 and draw_stalls == 0 and flag_draws == 0,
-		"floor 0 built in %d ms: %d first_draw line after its floor_enter%s, %d stall in those frames; the flags since wrote %d first_draw" % [
-			build_ms, drawn.size(), "" if draw.is_empty() else " (after %s, frame_ms %d, next_ms %d, floor %d)" % [
-				String(draw.get("after", "?")), int(draw.get("frame_ms", -1)), int(draw.get("next_ms", -1)), int(draw.get("floor", -9))],
-			draw_stalls, flag_draws])
+		and int(draw.get("floor", -9)) == 0 and not draw.has("flag") and draw_stalls == 0 and flag_draws == 0
+		and flagged.size() == 1 and flagged_draw.get("flag", false) == true and int(flagged_draw.get("frame_ms", -1)) == 100
+		and int(flagged_draw.get("next_ms", -1)) == 200
+		and again.size() == 1 and String(again_draw.get("after", "")) == "companion_wake" and int(again_draw.get("frame_ms", -1)) == 120
+		and int(again_draw.get("next_ms", -1)) == 130,
+		"floor 0 built in %d ms: %d first_draw line after its floor_enter%s, %d stall in those frames; the flags since wrote %d first_draw; a flag inside the two frames: %s; a second line of BUILT inside them: %s" % [
+			build_ms, drawn.size(), "" if draw.is_empty() else " (after %s, frame_ms %d, next_ms %d, floor %d%s)" % [
+				String(draw.get("after", "?")), int(draw.get("frame_ms", -1)), int(draw.get("next_ms", -1)), int(draw.get("floor", -9)),
+				", flag" if draw.has("flag") else ""],
+			draw_stalls, flag_draws, _said(flagged), _said(again)])
 	# a model read from disk in the middle of play is a hitch: it is written down with its name
 	Assets.reads.append({"file": "self_test_model.glb", "ms": 321})
 	await bot._frames(2)

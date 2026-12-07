@@ -138,8 +138,10 @@ DEATH_GUESS = [
     {"t": 702.0, "kind": "quit"},
 ]
 
-# A newer game writes the two frames after each place was built: the town, floor 0, then floor 1, whose frame after
-# its building frame is the session's longest (900 ms). The Rig Lab opened from the title has its own.
+# A newer game writes the two frames after each place was built: the town, floor 0 (F9 pressed as it appeared, so
+# a flag's picture was saved in its two frames), then floor 1, whose frame after its building frame is the first
+# session's longest (900 ms). The Rig Lab opened from the title has its own. In the second session the longest such
+# frame follows the second hero's waking, which is no place built.
 FIRST_DRAW = [
     {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-07 10:00:00", "save": "ok"},
     {"t": 0.5, "kind": "lab_enter"},
@@ -148,10 +150,53 @@ FIRST_DRAW = [
     {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
     {"t": 3.6, "kind": "first_draw", "after": "town_enter", "frame_ms": 1600, "next_ms": 40, "floor": -1},
     {"t": 62.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
-    {"t": 62.9, "kind": "first_draw", "after": "floor_enter", "frame_ms": 850, "next_ms": 30, "floor": 0},
+    {"t": 62.8, "kind": "flag", "floor": 0, "hp": 100.0, "x": 1.0, "z": 2.0, "png": ""},
+    {"t": 62.9, "kind": "first_draw", "after": "floor_enter", "frame_ms": 850, "next_ms": 30, "floor": 0, "flag": True},
     {"t": 122.0, "kind": "floor_enter", "floor": 1, "name": "The Emerald Mines", "build_ms": 12000, "load_ms": 11000, "files": []},
     {"t": 135.0, "kind": "first_draw", "after": "floor_enter", "frame_ms": 12100, "next_ms": 900, "floor": 1},
     {"t": 182.0, "kind": "quit"},
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-07 13:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1400, "load_ms": 1000, "files": []},
+    {"t": 3.5, "kind": "first_draw", "after": "town_enter", "frame_ms": 1450, "next_ms": 50, "floor": -1},
+    {"t": 30.0, "kind": "companion_wake", "being": "knight", "load_ms": 300, "files": []},
+    {"t": 31.0, "kind": "first_draw", "after": "companion_wake", "frame_ms": 320, "next_ms": 700, "floor": -1},
+    {"t": 60.0, "kind": "quit"},
+]
+
+# What the report printed for LOG (a log without first_draw lines) before first_draw existed, but for its first
+# line, which names the file: an older log must read exactly so
+OLD_LOG_SAID = [
+    "13 lines read, 0 not readable",
+    "sessions: 1   lives begun: 1   played: 5.0 minutes",
+    "  session 1: 2026-12-02 12:00:00, version 1.1.0, 5.0 minutes",
+    "The saved world could not be read as it should at a launch: restored, the damaged file was kept as ashroot_save.broken_20261202_120000.json",
+    "",
+    "Deaths: 0",
+    "",
+    "Damage taken, by source: 5 in all",
+    "  Goblin Scout                 5.0 in 1 hits",
+    "",
+    "Minutes in each place",
+    "  the Dive    1.0",
+    "  town        2.0",
+    "  floor 0     1.0",
+    "  floor 1     1.0",
+    "",
+    "Loading: how long each place took to appear behind its loading screen (the game stands still for it)",
+    "  the Dive 1 time, median 0.6 s, longest 0.6 s of which 0.5 s reading models from disk",
+    "  town     2 times, median 1.4 s, longest 1.5 s of which 1.1 s reading models from disk",
+    "  floor 0  1 time, median 0.8 s, longest 0.8 s of which 0.7 s reading models from disk",
+    "  floor 1  1 time, median 12.0 s, longest 12.0 s of which 11.0 s reading models from disk   <- over 10 s",
+    "",
+    "Models read from disk in the middle of play (each one a hitch; there should be none): 1",
+    "  floor 0  item_flask.glb 40 ms",
+    "",
+    "Stalls in play (a frame over 250 ms): 2",
+    "  the Dive 1, the longest 400 ms",
+    "  floor 0  1, the longest 300 ms",
+    "",
+    "Flags (F9): 0",
 ]
 
 # A minute on floor 0; then the title, where a model is read, and the Rig Lab, where another is: neither is play.
@@ -327,25 +372,34 @@ def main():
        and "second hero" in guess[0],
        "floor 0 %.1f; [%s]" % (got["floor 0"], guess[0].strip() if guess else "the ten minutes after the death are said nowhere"))
 
-    # the two frames after each place was built are shown beside how long it took to appear, and the longest frame
-    # after a building frame is named with its place; a log from an older game, without them, reads as before
+    # the two frames after each place was built are shown beside how long it took to appear (and whether a flag's
+    # picture was saved in them), and each session's longest frame after a building frame is named with what was
+    # built; a log from an older game, without them, reads exactly as before
     text = report(FIRST_DRAW).stdout
     loading = section(text, "Loading")
     town = row(loading, "town")
+    first = row(loading, "floor 0")
     deep = row(loading, "floor 1")
-    longest = [line for line in loading if "900 ms" in line and "floor 1" in line and not line.strip().startswith("floor 1")]
+    longest = [line for line in loading if line.strip().startswith("session 1:")]
+    woken = [line for line in loading if line.strip().startswith("session 2:")]
     unread = [line for line in text.splitlines() if line.startswith("Lines of kinds")]
-    old = section(report(LOG).stdout, "Loading")
-    ok("first_draw", "1600 ms" in town and "40 ms" in town and "12100 ms" in deep and "900 ms" in deep and len(longest) == 1
-       and not unread and len(old) == 5 and not any("frame" in line for line in old),
-       "town [%s]; floor 1 [%s]; the longest [%s]; %s; an older log's Loading: %d lines, %d speak of frames" % (
-           town.strip(), deep.strip(), longest[0].strip() if longest else "not named", unread[0] if unread else "first_draw is read",
-           len(old), sum(1 for line in old if "frame" in line)))
+    old = report(LOG).stdout.splitlines()[1:]
+    differ = [i for i in range(max(len(old), len(OLD_LOG_SAID))) if i >= len(old) or i >= len(OLD_LOG_SAID) or old[i] != OLD_LOG_SAID[i]]
+    ok("first_draw", "1600 ms" in town and "40 ms" in town and "flag" not in town and "flag's picture" in first
+       and "12100 ms" in deep and "900 ms" in deep and "flag" not in deep
+       and len(longest) == 1 and "900 ms" in longest[0] and "floor 1" in longest[0]
+       and len(woken) == 1 and "700 ms" in woken[0] and "second hero" in woken[0] and "town" not in woken[0] and "place" not in woken[0]
+       and not any("first_draw" in line for line in unread) and not differ,
+       "town [%s]; floor 0 [%s]; floor 1 [%s]; [%s]; [%s]; %s; an older log's report: %s" % (
+           town.strip(), first.strip(), deep.strip(), longest[0].strip() if longest else "session 1 not named",
+           woken[0].strip() if woken else "session 2 not named", "first_draw unread" if any("first_draw" in line for line in unread) else "first_draw is read",
+           "as before" if not differ else "line %d differs: [%s]" % (differ[0] + 2, old[differ[0]] if differ[0] < len(old) else "none")))
 
     # a model read on the title or in a lab is not play: not counted as read in the middle of play
     reads = section(report(TITLE_READS).stdout, "Models read from disk")
     away = [line for line in reads[1:] if "title" in line]
-    ok("title_reads", bool(reads) and reads[0].rstrip().endswith(": 0") and len(away) == 1 and "2" in away[0] and "not play" in away[0],
+    ok("title_reads", bool(reads) and reads[0].rstrip().endswith(": 0") and len(reads) == 2 and len(away) == 1
+       and away[0].strip().startswith("and 2 on the title or in a lab") and "not play" in away[0],
        " | ".join(line.strip() for line in reads) if reads else "no such section")
 
     # a session without a quit line may still be running when the report is made: it is not said to have ended
