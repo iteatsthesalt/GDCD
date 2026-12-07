@@ -397,9 +397,70 @@ only; the same histories as the Knight, who wears no set piece; kinds of things 
 ten probe runs. The product is the cause with the run that proves it, or the list of what was ruled out and
 what is left.
 
-**Part B: only if Part A names a cause.** The fix where the cause lives, with a test that failed first (a
-headless one if the cause can be seen without a renderer), then the verification Task 6 could not pass:
-`tools/ci/perf_shots.sh 2 6 "" town,fall,mines` and `tools/ci/perf_shots.sh 2 6 "" mines` give the same Mines
-line in triangles and draws. Video memory: either the caches are emptied between places by the probe, or the
-documents say that a full run reads the long session and a single place does not. The files are named by
-Part A's finding; the controller writes Part B's brief from it.
+**Part A's finding (7 December; `task-9a-report.md` in the plan's workspace; nothing committed).** Two causes,
+both in how the probe measures, neither a fault of the game:
+
+1. The engine's occlusion culling (on in `project.godot`; every floor gives it its walls as an occluder, the
+   town has none) shifts its test by one of nine offsets chosen by `Engine.get_frames_drawn() % 9`, and goes
+   on drawing for nine frames whatever passed the test once. The probe entered a place at whatever frame count
+   the places before had left, so the same scene, frame for frame, was drawn with a room behind walls (seven
+   objects, 310,380 triangles) in other measured frames. With the frame count brought to a fixed value modulo
+   9 before each entry (tried as a switch), the Mines after the Fall, and after the town and the Fall, read
+   what the Mines read alone: 5,359,625 / 10,424,187 / 215.
+2. The HUD's line of controls (`main.hud.show_help`) is on screen in the arrival frames of whatever floor is
+   visited first and off afterwards (the bot's `_goto` turns it off at the first view): two canvas draws.
+
+Found on the way: the size of the engine's occlusion buffer comes from the machine's number of threads, so the
+triangles read here are those of a two-thread machine (with the buffer of eight threads, set by hand, the
+Mines' view read 1.02 million triangles fewer).
+
+**Part B: the fix (in the fix tree).**
+
+**Files:**
+- Modify: `src/core/PerfProbe.gd` (`run`, two constants, one pure function, two rules; its header),
+  `tools/ci/perf_shots.sh` (modes `compare` and `repeat`; its header)
+- Modify: `README.md`, `docs/DESIGN.md`, `AI_HANDOFF.md` (the tests table; the probe's method and its numbers)
+
+**Interfaces:**
+- Consumes: `PerfProbe.run`, `rules`, `RULES` (4 today), the scene `perfrules`, `main.hud.show_help`,
+  `Engine.get_frames_drawn()`, the lines `PERF <place> q=... view=... shadow=... draws=... vmem=... tex=...`.
+- Produces: `const JITTER_CYCLE := 9`, `const ENTRY_PHASE := 6`, `static func frames_to_phase(drawn: int) -> int`;
+  `PERF TEST phase` and `PERF TEST hint` (`RULES := 6`); `tools/ci/perf_shots.sh compare <log a> <log b>
+  <fields>` and `tools/ci/perf_shots.sh repeat [places] [place alone]`, each ending in one line
+  `PERF TEST repeat: ... -> ok|FAILED`.
+
+- [ ] **Step 1: test first, headless, in `perfrules`: `PERF TEST phase`.** For every frame count n from 0 to
+  26: n plus `frames_to_phase(n)` is `ENTRY_PHASE` modulo `JITTER_CYCLE`, and the wait is 0 to 8. Written
+  against a function that returns 0, which is what the probe does today, it says FAILED.
+- [ ] **Step 2: test first, headless: `PERF TEST hint`.** With `main.hud.show_help` set to 12.0: what the probe
+  does before an entry, then the Fall entered as the rule `arrival` enters it, then the 20 frames the probe
+  waits: `main.hud.show_help` is 0. Today it is above 10: FAILED.
+- [ ] **Step 3: the fix in `run`,** between freeing the place before and setting the seed:
+  `main.hud.show_help = 0.0`, then wait `frames_to_phase(Engine.get_frames_drawn())` frames, counted (never a
+  `while` on the engine's counter: without a renderer it stands at 0). `ENTRY_PHASE := 6` puts every seed at
+  a count of 7 modulo 9, which keeps today's reading of whatever is visited first. The comment there says why
+  (the engine's nine offsets and its nine frames of grace), and that the 9 is the engine's (4.7.2) and no
+  interface gives it.
+- [ ] **Step 4: `tools/ci/perf_shots.sh compare <log a> <log b> <fields>`.** For every place whose
+  `PERF <place> q=` line is in both logs, the named fields (of `view shadow draws vmem tex`) are equal; it
+  prints each difference and one line `PERF TEST repeat: ... -> ok|FAILED`, and it fails when the two logs
+  share no place. See it FAILED on Task 6's saved logs (`/home/claude/tmp/fix_6/run1_plain.log` against
+  `run3_mines.log`, fields `view shadow draws`: the Mines' view 5051861 against 5359625) and ok on
+  `run1_plain.log` against `run2_stills.log` with all five fields.
+- [ ] **Step 5: `tools/ci/perf_shots.sh repeat [places] [place alone]`** (default: all seven places, and
+  `mines`). Three probe runs one after another: the places without stills; the same with stills, into a
+  scratch folder it empties afterwards; the one place alone. Then `compare` twice: with against without
+  stills on all five fields; the place alone against the places on `view shadow draws` (video memory is left
+  out there and the mode says why: the game's caches outlive a place, so a full run reads the long session).
+  It ends with one `PERF TEST repeat` line and exits 0 only on ok. It never runs two Godots at once.
+- [ ] **Step 6: verify, software-rendered** (about 80 minutes; in the background; nothing else with Godot
+  meanwhile): `/home/claude/audit/lock_run.sh tools/ci/perf_shots.sh repeat`. It must end
+  `PERF TEST repeat: ... -> ok`, and in each of its three runs every place's `PERF TEST` line and the last
+  line (`PERF TEST all`, or `PERF TEST part` for the place alone) must say ok. All lines go into the report.
+- [ ] **Step 7: documents, then commit.** The method (the frame count brought to a fixed phase before each
+  place, and why; what `repeat` checks and how long it takes; that the triangles read here are those of this
+  machine's two threads, by the engine's sizing of its occlusion buffer, shown by setting the buffer by hand
+  and not on another machine; that the owner's card measures 120 frames a view, more than the engine's cycle
+  of nine). The seven places' numbers from step 6's run without stills, wherever the documents give the
+  probe's numbers as current (entries under a date stay as they are). The tests table: six rules, and the
+  `repeat` mode.
