@@ -1,5 +1,6 @@
 @echo off
-setlocal
+rem Delayed expansion off, whatever this PC's default (finding 7.6): the C# source below holds "!=".
+setlocal DisableDelayedExpansion
 rem ASHROOT: tests for play.bat and perf_test.bat, for whoever has Windows. It has never run yet.
 rem Best run from a Command Prompt, so that its lines stay on screen:
 rem   tools\ci\bat_test.bat
@@ -11,15 +12,17 @@ rem Where a case needs Godot to run, a stand-in for Godot takes its place: fake_
 rem lines of C# that this file writes and compiles once with the C# compiler that Windows carries (.NET
 rem Framework 4, CSC below). The stand-in writes godot_ran.txt into the case's folder (the variable FAKE_CASE)
 rem to show it was started, copies the case's log.txt, if there is one, to the file named after --log-file,
+rem adds a line to the file the variable FAKE_PLAYLOG names, when it is set, as the game adds to its play log,
 rem and ends with code 0. It must be a program: the two files start Godot with start /wait and a quoted
 rem argument after it, which cannot start a batch file. Where the compiler is missing, each case that needs
 rem the stand-in says so and fails.
 rem
-rem First three premises: what cmd.exe does that the two files rest on. Then the five cases of
-rem docs/reviews_2026-12-06/phase2.md, findings I5 and I6 (godot_folder, not_imported, no_log, perf_cut), and
-rem script_error, from the plan's ruling that a script error is never a success.
+rem First three premises: what cmd.exe does that the two files rest on. Then the seven cases of
+rem docs/reviews_2026-12-06/phase2.md, findings I5 and I6 (godot_folder, not_imported, no_log, perf_cut),
+rem script_error, from the plan's ruling that a script error is never a success, and stale_copy and
+rem stale_report, findings 7.2 and 7.3 of docs/reviews_2026-12-06/deferred.md (an old file that cannot go).
 rem Prints one line each, BAT TEST name: what was checked, ending in ok or FAILED; then BAT TEST all.
-rem Ends with 0 when all eight are ok.
+rem Ends with 0 when all ten are ok.
 
 rem A variable named ERRORLEVEL would hide the real one (Microsoft's page on "if").
 set "ERRORLEVEL="
@@ -52,9 +55,11 @@ call :not_imported
 call :no_log
 call :perf_cut
 call :script_error
+call :stale_copy
+call :stale_report
 
-if "%FAILS%"=="0" echo BAT TEST all: 8 cases, 0 failed -^> ok
-if not "%FAILS%"=="0" echo BAT TEST all: 8 cases, %FAILS% failed -^> FAILED
+if "%FAILS%"=="0" echo BAT TEST all: 10 cases, 0 failed -^> ok
+if not "%FAILS%"=="0" echo BAT TEST all: 10 cases, %FAILS% failed -^> FAILED
 if "%FAILS%"=="0" set "RESULT=0"
 goto :end
 
@@ -82,6 +87,8 @@ echo         File.WriteAllText(Path.Combine(c, "godot_ran.txt"), "ran"); >> "%SR
 echo         string log = Path.Combine(c, "log.txt"); >> "%SRC%"
 echo         int k = Array.IndexOf(args, "--log-file"); >> "%SRC%"
 echo         if (File.Exists(log)) if (k != -1) if (k + 1 != args.Length) File.Copy(log, args[k + 1], true); >> "%SRC%"
+echo         string grow = Environment.GetEnvironmentVariable("FAKE_PLAYLOG"); >> "%SRC%"
+echo         if (grow != null) File.AppendAllText(grow, "{}" + Environment.NewLine); >> "%SRC%"
 echo         return 0; >> "%SRC%"
 echo     } >> "%SRC%"
 echo } >> "%SRC%"
@@ -100,11 +107,12 @@ exit /b 0
 
 :premise_folder_test
 rem play.bat and perf_test.bat take a name with a backslash at its end to exist only when it is a folder.
-rem Review "try on Windows" item 1: true for the Windows folder, false for notepad.exe in it.
+rem Review "try on Windows" item 1: true for the Windows folder, false for cmd.exe, which ComSpec names and
+rem every Windows has (finding 7.7). The test that cmd.exe is there comes last, so that its reason is the one shown.
 set "BAD="
-if not exist "%SystemRoot%\notepad.exe" set "BAD=there is no notepad.exe in the Windows folder to test with"
-if exist "%SystemRoot%\notepad.exe\" set "BAD=a file with a backslash after its name was taken for a folder"
+if exist "%ComSpec%\" set "BAD=a file with a backslash after its name was taken for a folder"
 if not exist "%SystemRoot%\" set "BAD=a folder with a backslash after its name was not found"
+if not exist "%ComSpec%" set "BAD=ComSpec names no file to test with: %ComSpec%"
 call :verdict premise_folder_test "a backslash after a name finds the folder and not the file"
 exit /b 0
 
@@ -227,6 +235,53 @@ call :has "%P%\perf_report.txt" "script errors in this run: 1." "perf_report.txt
 call :has "%C%\out_perf.txt" "the game's verdict is ok" "perf_test.bat did not tell the game's verdict"
 call :lacks "%C%\out_perf.txt" "%PERF_OK%" "perf_test.bat printed its success text"
 call :verdict script_error "perf_test.bat counted the script error, told the verdict, and did not say ok"
+exit /b 0
+
+:stale_copy
+rem 7.2: playlogs\ holds the copy of an earlier game's play log, and it cannot be replaced: it is read-only.
+rem Godot runs, the play log grows and Godot ends with 0, so only the failed copy is wrong. play.bat must say
+rem the copy failed, must not print its success text over the old copy, and must end with 1.
+call :project stale_copy imported
+if not exist "%STANDIN%" call :no_standin stale_copy
+if not exist "%STANDIN%" exit /b 0
+set "APPDATA_KEPT=%APPDATA%"
+set "APPDATA=%C%\appdata"
+mkdir "%C%\appdata\Godot\app_userdata\ASHROOT"
+echo {} > "%C%\appdata\Godot\app_userdata\ASHROOT\ashroot_playlog.jsonl"
+set "FAKE_PLAYLOG=%C%\appdata\Godot\app_userdata\ASHROOT\ashroot_playlog.jsonl"
+mkdir "%P%\playlogs"
+echo {} > "%P%\playlogs\ashroot_playlog.jsonl"
+attrib +r "%P%\playlogs\ashroot_playlog.jsonl"
+call "%P%\play.bat" "%STANDIN%" < nul > "%C%\out_play.txt" 2>&1
+set "CODE=%errorlevel%"
+set "APPDATA=%APPDATA_KEPT%"
+set "FAKE_PLAYLOG="
+attrib -r "%P%\playlogs\ashroot_playlog.jsonl"
+set "BAD="
+call :has "%C%\out_play.txt" "The play log could not be copied" "play.bat did not say the copy failed"
+call :lacks "%C%\out_play.txt" "%PLAY_OK%" "play.bat printed its success text over the old copy"
+if not "%CODE%"=="1" set "BAD=play.bat ended with %CODE%, not 1"
+if not exist "%C%\godot_ran.txt" set "BAD=the stand-in for Godot was never started"
+call :verdict stale_copy "play.bat said the copy failed, kept quiet about success, and ended with 1"
+exit /b 0
+
+:stale_report
+rem 7.3: an earlier run's perf_report.txt, with an ok line in it, cannot be deleted: it is read-only.
+rem perf_test.bat must say so, start nothing, not show the old report, and end with 1.
+call :project stale_report imported
+if not exist "%STANDIN%" call :no_standin stale_report
+if not exist "%STANDIN%" exit /b 0
+echo %PERF_OK% An earlier run, made by bat_test > "%P%\perf_report.txt"
+attrib +r "%P%\perf_report.txt"
+call "%P%\perf_test.bat" "%STANDIN%" < nul > "%C%\out_perf.txt" 2>&1
+set "CODE=%errorlevel%"
+attrib -r "%P%\perf_report.txt"
+set "BAD="
+call :has "%C%\out_perf.txt" "could not be deleted" "perf_test.bat did not say the old report could not be deleted"
+call :lacks "%C%\out_perf.txt" "%PERF_OK%" "perf_test.bat showed the old report's ok line"
+if not "%CODE%"=="1" set "BAD=perf_test.bat ended with %CODE%, not 1"
+if exist "%C%\godot_ran.txt" set "BAD=Godot was started all the same"
+call :verdict stale_report "perf_test.bat said the old report could not be deleted, ran nothing, ended with 1"
 exit /b 0
 
 :project

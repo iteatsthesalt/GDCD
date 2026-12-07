@@ -49,11 +49,11 @@ for %%F in ("%LOG%") do set "SIZE_AFTER=%%~zF"
 if not exist "%HERE%playlogs" mkdir "%HERE%playlogs"
 rem an empty .gdignore keeps Godot from importing the pictures as game textures
 if not exist "%HERE%playlogs\.gdignore" type nul > "%HERE%playlogs\.gdignore"
-rem The copy is made anew: if it is there afterwards, the copy worked. The log itself stays in Godot's folder.
-if exist "%COPY%" del "%COPY%"
+rem copy ends with 1 when it could not write the copy, read on the very next line. An older copy can still be
+rem there then (finding 7.2), so whether a copy exists says nothing. The log itself stays in Godot's folder.
 copy /y "%LOG%" "%COPY%" > nul
+if errorlevel 1 goto :not_copied
 if exist "%DATA%\flags\*.png" xcopy /y /q /i "%DATA%\flags\*.png" "%HERE%playlogs\flags\" > nul
-if not exist "%COPY%" goto :not_copied
 
 rem BAD becomes 1 when something went wrong that still left a play log to copy.
 set "BAD=0"
@@ -89,7 +89,8 @@ echo Godot ended with code %CODE%. If no game window opened, check that "%GODOT%
 goto :end
 
 :not_copied
-echo The play log could not be copied into "%HERE%playlogs". It is still in "%DATA%".
+echo The play log could not be copied into "%HERE%playlogs", nor the flagged pictures. Both are still in "%DATA%".
+if exist "%COPY%" echo The play log already in "%HERE%playlogs" is not this game's whole play log.
 goto :end
 
 :end
