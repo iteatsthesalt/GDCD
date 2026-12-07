@@ -56,9 +56,18 @@ the screen and marks the spot, for anything that looks or feels wrong.
   time after a death that seems the last hero's is put on a line of its own, marked as a guess), how long each place took to load (one over ten seconds is marked), stalls in play and
   flags (each with its session and its place).
 - `perf_test.bat` lets the game walk through all seven places by itself and writes `perf_report.txt`: what each
-  place asks of this PC's graphics card, and the frames a second it reached.
+  place asks of this PC's graphics card, and the frames a second it reached. Below the game's lines it adds its
+  own, which begin with `perf_test.bat:`: the game's verdict (`PERF TEST all`) in plain words, the number of
+  script errors in the run (the whole log is `perf_report_full.txt`), and last `ok` or `FAILED` for the run.
 - Both look for Godot 4.7.2 in this order: an .exe dragged onto the file, `Godot_v4.7.2-stable_win64.exe` in or
-  beside the project folder, `godot` on the PATH. They have not been run on Windows yet.
+  beside the project folder, `godot` on the PATH. A folder of that name, as Windows' "Extract All" makes of the
+  Godot zip, is looked into for the .exe. Instead of their success text they say what went wrong: Godot not
+  found, a copy never imported (no `.godot\global_script_class_cache.cfg`), no log written, Godot ending with
+  an error code, and for `perf_test.bat` a run without its verdict line or with script errors.
+- **None of this has been run on Windows yet**: not `play.bat`, not `perf_test.bat`, and not their tests,
+  `tools\ci\bat_test.bat` (five cases, run with a stand-in for Godot). What can be checked without Windows is
+  checked by `python3 tools/ci/bat_check.py`: every line of the three files ends in CR LF, and none is longer
+  than cmd.exe allows.
 - The log itself is `ashroot_playlog.jsonl` in Godot's user folder for the project
   (`%APPDATA%\Godot\app_userdata\ASHROOT\` on Windows). `src/autoload/PlayLog.gd` lists the kinds of line.
 
@@ -341,6 +350,8 @@ tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics set
 python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
+python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF) and line lengths
+tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, five cases; Windows only, never run yet
 ```
 
 Each of the six scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the

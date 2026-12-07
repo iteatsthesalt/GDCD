@@ -68,6 +68,8 @@ be merged: push the PC history into this repository as its own branch, then merg
 | The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
 | The play-log report | `python3 tools/ci/report_test.py` (14 tests) | Python only |
 | Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |
+| The .bat files, without Windows | `python3 tools/ci/bat_check.py` (`BAT TEST crlf` and `BAT TEST line_length` for `play.bat`, `perf_test.bat` and `tools/ci/bat_test.bat`: every line ends in CR LF, which a copy zipped from a working tree may not have, so run it there too; none is longer than cmd.exe's 8191 characters). It reads the files only | Python only |
+| The .bat files, on Windows | `tools\ci\bat_test.bat` (5 cases, `godot_folder`, `not_imported`, `no_log`, `perf_cut`, `script_error`, with a stand-in for Godot; it starts no game). **Never run**: neither it nor `play.bat` and `perf_test.bat` has run on Windows | Windows |
 | Textures in GPU formats | `python3 tools/tex_modes.py check` (reads what was imported: FAILED between `apply` and the second import); its own test `python3 tools/ci/tex_modes_test.py` (3 tests, on textures it makes up) | an imported project; the test Python only |
 | Texture formats and quality | `godot --headless --path . -s tools/ci/tex_quality.gd` (2 minutes): `TEX TEST formats` (each texture in the format it asks for, normal maps included) and `TEX TEST quality` | an imported project |
 | Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate; it fails on a placeholder or a model that could not be read, `PERF TEST models`, on a place that did not come up as asked, and on a script error). It measures as the heaviest being, the Unwritten, unless `--at-being=` is given. A place reads the same with and without stills (`--at-shots`). The frame rate is judged on a real card only, over the views' frames. Its own tests: the scene `perfrules` (4 tests, `PERF TEST rules` the summary) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead. `perfrules` needs nothing |
@@ -126,7 +128,8 @@ list is newer.
 6. **Phase 2** (task 4), the part on the owner's PC. The play log, the F9 key, `play.bat` and `perf_test.bat`
    are built and tested in the cloud. Left: run `perf_test.bat` on the PC from a folder with a space in its
    name and read `perf_report.txt` (frames a second on the real card); the owner plays 20 minutes with
-   `play.bat`; read `playlogs\` with `tools/playlog_report.py`. The two .bat files have never run on Windows.
+   `play.bat`; read `playlogs\` with `tools/playlog_report.py`. The two .bat files have never run on Windows,
+   and neither have their tests: run `tools\ci\bat_test.bat` there first.
    The report's "Loading" section says how long each place took to appear on that PC.
 7. **Phase 3** (tasks 5 to 7). Loading (task 5): the hitches in the middle of play are gone since 2 December
    (see "Log"). What is left of it is reading in the background so that the loading screen keeps moving, and
