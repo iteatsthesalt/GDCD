@@ -7,6 +7,7 @@ extends RefCounted
 
 static var failed := 0
 static var ran := 0
+static var left_out: Array = []          # tests this run could not make, by name and why (see the summary line)
 
 
 static func _ok(bot, test: String, good: bool, detail: String) -> void:
@@ -14,6 +15,13 @@ static func _ok(bot, test: String, good: bool, detail: String) -> void:
 	if not good:
 		failed += 1
 	bot.say("PLAY TEST %s: %s -> %s" % [test, detail, "ok" if good else "FAILED"])
+
+
+## A test this run was told it cannot make. It is neither ok nor FAILED, is not counted as run, and the summary
+## names it.
+static func _left_out(bot, test: String, why: String) -> void:
+	left_out.append("%s (%s)" % [test, why])
+	bot.say("PLAY TEST %s: left out, not run: %s" % [test, why])
 
 
 ## Every line of the log as written to disk, oldest first. A line that is not JSON comes back as {}.
@@ -25,21 +33,15 @@ static func read_log() -> Array:
 	return out
 
 
-const FULL_MB_MAX := 8           # tools/ci/playlog_test.sh gives a disk of 1 MB; past this, it was no small disk
+const FULL_PATH := "user://playlog_full_test.bin"
+const FULL_MB_MAX := 40          # tools/ci/playlog_test.sh limits a file to 32 MB; past this, there was no limit
 
 
-## The scratch file on the small disk tools/ci/playlog_test.sh gives the game (PLAYLOG_FULL_DIR), or "".
-static func _full_path() -> String:
-	var dir := OS.get_environment("PLAYLOG_FULL_DIR")
-	return "" if dir == "" else dir.path_join("playlog_full_test.bin")
-
-
-## A file on a full disk: the small disk filled up, then the file opened again for one more line, which it will take
-## into its buffer and never write. Null without a small disk, or when it did not fill within FULL_MB_MAX.
+## A file as a full disk leaves it: filled up to the largest size a file may have here (tools/ci/playlog_test.sh
+## sets it with ulimit -f, and has a write past it fail instead of stopping the game), then opened again for one
+## more line, which it will take into its buffer and never write. Null when no limit was met within FULL_MB_MAX.
 static func _full_file() -> FileAccess:
-	var path := _full_path()
-	if path == "":
-		return null
+	var path := FULL_PATH
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return null
@@ -63,6 +65,34 @@ static func _full_file() -> FileAccess:
 	return again
 
 
+## PLAY TEST unwritten: F9 pressed while the log is a file on a full disk must not say the moment is in the log.
+## `how` is "limit" when the runner set a file size limit; anything else cannot make a full disk and fails.
+static func _unwritten(bot, main, how: String) -> void:
+	var full: FileAccess = _full_file() if how == "limit" else null
+	var full_ready: bool = full != null
+	var said := ""
+	if full_ready:
+		var real_log: FileAccess = PlayLog._file
+		PlayLog._file = full
+		var f9 := InputEventKey.new()
+		f9.physical_keycode = KEY_F9
+		f9.keycode = KEY_F9
+		f9.pressed = true
+		Input.parse_input_event(f9)
+		await bot._frames(3)
+		PlayLog._file = real_log
+		full = null
+		DirAccess.remove_absolute(FULL_PATH)
+		var toasts: Array = main.hud._toasts
+		said = String(toasts[-1][0]) if not toasts.is_empty() else ""
+	var why := "no file size limit was met (run it through tools/ci/playlog_test.sh, which sets one)"
+	if how != "limit":
+		why = "this run was not told how to make a full disk (run it through tools/ci/playlog_test.sh)"
+	_ok(bot, "unwritten", full_ready and said != "" and not said.contains("It is in the play log"),
+		"F9 pressed with a log that cannot be written: %s" % (("it said '%s'" % said) if said != "" else
+			("nothing was said" if full_ready else why)))
+
+
 static func _of(events: Array, kind: String) -> Array:
 	var out: Array = []
 	for e in events:
@@ -74,6 +104,7 @@ static func _of(events: Array, kind: String) -> Array:
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
+	left_out = []
 	var main = bot.main
 	main.close_all()
 	# a life, a floor, a foe
@@ -226,27 +257,13 @@ static func all(bot) -> void:
 			"kept" if theirs >= 0 else ("lost" if opened else "not added (the log could not be opened twice)"),
 			"after it" if ours > theirs and theirs >= 0 else ("written" if ours >= 0 else "missing"), torn])
 	# a log that cannot be written (a full disk): F9 does not say the moment is in it. A full disk takes a line into
-	# the file's buffer and then refuses it; tools/ci/playlog_test.sh gives the game a small disk to fill (_full_file)
-	var real_log: FileAccess = PlayLog._file
-	var full: FileAccess = _full_file()
-	var full_ready: bool = full != null
-	var said := ""
-	if full != null:
-		PlayLog._file = full
-		var f9 := InputEventKey.new()
-		f9.physical_keycode = KEY_F9
-		f9.keycode = KEY_F9
-		f9.pressed = true
-		Input.parse_input_event(f9)
-		await bot._frames(3)
-		PlayLog._file = real_log
-		full = null
-		DirAccess.remove_absolute(_full_path())
-		var toasts: Array = main.hud._toasts
-		said = String(toasts[-1][0]) if not toasts.is_empty() else ""
-	_ok(bot, "unwritten", full_ready and said != "" and not said.contains("It is in the play log"),
-		"F9 pressed with a log that cannot be written: %s" % (("it said '%s'" % said) if said != "" else
-			("nothing was said" if full_ready else "no full disk to try it on (run it through tools/ci/playlog_test.sh, which gives one)")))
+	# the file's buffer and then refuses it; tools/ci/playlog_test.sh says how this run can make one
+	# (PLAYLOG_FULL_DISK: "limit", a file size limit to fill a file up to; "none", the picture run, which has none)
+	var how := OS.get_environment("PLAYLOG_FULL_DISK")
+	if how == "none":
+		_left_out(bot, "unwritten", "it needs a full disk, made with a file size limit the software renderer cannot run under")
+	else:
+		await _unwritten(bot, main, how)
 	# the end of the life
 	var foe_name := String(foe.display_name)
 	var most: float = float(hero.max_hp)
@@ -324,4 +341,5 @@ static func all(bot) -> void:
 			shown_v = words.substr(words.rfind(" v") + 2).strip_edges()
 	_ok(bot, "version", project_v != "" and logged_v == project_v and shown_v == project_v,
 		"the project is version %s; the launch line says %s; the title screen shows %s" % [project_v, logged_v, shown_v if shown_v != "" else "none"])
-	bot.say("PLAY TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])
+	var gaps := "" if left_out.is_empty() else ", %d left out: %s" % [left_out.size(), "; ".join(PackedStringArray(left_out))]
+	bot.say("PLAY TEST all: %d run, %d failed%s -> %s" % [ran, failed, gaps, "ok" if failed == 0 else "FAILED"])
