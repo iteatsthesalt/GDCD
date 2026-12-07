@@ -6,7 +6,8 @@ run two at once, without anything being done twice or undone.
 
 ## How every AI uses this file
 
-1. **Read it first.** Then `README.md`. The plans are in `docs/plans_2026-11-29/` and `docs/plans_2026-12-06/`.
+1. **Read it first.** Then `README.md`. The plans are in `docs/plans_2026-11-29/`, `docs/plans_2026-12-06/` and
+   `docs/plans_2026-12-07/`.
 2. **Claim before you change anything.** Add an entry under "In progress": which AI you are, the date, your
    branch, and the files or areas you will touch.
 3. **Work on your own branch**, named `<ai>/<short-task>`, for example `claude/phase-1-fit-graphics-card`.
@@ -94,8 +95,15 @@ time: two ran it out of memory.
 
 ## In progress
 
-- Nothing is claimed. The branch `claude/review-fixes` was finished, tested and merged into `main` on
-  7 December 2026 (see the log).
+- **Claude, cloud session, since 7 December 2026, branch `claude/after-reviews`.** The plan
+  `docs/plans_2026-12-07/after_reviews.md`, six tasks from "Next up" 9 and 14: a copy of the save made at
+  launch, what Continue remembers, the first drawing of a place in the play log, the last reads from disk in
+  the middle of play, the `.bat` files, the screens in windows of other shapes. Files it touches: `src/autoload/Save.gd`
+  and `PlayLog.gd`, `src/core/SaveRules.gd`, `PlayLogRules.gd`, `LoadRules.gd`, `AutoBot.gd`, `Main.gd`
+  (`save_notice()` and where the second hero is woken), `src/world/Level.gd` and `Dungeon.gd`,
+  `src/actors/GearRig.gd`, scripts under `src/ui/`, `tools/playlog_report.py`, `play.bat`, `perf_test.bat` and
+  `tools/ci/`. The branch `claude/review-fixes` was finished, tested and merged into `main` on 7 December 2026
+  (see the log).
 
 ## Next up
 
