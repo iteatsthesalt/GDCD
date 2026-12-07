@@ -220,6 +220,13 @@ Answers `deferred.md` 2.1, 3.1 and 3.2.
   `REPORT TEST all: 17 run, 0 failed -> ok`.
 - [ ] **Step 7: Documents, then commit.**
 
+*Amended on 7 December, after this task's review (the rulings are in the plan's ledger).* A `first_draw`
+line carries one more field, `"flag": true`, only when a flag's picture was saved inside its two frames: a
+player who presses F9 at a freeze right after a loading screen flags that very drawing, so the line is kept
+and says so. The header of `PlayLog.gd` says what was seen of where the first drawing falls (with the
+software renderer, in the frame after the build) and that a real graphics card is not known. The wait of the
+older test `menu_sharp` was lengthened for a slow renderer; its assertion is as it was.
+
 ### Task 4: Nothing is read from disk in the middle of play, the rest
 
 Answers `bughunt.md` finding 9 and `deferred.md` O3.
