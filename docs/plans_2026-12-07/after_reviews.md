@@ -131,6 +131,14 @@ Answers `bughunt.md` finding 7 and `deferred.md` O1 and Final.1.
   `/home/claude/audit/lock_run.sh tools/ci/save_test.sh mutants` kills every line.
 - [ ] **Step 7: Documents, then commit.**
 
+*Amended on 7 December, after this task's review (the rulings are in the plan's ledger).* Two more tests were
+made, `launch_copy_stranded` and `told_later`: the suite has 26. `<save path>.launch.tmp` is a file the game
+reads too: a whole one is the newest copy made at launch and is used before `.launch`, because this code
+never renames onto a file that exists and the old copy must give up its name before the new one takes it. A
+burn removes `.bak`, `.launch` and `.launch.tmp` right after its write, whether or not that write went
+through, and again when a later write goes through. A step that fails before the play log has its file is
+kept and told once the log can take it.
+
 ### Task 2: What Continue remembers
 
 Answers `bughunt.md` finding 6.
@@ -147,8 +155,8 @@ Answers `bughunt.md` finding 6.
   its file and continues the saved life on the third floor, `floor_index` 2), `Save.add_chaos_lord(lord)`,
   `Save.lords_on(floor)`, `Save.pits_on(floor)`, `Save.monuments_on(floor)`, `Dungeon._world_memory()`,
   `<save path>.launch` from Task 1.
-- Produces: the test `world_memory` (25 tests in the suite), the line `SAVE TEST seed_kept` in the second
-  launch of the runner.
+- Produces: the test `world_memory` (27 tests in the suite: Task 1 left 26), the line `SAVE TEST seed_kept` in
+  the second launch of the runner.
 
 - [ ] **Step 1: Write `world_memory`** inside the flow of `second_launch`, after the life was continued: on
   the continued floor stand one foe that carries the saved lord (its kind and level those of the save), one
@@ -169,7 +177,7 @@ Answers `bughunt.md` finding 6.
 - [ ] **Step 4: Mutants.** At least: `Save.lords_on` gives nothing; `_world_memory` reads `kind`; the pit's
   corpse is not spawned.
 - [ ] **Step 5: Verify.** `/home/claude/audit/lock_run.sh tools/ci/save_test.sh` ends
-  `SAVE TEST all: 25 run, 0 failed -> ok` and `SAVE TEST everything: -> ok`; the mutants mode kills every line.
+  `SAVE TEST all: 27 run, 0 failed -> ok` and `SAVE TEST everything: -> ok`; the mutants mode kills every line.
 - [ ] **Step 6: Documents, then commit.**
 
 ### Task 3: The play log records the first drawing of a place
