@@ -13,8 +13,8 @@ var _timer := 0.0
 var _path := ""
 ## What load_game found: "none" (no save yet), "ok", "restored" (the save was missing or could not be read, the
 ## copy from just before it was used), "unreadable" (neither could be read, the world is new) or "stranded"
-## (there was no save, but the newest one lay whole in <name>.tmp, where a write that did not finish left it; it
-## was used).
+## (the save was missing or could not be read, but the newest one lay whole in <name>.tmp, where a write that did
+## not finish left it; it was used).
 var load_status := "none"
 ## Where the last save that could not be read was put, so that nothing overwrites it. "" if none was.
 var last_set_aside := ""
@@ -22,8 +22,9 @@ var last_set_aside := ""
 ## they stay where they are, and write() sets them aside first, whether they read by then or not, and saves
 ## nothing until it can.
 var left_in_place: Array = []
-## The step at which the last write failed, written once to the play log; "" once a write goes through cleanly.
-var _trouble := ""
+## The steps at which a write failed since the last write that went through cleanly, each written once to the
+## play log; emptied once a write goes through cleanly.
+var _trouble: Array = []
 
 
 func _ready() -> void:
@@ -100,25 +101,28 @@ func load_game() -> void:
 ## Read a save into `data` and say how it went: "none", "ok", "restored", "unreadable" or "stranded" (see
 ## load_status). A save that cannot be read is renamed to <name>.broken_<date>_<time>.json, and the copy of the
 ## save from just before it (<name>.bak) is used; if either cannot be renamed it is named in left_in_place, and
-## write() will not write over it. With no save but a whole one in <name>.tmp, that one is the newest.
+## write() will not write over it. Whenever the save path gives no world (no save, or one that cannot be read), a
+## whole save in <name>.tmp is the newest and is used before <name>.bak. A save that can be read is always used,
+## whatever lies in <name>.tmp.
 func read_from(path: String) -> String:
 	data = fresh()
 	last_set_aside = ""
 	left_in_place = []
 	var backup := path + ".bak"
-	if not FileAccess.file_exists(path):
-		var stranded = _parse(path + ".tmp")
-		if stranded != null:
-			_merge(data, stranded)
-			return "stranded"
-	if not FileAccess.file_exists(path) and not FileAccess.file_exists(backup):
-		return "none"
 	var parsed = _parse(path)
 	if parsed != null:
 		_merge(data, parsed)
 		return "ok"
+	var damaged: bool = FileAccess.file_exists(path)
 	if FileAccess.file_exists(path) and not _set_aside(path):
 		left_in_place.append(path)
+	# a whole save in .tmp was written by a write that did not finish, after .bak: it is the newer of the two
+	var stranded = _parse(path + ".tmp")
+	if stranded != null:
+		_merge(data, stranded)
+		return "stranded"
+	if not damaged and not FileAccess.file_exists(backup):
+		return "none"
 	parsed = _parse(backup)
 	if parsed != null:
 		_merge(data, parsed)
@@ -230,13 +234,14 @@ func write() -> void:
 		return
 	_dirty = false
 	if not noted:
-		_trouble = ""
+		_trouble.clear()
 
 
-## A step of a write went wrong: the play log is told once, not again until a write goes through cleanly.
+## A step of a write went wrong: the play log is told once for each step, not again until a write goes through
+## cleanly, even when two steps fail by turns.
 func _write_failed(step: String) -> void:
-	if step != _trouble:
-		_trouble = step
+	if not _trouble.has(step):
+		_trouble.append(step)
 		PlayLog.event("save_trouble", {"status": "not_written", "step": step})
 
 
