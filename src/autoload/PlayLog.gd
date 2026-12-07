@@ -15,9 +15,9 @@ extends Node
 ##       (a floor, the town, the Dive, the moments after the hero falls included): the title and the labs read
 ##       what they show, and that is not written
 ##   save_trouble: the saved world, two ways. At launch {status, kept}: it could not be read as it should
-##       (status restored, unreadable or stranded: see Save.load_status; kept is the damaged file set aside, or
-##       ""). Or {status: "not_written", step}: a step of a save failed (Save._write_failed), each step written
-##       once until a save goes through cleanly, however often it fails again
+##       (status restored, unreadable, stranded or from_launch: see Save.load_status; kept is the damaged file
+##       set aside, or ""). Or {status: "not_written", step}: a step of a save failed (Save._write_failed), each
+##       step written once until a save goes through cleanly, however often it fails again
 ##   hit_taken {by, amount, floor, who}                           death {killer, floor, lived_s, who}
 ##   boss_dead {boss}              stall {ms, floor}              flag {floor, hp, x, z, png, note}
 ##   quit

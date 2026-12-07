@@ -5,9 +5,11 @@
 #
 #   tools/ci/save_test.sh            the self-tests of src/core/SaveRules.gd (scene "saverules"), then the
 #                                    game is started twice in a row: the second start reads the first one's
-#                                    save and continues its life, without a script error
+#                                    save, keeps a copy of it (launch_made) and continues its life, without a
+#                                    script error
 #   tools/ci/save_test.sh mutants    break each rule on purpose, one at a time, and check that the test meant
-#                                    to notice says FAILED; every file is put back afterwards
+#                                    to notice says FAILED; every file is put back afterwards (a line for
+#                                    launch_made starts the game twice instead of the self-tests)
 #
 # Exits 0 when everything says ok. GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time.
 # Nothing here touches the real save: a self-test reads and writes its own file.
@@ -23,6 +25,13 @@ run() {   # run <log file>: the scene, without a window
   timeout 900 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-scene=saverules --at-time=600 --at-speed=5 --at-seed=77 > "$1" 2>&1
 }
 
+# launch_twice <log of the first> <log of the second>: a mortal life first (it leaves the Memorial something),
+# then the game again from its save; the second prints SAVE TEST launch_made for the copy it keeps at launch
+launch_twice() {
+  timeout 900 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-time=200 --at-speed=5 --at-seed=91 --at-god > "$1" 2>&1
+  timeout 900 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-time=200 --at-speed=5 --at-seed=92 --at-god --at-keep-save > "$2" 2>&1
+}
+
 if [ "${1:-}" != "mutants" ]; then
   LOG="$OUT/logs/saverules.log"
   run "$LOG"
@@ -33,17 +42,18 @@ if [ "${1:-}" != "mutants" ]; then
   BAD=0
   grep -q 'SAVE TEST all: .* -> ok' "$LOG" || BAD=1
   [ "$ERRS" = 0 ] || BAD=1
-  # twice in a row: a mortal life first (it leaves the Memorial something), then the game again from its save
+  # twice in a row
   A="$OUT/logs/save_launch_1.log"
   B="$OUT/logs/save_launch_2.log"
-  timeout 900 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-time=200 --at-speed=5 --at-seed=91 --at-god > "$A" 2>&1
-  timeout 900 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-time=200 --at-speed=5 --at-seed=92 --at-god --at-keep-save > "$B" 2>&1
+  launch_twice "$A" "$B"
   E1=$(grep -c 'SCRIPT ERROR' "$A")
   E2=$(grep -c 'SCRIPT ERROR' "$B")
   CONT=$(grep -o 'continued a saved life: .*' "$B" | head -1)
   DONE=$(grep -c ' done: ' "$B")
+  MADE=$(grep -o 'SAVE TEST launch_made: .*' "$B" | head -1)
+  echo "${MADE:-SAVE TEST launch_made: the second run printed no line -> FAILED}"
   VERDICT=ok
-  if [ "$E1" != 0 ] || [ "$E2" != 0 ] || [ -z "$CONT" ] || [ "$DONE" = 0 ]; then
+  if [ "$E1" != 0 ] || [ "$E2" != 0 ] || [ -z "$CONT" ] || [ "$DONE" = 0 ] || ! echo "$MADE" | grep -q -- '-> ok$'; then
     VERDICT=FAILED
     BAD=1
   fi
@@ -77,7 +87,11 @@ mutant() {   # mutant <file> <sed expression> <test that must fail>
     echo "[$t] MUTATION DID NOT APPLY | $f | $expr"
     return
   fi
-  run "$log"
+  if [ "$t" = launch_made ]; then
+    launch_twice "$OUT/logs/save_mutant_${TOTAL}_first.log" "$log"     # only a second launch can notice it
+  else
+    run "$log"
+  fi
   put_back
   cmp -s "$f" "$KEEP" || echo "[$t] NOT PUT BACK: $f"
   line=$(grep -o "SAVE TEST $t: .*" "$log" | tail -1)

@@ -12,9 +12,10 @@ var _dirty := false
 var _timer := 0.0
 var _path := ""
 ## What load_game found: "none" (no save yet), "ok", "restored" (the save was missing or could not be read, the
-## copy from just before it was used), "unreadable" (neither could be read, the world is new) or "stranded"
+## copy from just before it was used), "unreadable" (neither could be read, the world is new), "stranded"
 ## (the save was missing or could not be read, but the newest one lay whole in <name>.tmp, where a write that did
-## not finish left it; it was used).
+## not finish left it; it was used) or "from_launch" (the save and the copy from before both gave no world; the
+## copy of the save kept when the game was last started, <name>.launch, was used).
 var load_status := "none"
 ## Where the last save that could not be read was put, so that nothing overwrites it. "" if none was.
 var last_set_aside := ""
@@ -25,6 +26,8 @@ var left_in_place: Array = []
 ## The steps at which a write failed since the last write that went through cleanly, each written once to the
 ## play log; emptied once a write goes through cleanly.
 var _trouble: Array = []
+## A burn (wipe) is waiting for its write to go through; then the copies of the burned world are removed.
+var _burning := false
 
 
 func _ready() -> void:
@@ -96,14 +99,18 @@ func load_game() -> void:
 	if G.autotest and not OS.get_cmdline_user_args().has("--at-keep-save"):
 		return      # the self-test starts from a clean world, unless it is asked to start from its last save
 	load_status = read_from(save_path())
+	if load_status == "ok":
+		keep_launch_copy(save_path())
 
 
-## Read a save into `data` and say how it went: "none", "ok", "restored", "unreadable" or "stranded" (see
-## load_status). A save that cannot be read is renamed to <name>.broken_<date>_<time>.json, and the copy of the
-## save from just before it (<name>.bak) is used; if either cannot be renamed it is named in left_in_place, and
-## write() will not write over it. Whenever the save path gives no world (no save, or one that cannot be read), a
-## whole save in <name>.tmp is the newest and is used before <name>.bak. A save that can be read is always used,
-## whatever lies in <name>.tmp.
+## Read a save into `data` and say how it went: "none", "ok", "restored", "unreadable", "stranded" or
+## "from_launch" (see load_status). A save that cannot be read is renamed to <name>.broken_<date>_<time>.json, and
+## the copy of the save from just before it (<name>.bak) is used; if either cannot be renamed it is named in
+## left_in_place, and write() will not write over it. Whenever the save path gives no world (no save, or one that
+## cannot be read), a whole save in <name>.tmp is the newest and is used before <name>.bak. When the save, .tmp
+## and .bak all give no world, the copy kept at launch (<name>.launch, see keep_launch_copy) is used if it is
+## whole; one that is not is left where it is. A save that can be read is always used, whatever lies in
+## <name>.tmp.
 func read_from(path: String) -> String:
 	data = fresh()
 	last_set_aside = ""
@@ -122,6 +129,8 @@ func read_from(path: String) -> String:
 		_merge(data, stranded)
 		return "stranded"
 	if not damaged and not FileAccess.file_exists(backup):
+		if _use_launch_copy(path):
+			return "from_launch"
 		return "none"
 	parsed = _parse(backup)
 	if parsed != null:
@@ -129,7 +138,54 @@ func read_from(path: String) -> String:
 		return "restored"
 	if FileAccess.file_exists(backup) and not _set_aside(backup):
 		left_in_place.append(backup)
+	# the save and the copy from before gave no world (one power cut can take both): the copy kept at launch is older
+	if _use_launch_copy(path):
+		return "from_launch"
 	return "unreadable"
+
+
+## Use the copy of the save kept at launch (<name>.launch) when nothing newer gave a world. True if it was whole and
+## is now in `data`. A copy that cannot be read is passed over and left where it is: it is the game's own copy, and
+## the next launch that reads a good save replaces it.
+func _use_launch_copy(path: String) -> bool:
+	var launched = _parse(path + ".launch")
+	if launched == null:
+		return false
+	_merge(data, launched)
+	return true
+
+
+## Keep a copy of the save as it lies on disk, as <name>.launch; load_game makes it once a launch, after a save
+## that could be read. The copy from before (.bak) turns over at every write, about every two seconds in play, so a
+## power cut in the middle of one can take it together with the save; this copy is not written again until the
+## next launch. It is written beside the old one (<name>.launch.tmp), checked, and only then takes its place.
+## Every step is checked: when one fails the play log is told, false is returned, and the old copy stays as it
+## was (only if the last rename fails, after the old copy was removed, is the new one left whole in .launch.tmp
+## instead). A save that cannot be read is never copied (false, nothing told). Neither `data` nor the save changes.
+func keep_launch_copy(path: String) -> bool:
+	var copy := path + ".launch"
+	var fresh_copy := copy + ".tmp"
+	var text: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	var json := JSON.new()
+	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY or not json.data.has("world"):
+		return false
+	var f := FileAccess.open(fresh_copy, FileAccess.WRITE)
+	if f == null:
+		_write_failed("keep a copy of the save at launch")
+		return false
+	var stored: bool = f.store_string(text)
+	f.close()
+	if not stored or _parse(fresh_copy) == null:
+		_write_failed("keep a copy of the save at launch")
+		return false
+	# a rename goes to a name that is free (see write); the old copy goes only once the new one is whole beside it
+	if FileAccess.file_exists(copy) and DirAccess.remove_absolute(copy) != OK:
+		_write_failed("keep a copy of the save at launch")
+		return false
+	if DirAccess.rename_absolute(fresh_copy, copy) != OK:
+		_write_failed("keep a copy of the save at launch")
+		return false
+	return true
 
 
 ## The world in a save file, or null when the file is missing, cut short or not a save.
@@ -235,6 +291,8 @@ func write() -> void:
 	_dirty = false
 	if not noted:
 		_trouble.clear()
+	if _burning:
+		_remove_burned_copies()
 
 
 ## A step of a write went wrong: the play log is told once for each step, not again until a write goes through
@@ -245,15 +303,25 @@ func _write_failed(step: String) -> void:
 		PlayLog.event("save_trouble", {"status": "not_written", "step": step})
 
 
+## Burn the save: a new world, the settings kept. Burned is for good: once the new world's write goes through (now,
+## or at a later try if this one fails), write() removes the copy from before and the copy kept at launch, which
+## hold the burned world.
 func wipe() -> void:
 	var keep: Dictionary = data["settings"].duplicate(true)
 	data = fresh()
 	data["settings"] = keep
+	_burning = true
 	write()
-	# burned is for good: the write has just set the burned world beside the new save as the copy from before
-	if FileAccess.file_exists(save_path() + ".bak"):
-		DirAccess.remove_absolute(save_path() + ".bak")
 	changed.emit()
+
+
+## After a burn's write has gone through: remove the copies of the burned world. One that cannot be removed (another
+## program may hold it) is told to the play log and left; it is not tried again, so nothing loops.
+func _remove_burned_copies() -> void:
+	_burning = false
+	for copy in [save_path() + ".bak", save_path() + ".launch"]:
+		if FileAccess.file_exists(copy) and DirAccess.remove_absolute(copy) != OK:
+			_write_failed("remove the copies of the burned world")
 
 
 # --- shortcuts ----------------------------------------------------------------------------------

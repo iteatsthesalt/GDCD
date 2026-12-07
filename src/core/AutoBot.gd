@@ -687,12 +687,25 @@ func _process(delta: float) -> void:
 					if saved != null:
 						# a second launch: the life the save holds is taken up where it was left
 						say("continued a saved life: %s, level %d, floor %d" % [String(saved["name"]), int(saved["level"]), int(saved.get("floor", -1))])
+						say(_launch_made())
 						main.continue_life(saved)
 					else:
 						main.begin_life(being)
 				_go_phase("play")
 		"play":
 			_play(delta)
+
+
+## SAVE TEST launch_made (tools/ci/save_test.sh, second launch): this launch read a good save, so the copy of it
+## kept at launch must be whole and written by this launch, not left by an earlier run.
+func _launch_made() -> String:
+	var copy: String = Save.save_path() + ".launch"
+	var began: int = int(Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0)
+	var whole: bool = Save._parse(copy) != null
+	var made_now: bool = whole and FileAccess.get_modified_time(copy) >= began - 1
+	return "SAVE TEST launch_made: %s %s -> %s" % [copy.get_file(),
+		"is whole and was written at this launch" if made_now else ("is older than this launch" if whole else "is missing or not whole"),
+		"ok" if made_now else "FAILED"]
 
 
 func _go_phase(p: String) -> void:

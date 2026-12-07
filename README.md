@@ -378,4 +378,11 @@ copy cannot be read either, a new world begins and both files are kept. If a dam
 (another program holding it open), the title screen says that instead, and the game saves nothing until it can
 move it. If the copy from before cannot be moved, the new save takes the old one's place without a copy. A save
 that cannot be written is tried again two seconds later; trouble with a save is noted in the play log as
-`save_trouble`. "Burn the save" removes the copy from before as well.
+`save_trouble`.
+
+The copy from before changes at every save, about every two seconds in play, so a power cut can take it together
+with the save. So each start that reads a good save also keeps a copy of it as `ashroot_save.json.launch` (written
+beside it first, checked, then put in place; it is not written again until the next start). When the save, the
+`.tmp` file and the copy from before all give no world, the game goes on from that copy, as the world was when
+the game was last started, and the title screen says so. "Burn the save" removes the copy from before and the copy
+made at launch as well, once the new world has been saved.

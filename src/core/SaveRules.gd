@@ -386,6 +386,87 @@ static func all(bot) -> void:
 		"a world with 555 embers burned: the save holds %d, and the copy from before it %s" % [burned_embers,
 			"is gone" if old_copy == null else "still holds %d" % old_embers])
 
+	# a copy of the save made at launch outlives the save and the copy from before it, both torn by one power cut
+	_clean()
+	_put(path, _save_text(111))
+	var copied: bool = Save.keep_launch_copy(path)
+	var launch_copy = Save._parse(path + ".launch")
+	var launch_embers: int = int(launch_copy["bank"]["embers"]) if launch_copy != null else -1
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 222
+	Save.write()
+	Save.bank["embers"] = 333
+	Save.write()                                   # the save holds 333 now, and the copy from before it 222
+	_put(path, "{ torn")
+	_put(path + ".bak", "{ torn")
+	status = Save.read_from(path)
+	var torn_kept: int = 0
+	for name in DirAccess.open("user://").get_files():
+		if name.begins_with(Save.TEST_PATH.get_file().get_basename()) and name.contains(".broken_") and _text("user://" + name) == "{ torn":
+			torn_kept += 1
+	_ok(bot, "launch_copy", copied and launch_embers == 111 and status == "from_launch" and int(Save.bank["embers"]) == 111 and torn_kept == 2,
+		"a save holding 111 copied at launch (%s, the copy holds %d), then 222 and 333 written, then the save and the copy from before both torn: status '%s', %d embers, %d torn files kept aside" % [
+			"yes" if copied else "NO", launch_embers, status, int(Save.bank["embers"]), torn_kept])
+
+	# the copy made at launch is never replaced by a save that cannot be read, nor lost when the new copy cannot be written
+	_clean()
+	_put(path + ".launch", _save_text(111))
+	_put(path, "{ torn")
+	var copied_torn: bool = Save.keep_launch_copy(path)
+	var after_torn = Save._parse(path + ".launch")
+	var after_torn_embers: int = int(after_torn["bank"]["embers"]) if after_torn != null else -1
+	_put(path, _save_text(222))
+	DirAccess.make_dir_absolute(path + ".launch.tmp")
+	var copied_blocked: bool = Save.keep_launch_copy(path)
+	DirAccess.remove_absolute(path + ".launch.tmp")
+	var after_blocked = Save._parse(path + ".launch")
+	var after_blocked_embers: int = int(after_blocked["bank"]["embers"]) if after_blocked != null else -1
+	_ok(bot, "launch_copy_kept", not copied_torn and after_torn_embers == 111 and not copied_blocked and after_blocked_embers == 111,
+		"a copy holding 111: a torn save copied %s, the copy then holds %d; a save holding 222 that cannot be copied, copied %s, the copy then holds %d" % [
+			"YES" if copied_torn else "no", after_torn_embers, "YES" if copied_blocked else "no", after_blocked_embers])
+
+	# burning the save removes the copy made at launch too
+	_clean()
+	_put(path, _save_text(111))
+	_put(path + ".bak", _save_text(111))
+	_put(path + ".launch", _save_text(111))
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 111
+	Save.wipe()
+	var bak_left: bool = FileAccess.file_exists(path + ".bak")
+	var launch_left: bool = FileAccess.file_exists(path + ".launch")
+	_ok(bot, "burn_launch", not bak_left and not launch_left,
+		"a world with 111 embers, its copy from before and its copy made at launch, burned: the copy from before %s, the copy made at launch %s" % [
+			"is LEFT" if bak_left else "is gone", "is LEFT" if launch_left else "is gone"])
+
+	# a burn whose write fails at first is still for good once the write goes through at a later try
+	_clean()
+	_put(path, _save_text(111))
+	_put(path + ".bak", _save_text(111))
+	_put(path + ".launch", _save_text(111))
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 111
+	DirAccess.make_dir_absolute(path + ".tmp")
+	Save.wipe()
+	DirAccess.remove_absolute(path + ".tmp")
+	Save.write()
+	var still_burned: Array = []
+	for f in [path, path + ".tmp", path + ".bak", path + ".launch"]:
+		var held = Save._parse(f)
+		if held != null and int(held["bank"]["embers"]) == 111:
+			still_burned.append(String(f).get_file())
+	_ok(bot, "burn_after_failed_write", still_burned.is_empty(),
+		"a world with 111 embers burned while its write fails, then written at the next try: the burned world is in %s" % [
+			"no file the game reads" if still_burned.is_empty() else ", ".join(still_burned)])
+
+	# a whole save and a whole .tmp beside it: the save is read, the .tmp is a write that did not finish
+	_clean()
+	_put(path, _save_text(222))
+	_put(path + ".tmp", _save_text(333))
+	status = Save.read_from(path)
+	_ok(bot, "tmp_beside_save", status == "ok" and int(Save.bank["embers"]) == 222,
+		"a save holding 222 and a whole .tmp holding 333: status '%s', %d embers" % [status, int(Save.bank["embers"])])
+
 	# the game started again from a save: the town, the screens, and a life continued on its floor
 	_clean()
 	deep = _build_world()
