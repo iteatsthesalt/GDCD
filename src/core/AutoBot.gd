@@ -581,8 +581,11 @@ func _ready() -> void:
 		elif a == "--at-chaos":
 			Save.settings["mode"] = G.Mode.CHAOS
 		elif a.begins_with("--at-seed="):
+			# seeds the bot's own choices; a world read from a save (--at-keep-save) keeps the seed it was made with,
+			# so that a second launch plays on in the first one's world
 			var s := int(a.split("=")[1])
-			Save.world["seed"] = s
+			if Save.load_status == "none" or Save.load_status == "unreadable":
+				Save.world["seed"] = s
 			G.rng.seed = s
 			seed(s)
 		elif a.begins_with("--at-speed="):
@@ -656,6 +659,8 @@ func _process(delta: float) -> void:
 			"" if hitches.is_empty() else " (%s)" % ", ".join(hitches), "ok" if hitches.is_empty() else "FAILED"])
 		say("done: lives=%d deaths=%d bank=%d stars=%d anim_checks=%d pose_checks=%d camera_checks=%d camera_bad=%d" % [_lives, int(Save.meta["deaths"]), int(Save.bank["embers"]),
 			Save.data["stars"]["owned"].size(), _anim_checked, _pose_checked, _cam_checks, _cam_bad])
+		if OS.get_cmdline_user_args().has("--at-keep-save"):
+			say(_seed_kept())
 		Save.write()
 		_quit()
 		return
@@ -706,6 +711,18 @@ func _launch_made() -> String:
 	return "SAVE TEST launch_made: %s %s -> %s" % [copy.get_file(),
 		"is whole and was written at this launch" if made_now else ("is older than this launch" if whole else "is missing or not whole"),
 		"ok" if made_now else "FAILED"]
+
+
+## SAVE TEST seed_kept (tools/ci/save_test.sh, end of the second launch): the world played on is the one the save
+## held, so its seed is still the seed in the copy of the save kept when this launch began.
+func _seed_kept() -> String:
+	var copy = Save._parse(Save.save_path() + ".launch")
+	if copy == null or not copy.get("world", {}).has("seed"):
+		return "SAVE TEST seed_kept: no whole copy of the save made at launch to compare with -> FAILED"
+	var began: int = int(copy["world"]["seed"])
+	var ends: int = int(Save.world["seed"])
+	return "SAVE TEST seed_kept: the save read at launch holds world seed %d, the world ends with seed %d -> %s" % [began, ends,
+		"ok" if began == ends else "FAILED"]
 
 
 func _go_phase(p: String) -> void:

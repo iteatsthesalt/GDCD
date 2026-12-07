@@ -5,11 +5,11 @@
 #
 #   tools/ci/save_test.sh            the self-tests of src/core/SaveRules.gd (scene "saverules"), then the
 #                                    game is started twice in a row: the second start reads the first one's
-#                                    save, keeps a copy of it (launch_made) and continues its life, without a
-#                                    script error
+#                                    save, keeps a copy of it (launch_made), continues its life in the same
+#                                    world (seed_kept), without a script error
 #   tools/ci/save_test.sh mutants    break each rule on purpose, one at a time, and check that the test meant
 #                                    to notice says FAILED; every file is put back afterwards (a line for
-#                                    launch_made starts the game twice instead of the self-tests)
+#                                    launch_made or seed_kept starts the game twice instead of the self-tests)
 #
 # Exits 0 when everything says ok. GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time.
 # Nothing here touches the real save: a self-test reads and writes its own file.
@@ -25,8 +25,12 @@ run() {   # run <log file>: the scene, without a window
   timeout 900 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-scene=saverules --at-time=600 --at-speed=5 --at-seed=77 > "$1" 2>&1
 }
 
-# launch_twice <log of the first> <log of the second>: a mortal life first (it leaves the Memorial something),
-# then the game again from its save; the second prints SAVE TEST launch_made for the copy it keeps at launch
+# launch_twice <log of the first> <log of the second>: the game twice in a row, the second from the first one's save.
+# Both play a life that cannot end (--at-god): the first must leave a living life in its save, which a death in its
+# last second would not, and the second must play that life on to its end. What a life that ended leaves in the
+# world (a lord, a pit, a monument) is the self-test world_memory's, from a save that holds all three. The second
+# prints SAVE TEST launch_made for the copy it keeps at launch, and at its end SAVE TEST seed_kept: its --at-seed
+# seeds only the bot's own choices, the world keeps the seed of the save.
 launch_twice() {
   timeout 900 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-time=200 --at-speed=5 --at-seed=91 --at-god > "$1" 2>&1
   timeout 900 "$GODOT" --headless --path "$ASHROOT" -- --autotest --at-time=200 --at-speed=5 --at-seed=92 --at-god --at-keep-save > "$2" 2>&1
@@ -51,9 +55,11 @@ if [ "${1:-}" != "mutants" ]; then
   CONT=$(grep -o 'continued a saved life: .*' "$B" | head -1)
   DONE=$(grep -c ' done: ' "$B")
   MADE=$(grep -o 'SAVE TEST launch_made: .*' "$B" | head -1)
+  KEPT=$(grep -o 'SAVE TEST seed_kept: .*' "$B" | head -1)
   echo "${MADE:-SAVE TEST launch_made: the second run printed no line -> FAILED}"
+  echo "${KEPT:-SAVE TEST seed_kept: the second run printed no line -> FAILED}"
   VERDICT=ok
-  if [ "$E1" != 0 ] || [ "$E2" != 0 ] || [ -z "$CONT" ] || [ "$DONE" = 0 ] || ! echo "$MADE" | grep -q -- '-> ok$'; then
+  if [ "$E1" != 0 ] || [ "$E2" != 0 ] || [ -z "$CONT" ] || [ "$DONE" = 0 ] || ! echo "$MADE" | grep -q -- '-> ok$' || ! echo "$KEPT" | grep -q -- '-> ok$'; then
     VERDICT=FAILED
     BAD=1
   fi
@@ -87,7 +93,7 @@ mutant() {   # mutant <file> <sed expression> <test that must fail>
     echo "[$t] MUTATION DID NOT APPLY | $f | $expr"
     return
   fi
-  if [ "$t" = launch_made ]; then
+  if [ "$t" = launch_made ] || [ "$t" = seed_kept ]; then
     launch_twice "$OUT/logs/save_mutant_${TOTAL}_first.log" "$log"     # only a second launch can notice it
   else
     run "$log"

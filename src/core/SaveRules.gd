@@ -151,14 +151,79 @@ static func _build_world() -> Dictionary:
 	Save.world["boss_dead"]["warden_c0"] = true
 	Save.world["sinkhole_open"] = true
 	Save.world["cycle"] = 1
+	Save.world["seed"] = 20261207                    # one layout of the third floor, so that the places below are open floor
 	Save.set_opened("gate_fall")
-	Save.add_chaos_lord({"id": "lord_test", "floor": 1, "kind": "goblin", "name": "Test Lord", "level": 3})
-	Save.world["pits"].append({"floor": 0, "x": 12.5, "z": -3.0, "embers": 40})
-	Save.world["monuments"].append({"floor": 4, "x": 4.0, "z": 9.0, "name": "Knight I"})
+	# what the world remembers, with the keys the game writes (Dungeon.on_hero_death and hero_fell), all on the
+	# third floor where the deep life is continued; the lord stands above the floor's own level (8 in cycle 1), so
+	# that the level it is made at shows it came from the save
+	Save.add_chaos_lord({"id": "lord_test", "floor": 2, "type": "skeleton", "affix": "", "name": "Test Lord", "embers": 120,
+		"level": 10, "victim": "Knight I", "kills": 1})
+	Save.world["pits"].append({"floor": 2, "x": 46.0, "z": 46.0, "being": "knight", "name": "Knight II", "level": 3, "embers": 40})
+	Save.world["monuments"].append({"floor": 2, "x": 48.5, "z": 69.5, "name": "Knight I", "level": 4, "lives": 1, "embers": 0,
+		"epitaph": "Ended by Test Lord in Crimson Ossuary."})
 	Save.settings["quality"] = 1
 	Save.settings["master"] = 0.5
 	Save.meta["last_life"] = deep["id"]
 	return deep
+
+
+## The level a foe was made at, read back from its experience (a foe keeps no level of its own): the kind's
+## experience times 1 + 0.2 a level above the first, three times that for an elite, five times for a lord.
+static func _level_of(e: Enemy) -> int:
+	var base: float = float(e.def["xp"])
+	if e.affix != "" and Enemy.AFFIXES.has(e.affix):
+		base *= 3.0
+	if e.is_lord:
+		base *= 5.0
+	return int(round((e.xp / base - 1.0) / 0.2)) + 1
+
+
+## What a floor shows of the world's memory, for the first lord, pit and monument in the save: one foe that carries
+## the lord, of the kind and level the save gives it (never below the floor's own level); one corpse whose pit is the
+## saved pit; the monument with its name, at its place (within the 2.5 m it may be moved off something in the way).
+## Returns [all three found, what was found of each].
+static func _memory_on(dungeon: Dungeon) -> Array:
+	if Save.world["chaos_lords"].is_empty() or Save.world["pits"].is_empty() or Save.world["monuments"].is_empty():
+		return [false, "the save holds no lord, pit or monument"]
+	var lord: Dictionary = Save.world["chaos_lords"][0]
+	var pit: Dictionary = Save.world["pits"][0]
+	var stone: Dictionary = Save.world["monuments"][0]
+	var live: Array = dungeon.enemies.filter(func(e): return is_instance_valid(e))
+	var said: Array = []
+	# the lord
+	var carriers: Array = live.filter(func(e): return e.is_lord and String(e.lord.get("id", "")) == String(lord.get("id", "")))
+	var want_kind: String = String(lord.get("type", "(no type saved)"))
+	var want_level: int = maxi(dungeon.level_scale, int(lord.get("level", 1)))
+	var lord_ok := false
+	if carriers.size() == 1:
+		var e: Enemy = carriers[0]
+		lord_ok = e.type_id == want_kind and _level_of(e) == want_level
+		said.append("the lord %s stands as a %s of level %d (the save: a %s of level %d)" % [String(lord.get("name", "?")), e.type_id,
+			_level_of(e), want_kind, want_level])
+	else:
+		said.append("%d foes carry the lord %s (saved on floor %d)" % [carriers.size(), String(lord.get("name", "?")), int(lord.get("floor", -1))])
+	# the corpse over the pit
+	var corpses: Array = live.filter(func(e): return e.type_id == "corpse" and e.has_meta("pit") and differ(pit, e.get_meta("pit")) == "")
+	var place := Vector3(float(pit.get("x", 0.0)), 0.0, float(pit.get("z", 0.0)))
+	if corpses.size() == 1:
+		said.append("one corpse over the pit, %.1f m from its place" % G.flat_dist(corpses[0].global_position, place))
+	else:
+		said.append("%d corpses over the pit (saved on floor %d)" % [corpses.size(), int(pit.get("floor", -1))])
+	# the monument
+	var stone_name: String = String(stone.get("name", "(no name saved)"))
+	var stones: Array = dungeon.interactables.filter(func(i): return is_instance_valid(i) and String(i.prompt).ends_with(stone_name))
+	var at := Vector3(float(stone.get("x", 0.0)), 0.0, float(stone.get("z", 0.0)))
+	var off := -1.0
+	for s in stones:
+		var d: float = G.flat_dist(s.global_position, at)
+		if off < 0.0 or d < off:
+			off = d
+	var stone_ok: bool = stones.size() == 1 and off <= 2.5
+	if stones.is_empty():
+		said.append("no monument to %s (saved on floor %d)" % [stone_name, int(stone.get("floor", -1))])
+	else:
+		said.append("%d monument%s to %s, %.1f m from its place" % [stones.size(), "" if stones.size() == 1 else "s", stone_name, off])
+	return [lord_ok and corpses.size() == 1 and stone_ok, "; ".join(said)]
 
 
 static func all(bot) -> void:
@@ -575,6 +640,10 @@ static func all(bot) -> void:
 	_ok(bot, "second_launch", status == "ok" and tier_ok and picked and on_floor and hero_ok,
 		"read back (%s): town at tier 1 %s, the last life offered %s, continued on the third floor %s, hero level 7 %s" % [
 			kinds, "yes" if tier_ok else "NO", "yes" if picked else "NO", "yes" if on_floor else "NO", "yes" if hero_ok else "NO"])
+
+	# ... and what the world remembers of past lives stands on that floor: the lord, the corpse over its pit, the monument
+	var memory: Array = _memory_on(main.level) if on_floor else [false, "the life was not continued on the third floor"]
+	_ok(bot, "world_memory", memory[0], "on the continued floor: %s" % memory[1])
 
 	_clean()
 	Save.data = Save.fresh()

@@ -32,3 +32,9 @@ src/autoload/Save.gd|burn_after_failed_write|s/^\tif _burning:$/\tif false:/
 src/autoload/Save.gd|burn_after_failed_write|s/^\tif _burning:  *#.*$/\tif false:/
 src/autoload/Save.gd|tmp_beside_save|s/^\tvar parsed = _parse(path)$/\tvar parsed = _parse(path + ".tmp") if _parse(path + ".tmp") != null else _parse(path)/
 src/autoload/Save.gd|launch_made|s/^\t\tkeep_launch_copy(save_path())$/\t\tpass/
+src/autoload/Save.gd|world_memory|s/^\treturn world\["chaos_lords"\]\.filter(.*$/\treturn []/
+src/world/Dungeon.gd|world_memory|s/String(l\.get("type", "goblin"))/String(l.get("kind", "goblin"))/
+src/world/Dungeon.gd|world_memory|s/^\t\t_pit_marker(pos)$/\t\t_pit_marker(pos)\n\t\tcontinue/
+src/world/Dungeon.gd|world_memory|s/max(level_scale, int(l\.get("level", 1)))/level_scale/
+src/world/Dungeon.gd|world_memory|s/^\t\t_monument(m)$/\t\tpass/
+src/core/AutoBot.gd|seed_kept|s/^\t\t\tif Save\.load_status == "none" or Save\.load_status == "unreadable":$/\t\t\tif true:/
