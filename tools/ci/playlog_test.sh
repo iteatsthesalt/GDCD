@@ -111,10 +111,11 @@ mutant src/autoload/PlayLog.gd 's/^const STALL_MS := 250\.0/const STALL_MS := 25
 mutant src/autoload/PlayLog.gd 's/^\t\t_unwatched = 2 .*$/\t\tpass/' own_stall
 mutant src/autoload/PlayLog.gd '/^\t_unwatched = maxi(_unwatched, 1) .*$/d' flag_frame
 # the first drawing of a place: never written; written for a flag's frame too; a flag inside its two frames not
-# said; a second line of BUILT inside them mixing one frame of each
+# said; a flag outside them said all the same; a second line of BUILT inside them mixing one frame of each
 mutant src/autoload/PlayLog.gd 's/^\t\t\t\tevent("first_draw", d)$/\t\t\t\tpass/' first_draw
 mutant src/autoload/PlayLog.gd 's/^const BUILT := \["floor_enter", /const BUILT := ["flag", "floor_enter", /' first_draw
 mutant src/autoload/PlayLog.gd '/^\t_flagged = true .*$/d' first_draw
+mutant src/autoload/PlayLog.gd '/^\t_flagged = false$/d' first_draw
 mutant src/autoload/PlayLog.gd '/^\t\t_drawing_ms\.clear()$/d' first_draw
 # two games writing to one log; a log that cannot be written; a read on the floor after the hero fell
 mutant src/autoload/PlayLog.gd '/^\t_file\.seek_end() .*$/d' two_writers

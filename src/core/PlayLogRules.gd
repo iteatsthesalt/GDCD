@@ -267,7 +267,7 @@ static func all(bot) -> void:
 	var flagged: Array = _of(read_log(), "first_draw").slice(by_hand)
 	var flagged_draw: Dictionary = flagged[0] if flagged.size() == 1 else {}
 	# a second line of BUILT before the two frames of the first have passed: one first_draw, the later one's, with
-	# its own two frames only
+	# its own two frames only. It comes after the flag above, which was outside its frames: it has no flag
 	by_hand = _of(read_log(), "first_draw").size()
 	PlayLog.event("lab_enter")
 	PlayLog.frame_took(110.0)
@@ -282,7 +282,7 @@ static func all(bot) -> void:
 		and flagged.size() == 1 and flagged_draw.get("flag", false) == true and int(flagged_draw.get("frame_ms", -1)) == 100
 		and int(flagged_draw.get("next_ms", -1)) == 200
 		and again.size() == 1 and String(again_draw.get("after", "")) == "companion_wake" and int(again_draw.get("frame_ms", -1)) == 120
-		and int(again_draw.get("next_ms", -1)) == 130,
+		and int(again_draw.get("next_ms", -1)) == 130 and not again_draw.has("flag"),
 		"floor 0 built in %d ms: %d first_draw line after its floor_enter%s, %d stall in those frames; the flags since wrote %d first_draw; a flag inside the two frames: %s; a second line of BUILT inside them: %s" % [
 			build_ms, drawn.size(), "" if draw.is_empty() else " (after %s, frame_ms %d, next_ms %d, floor %d%s)" % [
 				String(draw.get("after", "?")), int(draw.get("frame_ms", -1)), int(draw.get("next_ms", -1)), int(draw.get("floor", -9)),

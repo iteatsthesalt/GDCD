@@ -47,11 +47,11 @@ scene `perfrules` (six tests), which needs no renderer.
 The game writes down what happens while it is played: each life begun, each place entered and how long it took
 to appear, each return to the title and each visit to a lab, each blow taken and from whom, each death, each boss
 killed, every frame that took longer than a quarter of a second (but not those the game spends on its own work:
-the frame in which it builds a place or wakes the second hero and the frame after it, which are written together
-on a line of their own, however long they took, with a mark when a flag's picture was saved in them; and the
-frame in which it saves a flag's picture), and every model that had to be read from disk in the middle of play.
-Nothing else is recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause menu) saves a picture of
-the screen and marks the spot, for anything that looks or feels wrong.
+the frame in which it builds a place, opens a lab or wakes the second hero, and the frame after it, which are
+written together on a line of their own, however long they took, with a mark when a flag's picture was saved in
+them; and the frame in which it saves a flag's picture), and every model that had to be read from disk in the
+middle of play. Nothing else is recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause
+menu) saves a picture of the screen and marks the spot, for anything that looks or feels wrong.
 
 - On Windows, start the game with `play.bat`. When the game closes, the log and the flagged pictures are copied
   into `playlogs\` in the project folder. `python3 tools/playlog_report.py playlogs\ashroot_playlog.jsonl` prints
