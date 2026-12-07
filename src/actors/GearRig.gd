@@ -456,7 +456,10 @@ func refresh() -> void:
 ## drawn in the skin of its form at once. The textures that skin is made with (see skin) are read here, when the
 ## rig is set up with the piece broken, which is while a place is built, so that they are not read from disk at
 ## the well. A piece that breaks later was drawn before: its textures are kept already (Assets._tex_cache).
+## The first form is the piece's own material, read with the model: it has nothing of its own to read.
 func _read_skin(slot: String, form: int) -> void:
+	if form == 3 and CLAD.has(being):
+		Assets.texture(String(CLAD[being]["tex"]))
 	if form != 2:
 		return
 	for row in fits(being):

@@ -7,6 +7,7 @@
 src/core/Main.gd|town_quiet|/^func enter_hub/,/^func fall_to_floor/s/^\tread_later()$/\tpass/
 src/core/Main.gd|partner_ready|/^func mode_changed/,/^func quit_game/s/^\t\t\tread_later()$/\t\t\tpass/
 src/actors/GearRig.gd|skin_ready|s/^\t\t\t_read_skin(slot, Gear\.form(st, slot))$/\t\t\tpass/
+src/actors/GearRig.gd|skin_ready|s/^\t\tAssets\.texture(String(CLAD\[being\]\["tex"\]))$/\t\tpass/
 src/world/Level.gd|loosed_ready|s/^\t\tmore\.append_array(Enemy\.brings(String(k)))$/\t\tpass/
 src/core/Main.gd|floor_read|s/^\t\tAssets\.preload_list(level\.later_ids())$/\t\tpass/
 src/core/Main.gd|floor_read|/^func enter_floor/,/^func descend/s/^\tread_later()$/\tpass/

@@ -455,53 +455,77 @@ static func partner_ready(bot) -> void:
 	main.mode_changed()
 
 
-## A piece worn in its second form and broken on the way into a place is not drawn, so its skin is not made.
-## Patched at an Ember Well it is drawn again in that skin, made with three textures, each read from disk the
-## first time it is needed: they must be read before the place is shown, not at the well. Assets.texture is not
-## counted among the reads of models, so this looks in its cache. Run in Chaos, where the mender is there.
+## A broken piece is not drawn on the way into a place, so the skin of its form is not made. Patched at an Ember
+## Well it is drawn again in that skin, and what the skin is made with is read from disk the first time it is
+## needed: it must be read before the place is shown, not at the well. The first form has nothing of its own (it
+## is the piece's own material); the second is made with three textures of the piece's own (GearRig.skin), the
+## third with the clad texture of the being (GearRig.CLAD). So the mender's chest goes in broken in its second
+## form and another piece of it in its third. Assets.texture is not counted among the reads of models, so this
+## looks in its cache. Run in Chaos, where the mender is there.
 static func skin_ready(bot, st: Dictionary, mender: String) -> void:
 	var main = bot.main
-	var want: Array = []
-	var exist := 0
+	var slots := {2: "chest", 3: ""}                     # form -> the slot that goes in broken in it
+	if mender != "":
+		for slot in Gear.SLOTS:
+			for row in GearRig.fits(mender):
+				if slot != "chest" and String(slots[3]) == "" and String(row.get("slot", "")) == slot:
+					slots[3] = slot
+	var want := {2: [], 3: []}                           # form -> the textures its patched look needs
 	if mender != "":
 		for row in GearRig.fits(mender):
 			if String(row.get("slot", "")) == "chest":
 				for part in ["albedo", "orm", "normal"]:
-					var id := "skin_%s_t2_%s" % [String(row["asset"]), part]
-					want.append(id)
-					if Assets.textures.has(id):
-						exist += 1
-					Assets._tex_cache.erase(id)          # read again by the place, or not before the well
-	var worn_was := 0
-	var dur_was := -1.0
+					want[2].append("skin_%s_t2_%s" % [String(row["asset"]), part])
+		if GearRig.CLAD.has(mender):
+			want[3].append(String(GearRig.CLAD[mender]["tex"]))
+	var exist := 0
+	for f in want:
+		for id in want[f]:
+			if Assets.textures.has(id):
+				exist += 1
+			Assets._tex_cache.erase(id)                  # read again by the place, or not before the well
+	var was := {}
 	if not st.is_empty():
-		worn_was = int(st["chest"]["worn"])
-		dur_was = float(st["chest"]["dur"][1])
-		st["chest"]["dur"][1] = 0.0                     # the second form, owned and broken, is the one worn
-		st["chest"]["worn"] = 2
+		for f in slots:
+			var slot := String(slots[f])
+			if slot != "":
+				was[slot] = [int(st[slot]["worn"]), float(st[slot]["dur"][f - 1])]
+				st[slot]["dur"][f - 1] = 0.0             # this form, owned and broken, is the one worn
+				st[slot]["worn"] = f
 	await main.enter_floor(2)
 	await bot._frames(4)
 	var unread: Array = []
-	for id in want:
-		if not Assets._tex_cache.has(id):
-			unread.append(String(id))
+	for f in want:
+		for id in want[f]:
+			if not Assets._tex_cache.has(id):
+				unread.append(String(id))
 	var wearer: Hero = null
 	for h in main.level.heroes:
 		if is_instance_valid(h) and String(h.being) == mender:
 			wearer = h
 	var before := 0
 	var drawn := 0
+	var patched: Array = []
 	if wearer != null and wearer.gear_rig != null and not st.is_empty():
 		before = wearer.gear_rig.count_drawn()
-		Gear.patch(st)
+		for i in was.size():                             # a well patches the worst piece: one, then the other
+			Gear.patch(st)
 		wearer.gear_changed()
 		drawn = wearer.gear_rig.count_drawn()
-	_ok(bot, "skin_ready", want.size() > 0 and exist > 0 and unread.is_empty() and drawn > before,
-		"%d textures of the second-form skin of the %s's chest (%d of them exist); not read before the patch at the well: %s; pieces drawn: %d before the patch, %d after" % [
-		want.size(), mender if wearer != null else "%s, who is not there" % mender, exist, _list(unread), before, drawn])
+		for f in slots:
+			if String(slots[f]) != "" and int(wearer.gear_rig.shown.get(slots[f], 0)) == f:
+				patched.append("the %s in form %d" % [slots[f], f])
+	_ok(bot, "skin_ready", (want[2] as Array).size() == 3 and (want[3] as Array).size() == 1 and exist == 4 and unread.is_empty()
+		and patched.size() == 2,
+		"%d textures for the second form of the %s's chest, %d for the third form of its %s (%d of them exist); not read before the patch at the well: %s; drawn again after it: %s (pieces drawn: %d before, %d after)" % [
+		(want[2] as Array).size(), mender if wearer != null else "%s, who is not there" % mender, (want[3] as Array).size(),
+		String(slots[3]) if String(slots[3]) != "" else "nothing", exist, _list(unread), _list(patched), before, drawn])
 	if not st.is_empty():
-		st["chest"]["worn"] = worn_was
-		st["chest"]["dur"][1] = dur_was
+		for f in slots:
+			var slot := String(slots[f])
+			if was.has(slot):
+				st[slot]["worn"] = int(was[slot][0])
+				st[slot]["dur"][f - 1] = float(was[slot][1])
 		if wearer != null:
 			wearer.gear_changed()
 
