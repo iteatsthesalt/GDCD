@@ -38,3 +38,4 @@ src/world/Dungeon.gd|world_memory|s/^\t\t_pit_marker(pos)$/\t\t_pit_marker(pos)\
 src/world/Dungeon.gd|world_memory|s/max(level_scale, int(l\.get("level", 1)))/level_scale/
 src/world/Dungeon.gd|world_memory|s/^\t\t_monument(m)$/\t\tpass/
 src/core/AutoBot.gd|seed_kept|s/^\t\t\tif Save\.load_status == "none" or Save\.load_status == "unreadable":$/\t\t\tif true:/
+src/world/Dungeon.gd|world_memory|s/, "affix": affix})$/})/

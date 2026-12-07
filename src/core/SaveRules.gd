@@ -156,7 +156,7 @@ static func _build_world() -> Dictionary:
 	# what the world remembers, with the keys the game writes (Dungeon.on_hero_death and hero_fell), all on the
 	# third floor where the deep life is continued; the lord stands above the floor's own level (8 in cycle 1), so
 	# that the level it is made at shows it came from the save
-	Save.add_chaos_lord({"id": "lord_test", "floor": 2, "type": "skeleton", "affix": "", "name": "Test Lord", "embers": 120,
+	Save.add_chaos_lord({"id": "lord_test", "floor": 2, "type": "skeleton", "affix": "charged", "name": "Test Lord", "embers": 120,
 		"level": 10, "victim": "Knight I", "kills": 1})
 	Save.world["pits"].append({"floor": 2, "x": 46.0, "z": 46.0, "being": "knight", "name": "Knight II", "level": 3, "embers": 40})
 	Save.world["monuments"].append({"floor": 2, "x": 48.5, "z": 69.5, "name": "Knight I", "level": 4, "lives": 1, "embers": 0,
@@ -179,7 +179,7 @@ static func _level_of(e: Enemy) -> int:
 
 
 ## What a floor shows of the world's memory, for the first lord, pit and monument in the save: one foe that carries
-## the lord, of the kind and level the save gives it (never below the floor's own level); one corpse whose pit is the
+## the lord, of the kind, level (never below the floor's own) and affix the save gives it; one corpse whose pit is the
 ## saved pit; the monument with its name, at its place (within the 2.5 m it may be moved off something in the way).
 ## Returns [all three found, what was found of each].
 static func _memory_on(dungeon: Dungeon) -> Array:
@@ -194,12 +194,13 @@ static func _memory_on(dungeon: Dungeon) -> Array:
 	var carriers: Array = live.filter(func(e): return e.is_lord and String(e.lord.get("id", "")) == String(lord.get("id", "")))
 	var want_kind: String = String(lord.get("type", "(no type saved)"))
 	var want_level: int = maxi(dungeon.level_scale, int(lord.get("level", 1)))
+	var want_affix: String = String(lord.get("affix", ""))
 	var lord_ok := false
 	if carriers.size() == 1:
 		var e: Enemy = carriers[0]
-		lord_ok = e.type_id == want_kind and _level_of(e) == want_level
-		said.append("the lord %s stands as a %s of level %d (the save: a %s of level %d)" % [String(lord.get("name", "?")), e.type_id,
-			_level_of(e), want_kind, want_level])
+		lord_ok = e.type_id == want_kind and _level_of(e) == want_level and e.affix == want_affix
+		said.append("the lord %s stands as a %s of level %d, affix '%s' (the save: a %s of level %d, affix '%s')" % [
+			String(lord.get("name", "?")), e.type_id, _level_of(e), e.affix, want_kind, want_level, want_affix])
 	else:
 		said.append("%d foes carry the lord %s (saved on floor %d)" % [carriers.size(), String(lord.get("name", "?")), int(lord.get("floor", -1))])
 	# the corpse over the pit

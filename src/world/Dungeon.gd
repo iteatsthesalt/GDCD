@@ -1208,7 +1208,11 @@ func _world_memory() -> void:
 		var type_id: String = String(l.get("type", "goblin"))
 		if not Enemy.TYPES.has(type_id):
 			type_id = "goblin"
-		var e := spawn_enemy(type_id, p, {"room": rid, "lord": l, "level": max(level_scale, int(l.get("level", 1)))})
+		# what it was when it killed comes back with it; an affix the game no longer knows is dropped
+		var affix: String = String(l.get("affix", ""))
+		if not Enemy.AFFIXES.has(affix):
+			affix = ""
+		var e := spawn_enemy(type_id, p, {"room": rid, "lord": l, "level": max(level_scale, int(l.get("level", 1))), "affix": affix})
 		rooms[rid]["enemies"].append(e)
 	# pits left by lives that fell, each with something standing guard over what was lost
 	for pit in Save.pits_on(floor_index):
