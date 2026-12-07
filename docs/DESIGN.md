@@ -164,11 +164,11 @@ Knight was heavier still until 6 December 2026; since then he is the owner's own
 40 thousand triangles, 79 thousand with his sword and shield. Measured that day at High: as the Unwritten the
 seven places ask for 10.6 to 17.4 million triangles a frame (Lastlight most), as the Knight for 5.8 to
 11.5 million (the Mines most), and for 1.1 to 1.6 GB of video memory either way. The probe measures as the
-Knight unless it is started with `--at-being=`.
+heaviest being, the Unwritten (`PerfProbe.BEING`), unless it is started with `--at-being=`.
 
 The numbers come from `tools/ci/perf_shots.sh` (the load probe, `src/core/PerfProbe.gd`). `tools/ci/shadow_rules.sh`
 checks that the sun, the lantern and the lamps follow the plan at every setting, and `tools/ci/tex_quality.gd`
-measures each texture against its source. The models themselves are never reduced.
+checks the format each texture was imported in and measures it against its source. The models themselves are never reduced.
 
 ## Loading: what is read from disk, and when
 

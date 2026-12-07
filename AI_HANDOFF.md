@@ -60,7 +60,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 |---|---|---|
 | Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71`. It must end with `LOAD TEST play: 0 models read from disk in the middle of play -> ok` and without a script error | nothing |
 | One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog`, `saverules`, `loadrules`, `hush`, `knightrules` | nothing |
-| What casts shadows | `tools/ci/shadow_rules.sh`, and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 10 of 10 must be killed) | nothing |
+| What casts shadows | `tools/ci/shadow_rules.sh` (9 tests; ok only when all nine gave their line and the run had no script error), and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 12 of 12 must be killed) | nothing |
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (17 of 17 must be killed) | nothing (for `PLAY TEST unwritten` it runs Godot with a 32 MB file size limit, `ulimit -f`, which needs no privilege); `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan; it leaves `unwritten` out (the renderer cannot run under the limit) and its summary says so |
 | The saved world | `tools/ci/save_test.sh` (16 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (20 of 20) | nothing; 2 minutes, the mutants 1 |
 | Loading | `tools/ci/load_test.sh` (16 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (25 of 25) | nothing; 9 minutes, the mutants 4 |
@@ -68,9 +68,9 @@ be merged: push the PC history into this repository as its own branch, then merg
 | The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
 | The play-log report | `python3 tools/ci/report_test.py` (14 tests) | Python only |
 | Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |
-| Textures in GPU formats | `python3 tools/tex_modes.py check` | an imported project |
-| Texture quality | `godot --headless --path . -s tools/ci/tex_quality.gd` (2 minutes) | an imported project |
-| Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead. It measures as the Knight, the lightest being since 6 December: see "Next up" 13 |
+| Textures in GPU formats | `python3 tools/tex_modes.py check` (reads what was imported: FAILED between `apply` and the second import); its own test `python3 tools/ci/tex_modes_test.py` (3 tests, on textures it makes up) | an imported project; the test Python only |
+| Texture formats and quality | `godot --headless --path . -s tools/ci/tex_quality.gd` (2 minutes): `TEX TEST formats` (each texture in the format it asks for, normal maps included) and `TEX TEST quality` | an imported project |
+| Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate; it fails on a placeholder, `PERF TEST models`, on a place that did not come up as asked, and on a script error). It measures as the heaviest being, the Unwritten, unless `--at-being=` is given. Its own tests: the scene `perfrules` (2 tests, `PERF TEST rules` the summary) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead. `perfrules` needs nothing |
 | The whole battery | the scripts in `workspace_scripts/` (`gear_regress.sh`, `final_regression.sh`, `static_audits.sh`, `fx_strict.py`, `map_claims.py`, `mutants_gear.sh`) | the cloud workspace: they use paths under `/home/claude/` |
 
 Set `GODOT` to the Godot 4.7.2 binary for the scripts in `tools/ci/`. In the cloud workspace run one Godot at a
@@ -145,10 +145,11 @@ list is newer.
     See "In progress" for how far it is.
 12. **The Knight in the documents' pictures.** `docs/screenshots/` 03 to 12 were taken with his old body.
     02, 15, 29 and 30 show the new one.
-13. **Make the load probe measure the heaviest being.** It begins as the Knight unless `--at-being=` is given,
-    and `tools/ci/perf_shots.sh` and `perf_test.bat` cannot pass that. Since 6 December the Knight is the
-    lightest of the three, so the gate as those two run it reads the lightest case (the log of 6 December has
-    both readings). It is in the plan of 6 December, task 5.
+13. ~~Make the load probe measure the heaviest being.~~ Done on 6 December (review fixes, task 5): the scene
+    `perf`, and so `tools/ci/perf_shots.sh` and `perf_test.bat`, measures as `PerfProbe.BEING`, the Unwritten,
+    unless `--at-being=` names another, and its `PERF setup` line says which. `PERF TEST being` in the scene
+    `perfrules` counts each being's triangles as drawn and fails if that is not the heaviest. The readings of
+    the log of 6 December were taken before: its "As the Knight" column is what the gate read until then.
 
 ## Decisions waiting for the owner
 
@@ -315,11 +316,11 @@ critical finding, 16 important ones and 17 minor ones. The important ones, in sh
 - The armour tests know a being in plate of its own (`GearRules._own_plate`: no set piece in its `beings` rows).
   For such a being they check the rules, the HUD and the forge, and that nothing is drawn or thrown. Rules of
   what is drawn must therefore be proved on another being: a mutant for them runs with `--at-being=nightfox`.
-- The load probe begins its life as the self-test's default being, the Knight. As drawn he is now 79 thousand
-  triangles (his model, the sword and the shield); the Nightfox is 840 thousand and the Unwritten 848 thousand
-  (the body and six pieces), and every shadow draws the hero again. So the probe as the scripts run it reads
-  the lightest case. To read the heaviest, start the scene `perf` with `--at-being=unwritten` (the scripts
-  have no argument for it yet; "Next up" 13).
+- The Knight is the lightest being now: as drawn he is 79 thousand triangles (his model, the sword and the
+  shield); the Nightfox is 840 thousand and the Unwritten 848 thousand (the body and six pieces), and every
+  shadow draws the hero again. When this entry was written the load probe began its life as the Knight, so
+  the scripts read the lightest case. Since task 5 of the review fixes it measures as the Unwritten
+  (`PerfProbe.BEING`) unless `--at-being=` names another ("Next up" 13).
 - In `data/assets.json` a character's `height` is the height its model was rigged at (1.7 for
   `user_claude_hero`). How tall a being is shown is `height` in `G.BEINGS` (1.85 for the Knight), which
   `Hero.setup` passes on.

@@ -22,15 +22,19 @@ not on its code or its rules.
 4. Run `python3 tools/tex_modes.py apply`, then import once more (reopen the project, or
    `godot --headless --path . --import`). That marks the normal maps and gives the 89 colour maps listed in
    `data/tex_high_quality.json` the better GPU format. This second import took 20 minutes on two processor
-   cores. `python3 tools/tex_modes.py check` must then end `-> ok`. The game runs without this step, with
-   slightly coarser textures.
+   cores. `python3 tools/tex_modes.py check` must then end `-> ok`; it reads what was imported, so before the
+   second import it says FAILED. It cannot see a normal map imported as a colour map:
+   `godot --headless --path . -s tools/ci/tex_quality.gd` reads each imported texture's format and must end
+   with two lines saying `-> ok`. The game runs without this step, with slightly coarser textures.
 5. Press **F5**.
 
 It needs a real GPU (Forward+ renderer). If it runs slowly, set **Settings → Graphics** to Medium or Low. Medium
 drops volumetric fog and the shadows of the lantern and the lamps; Low also drops ambient occlusion and the sun's
 shadows. The models themselves are never reduced. `Level.shadow_plan` says what casts shadows at each setting
 (`tools/ci/shadow_rules.sh` checks that the lights follow it), and `tools/ci/perf_shots.sh` measures what each
-place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphics" in `docs/DESIGN.md`).
+place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphics" in `docs/DESIGN.md`). The
+probe measures as the heaviest being, the Unwritten, unless `--at-being=` names another, and fails when a model
+is missing and drawn as a placeholder; its own tests are the scene `perfrules`, which needs no renderer.
 
 ### The play log, and F9
 
@@ -329,8 +333,10 @@ tools/ci/load_test.sh       LOAD TEST: once a place is on screen, nothing that h
 tools/ci/playlog_test.sh    PLAY TEST: the play log and the F9 flag
 tools/ci/exit_test.sh       EXIT TEST: every way out of the game silences its sounds first, so the engine has
                             nothing to report as left behind
-tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics setting
+tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics setting; ok only when all nine tests
+                            gave their line and the run had no script error
 python3 tools/ci/report_test.py     the play-log report
+python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
 ```
 
