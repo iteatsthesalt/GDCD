@@ -3,7 +3,8 @@
 #
 #   tools/ci/perf_shots.sh [quality 0|1|2] [frames per view] [folder for stills] [places, e.g. town,mines]
 #
-# Prints the PERF lines of src/core/PerfProbe.gd and exits 0 when every place it visited is inside the budget.
+# Prints the PERF lines of src/core/PerfProbe.gd and exits 0 when every place it visited is inside the budget
+# and the run had no script error.
 # Without a list of places it visits all seven and ends with "PERF TEST all", the line that counts as the gate.
 # All seven take about 25 minutes in software; one place takes about 5. Give "" to skip an argument.
 # Triangle counts and video memory are the same as on a real card at the same settings and picture size;
@@ -32,6 +33,10 @@ fi
 [ -n "$ONLY" ] && ARGS+=(--at-only="$ONLY")
 xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$ASHROOT" --rendering-driver vulkan --audio-driver Dummy \
   --resolution 1280x720 --fixed-fps 12 -- "${ARGS[@]}" > "$LOG" 2>&1
-echo "exit=$? script_errors=$(grep -c 'SCRIPT ERROR' "$LOG") log=$LOG"
+CODE=$?
+ERRORS=$(grep -c 'SCRIPT ERROR' "$LOG")
+echo "exit=$CODE script_errors=$ERRORS log=$LOG"
 grep -o 'PERF .*' "$LOG"
+# a script error stops only the function it happened in: the rest may still say ok, the run does not
+[ "$ERRORS" = 0 ] || exit 1
 grep -q -E 'PERF TEST (all|part): .* -> ok' "$LOG"

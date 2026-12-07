@@ -1,7 +1,8 @@
 #!/bin/bash
 # What casts shadows at each graphics setting: the self-tests of src/core/ShadowRules.gd, run without a window.
 #
-#   tools/ci/shadow_rules.sh            run the tests; exits 0 when "SHADOW TEST all" says ok
+#   tools/ci/shadow_rules.sh            run the tests; exits 0 when "SHADOW TEST all" says ok and the run had no
+#                                       script error
 #   tools/ci/shadow_rules.sh mutants    break each rule on purpose, one at a time, and check that the test
 #                                       meant to notice says FAILED; every file is put back afterwards
 #
@@ -21,8 +22,12 @@ run() {   # run <log file>
 if [ "${1:-}" != "mutants" ]; then
   LOG="$OUT/logs/shadowrules.log"
   run "$LOG"
-  echo "exit=$? script_errors=$(grep -c 'SCRIPT ERROR' "$LOG") log=$LOG"
+  CODE=$?
+  ERRORS=$(grep -c 'SCRIPT ERROR' "$LOG")
+  echo "exit=$CODE script_errors=$ERRORS log=$LOG"
   grep -o 'SHADOW TEST .*' "$LOG"
+  # a script error stops only the function it happened in: the rest may still say ok, the run does not
+  [ "$ERRORS" = 0 ] || exit 1
   grep -q 'SHADOW TEST all: .* -> ok' "$LOG"
   exit $?
 fi
@@ -68,6 +73,10 @@ mutant() {   # mutant <file> <sed expression> <test that must fail>
 
 # the plans and the lamp kinds
 mutant src/world/Level.gd 's/"sun_passes": 0, \(.*\)"lantern": "off"/"sun_passes": 0, \1"lantern": "dual"/' plans
+# High with the lantern dark: every light still follows the plan, so only the plan itself can notice
+mutant src/world/Level.gd 's/^\treturn {"sun_passes": 2, \(.*\)"lantern": "dual", "lamps": "dual"}$/\treturn {"sun_passes": 2, \1"lantern": "off", "lamps": "dual"}/' plans
+# a rule that stops with an error prints no line: the suite must not say ok without it
+mutant src/core/ShadowRules.gd 's/^\tvar level: Level = bot\.main\.level$/\tvar level: Level = null/' all
 mutant src/world/Level.gd 's/^\tlight\.shadow_enabled = kind != "off"$/\tlight.shadow_enabled = true/' kinds
 # the sun
 mutant src/world/Level.gd 's/^\tsun\.shadow_enabled = .*$/\tsun.shadow_enabled = true/' town_low
