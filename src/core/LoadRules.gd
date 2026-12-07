@@ -125,6 +125,7 @@ static func all(bot) -> void:
 	await bot._frames(4)
 	await wake(bot)
 	await partner_ready(bot)
+	await stand_ready(bot)
 	lines(bot)
 	await lab(bot)
 	bot.say("LOAD TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])
@@ -228,6 +229,9 @@ static func later(bot, where: String) -> void:
 		carried.append(String(h.being))
 		for row in GearRig.fits(h.being):
 			must.append(String(row["asset"]))
+		if level is Hub:                                 # the set the Armourer's stand can show for that hero
+			for row in GearRig.stand_rows(h.being):
+				must.append(String(row["asset"]))
 	var for_armour: int = must.size()
 	if level.danger:
 		must.append_array(["item_ember_token", "item_flask"])
@@ -414,10 +418,11 @@ static func wake(bot) -> void:
 
 
 ## The second hero woken in a town that was built without it (Chaos chosen at the Ordeal Board), with a piece of
-## its armour broken: that piece is not drawn on it, so drawing it did not read it. Waking it reads its whole
-## armour all the same (Main.mode_changed). No action of the game mends the partner's armour today (the Armourer
-## and a well mend the hero's own); this test mends the piece itself, to show that nothing would then be read
-## from disk, which guards the day one does.
+## its armour broken: that piece is not drawn on it, so drawing it did not read it. After the heroes are swapped
+## (Tab, Main._swap) the woken hero is the one played, the Armourer's forge opens on it, and its Mend mends that
+## piece. Waking it reads its whole armour all the same (Main.mode_changed), so the mend reads nothing from disk in
+## the middle of play. The test swaps, then mends as the forge's Mend does: Gear.repair on the set of main.life's
+## being, then Main.gear_changed.
 static func partner_ready(bot) -> void:
 	var main = bot.main
 	var was: int = Save.mode()
@@ -437,18 +442,73 @@ static func partner_ready(bot) -> void:
 	var drawn := 0
 	if there and other.gear_rig != null:
 		before = other.gear_rig.count_drawn()
-	Gear.repair(st, "chest")
-	if there and other.gear_rig != null:
-		other.gear_changed()
-		drawn = other.gear_rig.count_drawn()
+	main._swap()
+	var played: String = String(main.life.get("being", ""))
+	if there and played == partner:
+		Gear.repair(Gear.state(played), "chest")
+		main.gear_changed("mend", "chest")
+		if other.gear_rig != null:
+			drawn = other.gear_rig.count_drawn()
 	await bot._wait(1.0)
 	var read: Array = _read_since()
 	var n: int = Assets.loads - _loads_mark
-	_ok(bot, "partner_ready", there and not st.is_empty() and drawn > before and n == 0,
-		"%s woke beside the hero in the town; its broken chest mended by the test, as no action of the game does today (pieces drawn: %d before, %d after): %d models read from disk (%s)" % [
-		partner if there else "nobody", before, drawn, n, _list(read)])
+	_ok(bot, "partner_ready", there and not st.is_empty() and played == partner and drawn > before and n == 0,
+		"%s woke beside the hero in the town; after the swap the one played is %s, and the forge's Mend mends its broken chest (pieces drawn: %d before, %d after): %d models read from disk (%s)" % [
+		partner if there else "nobody", played, before, drawn, n, _list(read)])
+	if played == partner:
+		main._swap()                                     # back to the hero the scene began with
 	Save.settings["mode"] = was
 	main.mode_changed()
+
+
+## The asset of each row, in order.
+static func _assets(rows: Array) -> Array:
+	var out: Array = []
+	for row in rows:
+		out.append(String(row["asset"]))
+	return out
+
+
+## The stand beside the Armourer's anvil is built again in the set of the hero played (main.life) whenever the forge
+## does something (Hub.forge_changed), and a being in plate of its own (the Knight) shows on it a set listed apart
+## from what it wears (GearRig.stand_rows). The town built as the other being with that one beside it (Chaos); the
+## heroes swapped (Tab); a worn piece of the hero now played mended as the forge's Mend does: the stand is built in
+## that hero's set, and nothing may be read from disk.
+static func stand_ready(bot) -> void:
+	var main = bot.main
+	var was: int = Save.mode()
+	var was_life: Dictionary = main.life
+	var shown := ""                                      # the being whose stand shows pieces it does not wear
+	for b in [String(bot.being), String(main._partner_of(String(bot.being)))]:
+		if Gear.has_set(b) and _assets(GearRig.stand_rows(b)) != _assets(GearRig.fits(b)):
+			shown = b
+	var built_as: String = String(main._partner_of(shown)) if shown != "" else String(bot.being)
+	main.life = Save.living_of(built_as) if Save.living_of(built_as) != null else Save.begin_life(built_as)
+	Save.settings["mode"] = G.Mode.CHAOS
+	await main.enter_hub(false)
+	await bot._frames(4)
+	var beside: String = String(main.companion.being) if main.companion != null and is_instance_valid(main.companion) else "nobody"
+	_mark()
+	main._swap()
+	var played: String = String(main.life.get("being", ""))
+	var st: Dictionary = Gear.state(played) if Gear.has_set(played) else {}
+	var mended := false
+	if not st.is_empty() and Gear.form(st, "chest") > 0:
+		st["chest"]["dur"][Gear.form(st, "chest") - 1] *= 0.5      # worn down, as a floor leaves it
+		Gear.repair(st, "chest")
+		main.gear_changed("mend", "chest")
+		mended = true
+	await bot._wait(1.0)
+	var read: Array = _read_since()
+	var n: int = Assets.loads - _loads_mark
+	_ok(bot, "stand_ready", shown != "" and played == shown and mended and n == 0,
+		"the town built as %s with %s beside it; after the swap the one played is %s, and the forge's Mend %s: %d models read from disk (%s)" % [
+		built_as, beside, played, "builds the stand again in its set" if mended else "HAD NOTHING TO MEND", n, _list(read)])
+	if played == shown:
+		main._swap()
+	Save.settings["mode"] = was
+	main.mode_changed()
+	main.life = was_life
 
 
 ## A broken piece is not drawn on the way into a place, so the skin of its form is not made. Patched at an Ember

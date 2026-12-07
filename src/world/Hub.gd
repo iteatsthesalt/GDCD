@@ -601,6 +601,20 @@ func _anvil() -> Node3D:
 	return root
 
 
+## What can first be needed after the town is built (see Level.later_ids), and the set the stand beside the anvil
+## can show for each hero here: the stand is built again in the set of the hero played whenever the forge does
+## something, after a swap (Tab) that is the other hero's, and a being in plate of its own (the Knight) shows a set
+## on it that it does not wear (GearRig.stand_rows).
+func later_ids() -> Array:
+	var ids: Array = super()
+	for h in heroes:
+		if is_instance_valid(h):
+			for row in GearRig.stand_rows(h.being):
+				if not ids.has(String(row["asset"])):
+					ids.append(String(row["asset"]))
+	return ids
+
+
 ## The stand beside the anvil wears the next form of every piece of the waking being's set (the last
 ## form, once you have it). Called when the forge is built and whenever the forge has done something.
 func forge_changed(what: String = "", slot: String = "") -> void:

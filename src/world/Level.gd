@@ -461,7 +461,8 @@ func hit_breakables(pos: Vector3, radius: float, dmg: float, by = null, dir: Vec
 ## Every model that can first be needed after this place is built, by id. Main reads them all while the
 ## loading screen still hides the place (Main.read_later), because a model first needed in the middle of play
 ## is read from disk then and there, and the game stands still while it is:
-##   the whole armour of each hero here (a piece broken now can be mended here); and, where there is danger,
+##   the whole armour of each hero here (a piece broken now can be mended here; the town adds what its forge's
+##   stand can show, Hub.later_ids); and, where there is danger,
 ##   what falls to the ground, the models effects are made of, what the foes here can bring into a fight and
 ##   what the breakables here can loose, with what that can bring in turn.
 ## What the place is built with is not in the list: that was read when it was built.

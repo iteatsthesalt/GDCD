@@ -4,10 +4,12 @@
 #
 # The read_later() call in Main.enter_hub was once left out of this list (the town's forge shows the hero's whole
 # armour on a stand, so breaking it changed nothing). The town test of the plan before (town_quiet) noticed it
-# already: it mends the partner's broken piece itself, which no action of the game does today (the Armourer and
-# a well mend the hero's own armour only), to show that nothing would then be read from disk.
+# already: it mends the partner's broken piece. The game does that too: after the heroes are swapped (Tab) the
+# Armourer's forge opens on the woken partner and mends its broken piece; partner_ready does it that way, and the
+# read-ahead at the wake (Main.mode_changed) is what keeps that mend from reading a model in the middle of play.
 src/core/Main.gd|town_quiet|/^func enter_hub/,/^func fall_to_floor/s/^\tread_later()$/\tpass/
 src/core/Main.gd|partner_ready|/^func mode_changed/,/^func quit_game/s/^\t\t\tread_later()$/\t\t\tpass/
+src/world/Hub.gd|stand_ready|s/^\t\t\tfor row in GearRig\.stand_rows(h\.being):$/\t\t\tfor row in []:/
 src/actors/GearRig.gd|skin_ready|s/^\t\t\t_read_skin(slot, Gear\.form(st, slot))$/\t\t\tpass/
 src/actors/GearRig.gd|skin_ready|s/^\t\tAssets\.texture(String(CLAD\[being\]\["tex"\]))$/\t\tpass/
 src/world/Level.gd|loosed_ready|s/^\t\tmore\.append_array(Enemy\.brings(String(k)))$/\t\tpass/
