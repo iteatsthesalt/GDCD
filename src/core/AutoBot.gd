@@ -187,6 +187,10 @@ func _run_scene() -> void:
 		"loadrules":
 			# once a place is on screen, nothing that happens there reads a model from disk (see LoadRules)
 			await LoadRules.all(self)
+		"screens":
+			# every screen in windows of three shapes: what can be read or pressed lies inside the window (see
+			# src/core/ScreenRules.gd; it has no class_name, so it is loaded by its path)
+			await load("res://src/core/ScreenRules.gd").all(self)
 		"quit":
 			# Quit chosen in the game's own menu while a floor is sounding (see tools/ci/exit_test.sh)
 			main.close_all()

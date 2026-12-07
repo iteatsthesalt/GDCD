@@ -60,13 +60,14 @@ be merged: push the PC history into this repository as its own branch, then merg
 | What | Command | Needs |
 |---|---|---|
 | Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71`. It must end with `LOAD TEST play: 0 models read from disk in the middle of play -> ok` and without a script error | nothing |
-| One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog` (only through `tools/ci/playlog_test.sh`: run alone, its test `unwritten` says FAILED by design), `saverules`, `loadrules`, `hush`, `knightrules`, `perfrules` (it has no runner: its verdict is its printed line `PERF TEST rules`, not Godot's exit status) | nothing |
+| One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog` (only through `tools/ci/playlog_test.sh`: run alone, its test `unwritten` says FAILED by design), `saverules`, `loadrules`, `hush`, `knightrules`, `screens`, `perfrules` (it has no runner: its verdict is its printed line `PERF TEST rules`, not Godot's exit status) | nothing |
 | What casts shadows | `tools/ci/shadow_rules.sh` (9 tests; ok only when all nine gave their line and the run had no script error), and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 13 of 13 must be killed) | nothing |
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (22 of 22 must be killed) | nothing (for `PLAY TEST unwritten` it runs Godot with a 32 MB file size limit, `ulimit -f`, which needs no privilege); `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan; it leaves `unwritten` out (the renderer cannot run under the limit) and its summary says so |
 | The saved world | `tools/ci/save_test.sh` (27 tests, then the game started twice in a row, both with `--at-god`, the second start checking the copy it keeps at launch and, at its end, that its world still has the seed of the save it read), and `tools/ci/save_test.sh mutants` (39 of 39) | nothing; 2 minutes, the mutants 10 |
 | Loading | `tools/ci/load_test.sh` (19 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (29 of 29) | nothing; 9 minutes, the mutants 10 |
 | Leaving the game | `tools/ci/exit_test.sh` (11 tests), and `tools/ci/exit_test.sh mutants` (12 of 12) | nothing; 1 minute, the mutants 1 |
 | The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
+| Windows of other shapes | `tools/ci/screens_test.sh` (27 tests: the pause menu, the settings, the beings, the Memorial, the stars, the forge, the death screen, the HUD in the town and the HUD in a fight with a foe locked on and a boss's bar, each in a 4:3, a 16:9 and a 21:9 window; what can be read or pressed lies inside the window and no two things to press overlap; the scene gives the window each shape itself, because a run without a window ignores `--resolution`), and `tools/ci/screens_test.sh mutants` (9 of 9); `tools/ci/screens_test.sh pictures <dir>` makes one picture a screen and shape for a person to look at | nothing; 3 minutes, the mutants 10; `pictures` needs xvfb and Mesa's software Vulkan, about 20 minutes |
 | The play-log report | `python3 tools/ci/report_test.py` (17 tests) | Python only |
 | Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |
 | The .bat files, without Windows | `python3 tools/ci/bat_check.py` (`BAT TEST crlf`, `BAT TEST line_length` and `BAT TEST ascii` for `play.bat`, `perf_test.bat`, `tools/ci/bat_test.bat` and `tools/get_models.bat`: every line ends in CR LF, which a copy zipped from a working tree may not have, so run it there too; none is longer than cmd.exe's 8191 characters; no UTF-8 byte-order mark and no byte that is not ASCII). It reads the files only | Python only |
@@ -152,10 +153,14 @@ list is newer.
    only if the owner's play log shows a place taking over ten seconds to appear. Then the Beastfolk and three
    creatures (task 6), and documents that cannot drift (task 7; a first check exists, `tools/ci/docs_check.py`).
 8. **Phase 4** (task 8): a Windows build that starts with a double-click.
-9. **Windows of other shapes, the rest.** The title's menus and the HUD over the town were looked at in 4:3 and
-   the menus in 21:9 on 2 December, and were fine. Not looked at: the other screens (pause, the forge, the
-   stars, the death screen), the HUD in 21:9, and the HUD in a fight. It needs a renderer and someone to look
-   at the pictures (`--resolution WxH` with a picture scene of the bot, such as `--at-scene=title`).
+9. ~~Windows of other shapes, the rest.~~ Done on 7 December: `tools/ci/screens_test.sh` holds nine screens (the
+   pause menu, the settings, the beings, the Memorial, the stars, the forge, the death screen, the HUD in the
+   town and in a fight) to rules in 4:3 (960 x 720), 16:9 (1280 x 720) and 21:9 (1680 x 720) windows, and all
+   27 were ok as the game was: nothing needed fixing. The 27 pictures (`screens_test.sh pictures <dir>`) were
+   looked at, one by one, and showed nothing cut off, out of its panel, over other text or stretched. Since the
+   screens are laid out for 1920 x 1080 and the canvas only grows from there (1920 x 1440 in 4:3, 2520 x 1080
+   in 21:9), a screen that fits 16:9 fits the other two; what changes is how small the text is in a small 4:3
+   window.
 10. ~~Make the load probe read the same with and without stills.~~ Done on 7 December (review fixes, tasks 6
     and 9): a place reads the same triangles and draws with and without stills, alone or after other places.
     `tools/ci/perf_shots.sh repeat` is the test (slow: it makes three software-rendered runs). Video memory

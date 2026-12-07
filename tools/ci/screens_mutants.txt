@@ -1,0 +1,21 @@
+# Screens in windows of other shapes, each broken on purpose by tools/ci/screens_test.sh mutants.
+# One a line: file | the SCREEN TEST that must then say FAILED | the sed expression that breaks the screen.
+#
+# two things to press on one spot: Quit is put in the pause menu's panel beside its column, over Resume
+src/ui/Screens.gd|pause_4x3|s/^\tm\.add(UI\.button("Quit game", /\tm.panel_node.add_child(UI.button("Quit game", /
+# a label in the settings wider than the widest window
+src/ui/Screens.gd|settings_21x9|/^static func settings/,/^static func effects_settings/s/custom_minimum_size\.x = 260$/custom_minimum_size.x = 2600/
+# the beings' cards together wider than a 4:3 window (they fit a 21:9 one)
+src/ui/Screens.gd|beings_4x3|s/card\.custom_minimum_size = Vector2(470, 0)/card.custom_minimum_size = Vector2(700, 0)/
+# the Memorial's list taller than a 16:9 window
+src/ui/Screens.gd|memorial_16x9|s/scroll\.custom_minimum_size = Vector2(1180, 640)/scroll.custom_minimum_size = Vector2(1180, 1640)/
+# a button wider than the Orrery's side panel: the panel, held to the right edge, is pushed out past it
+src/ui/StarsScreen.gd|stars_21x9|s/^\t_buy = UI\.button("Kindle", _on_buy, 26, _panel_w - 60)$/\t_buy = UI.button("Kindle", _on_buy, 26, _panel_w + 60)/
+# the forge's panel wider than a 4:3 window
+src/ui/ArmourScreen.gd|forge_4x3|s/^const WIDTH := 1240\.0$/const WIDTH := 2000.0/
+# the death screen's panel wider than a 4:3 window
+src/ui/Screens.gd|death_4x3|s/Modal\.make("", 980\.0, 0\.82)/Modal.make("", 1980.0, 0.82)/
+# the name of the place drawn to the right of the window instead of inside its right edge
+src/ui/Hud.gd|hud_town_16x9|s/_text(Vector2(x - 400, 146), main\.place_name()/_text(Vector2(x + 400, 146), main.place_name()/
+# the boss's bar drawn below the window instead of above its foot
+src/ui/Hud.gd|hud_fight_4x3|s/^\tvar y := sz\.y - 118\.0$/\tvar y := sz.y + 118.0/

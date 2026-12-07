@@ -340,9 +340,9 @@ python3 tools/make_armour_doc.py                                            writ
 Both take `--at-being=`; `gearrules` takes `--at-only=rules,gifts,words,forge,soak,breaks,rig,temper,play,demon,cast,brawl`
 (`brawl` alone runs about 150 game seconds, hence the longer `--at-time`).
 
-The saved world, loading, the play log, leaving the game, the shadows and the Knight's body have theirs, each run
-by a script in `tools/ci/` that ends with a line saying `-> ok` or `-> FAILED` (set `GODOT` to the Godot 4.7.2
-binary first):
+The saved world, loading, the play log, leaving the game, the shadows, the Knight's body and the screens in windows
+of other shapes have theirs, each run by a script in `tools/ci/` that ends with a line saying `-> ok` or
+`-> FAILED` (set `GODOT` to the Godot 4.7.2 binary first):
 
 ```
 tools/ci/knight_test.sh     KNIGHT TEST: the Knight is one of the owner's own knights, all of the model, 1.85 m
@@ -356,6 +356,11 @@ tools/ci/exit_test.sh       EXIT TEST: every way out of the game silences its so
                             nothing to report as left behind
 tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics setting; ok only when all nine tests
                             gave their line and the run had no script error
+tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the settings, the beings, the Memorial, the
+                            stars, the forge, the death screen, the HUD in the town and in a fight) in a 4:3, a
+                            16:9 and a 21:9 window: what can be read or pressed lies inside the window, and no two
+                            things to press overlap (27 tests); `pictures <dir>` also makes one picture each, for
+                            a person to look at (needs xvfb and Mesa's software Vulkan)
 python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
@@ -363,7 +368,7 @@ python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF),
 tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, eight cases; Windows only, never run yet
 ```
 
-Each of the six scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
+Each of the seven scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
 test meant to notice says FAILED. Every self-played run also ends with a `LOAD TEST play` line: the number of
 models read from disk in the middle of play, which must be 0 (each one is a moment the game stands still).
 
