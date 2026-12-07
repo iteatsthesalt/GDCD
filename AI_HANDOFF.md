@@ -64,7 +64,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (17 of 17 must be killed) | nothing (for `PLAY TEST unwritten` it runs Godot with a 32 MB file size limit, `ulimit -f`, which needs no privilege); `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan; it leaves `unwritten` out (the renderer cannot run under the limit) and its summary says so |
 | The saved world | `tools/ci/save_test.sh` (16 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (20 of 20) | nothing; 2 minutes, the mutants 1 |
 | Loading | `tools/ci/load_test.sh` (16 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (25 of 25) | nothing; 9 minutes, the mutants 4 |
-| Leaving the game | `tools/ci/exit_test.sh` (9 tests), and `tools/ci/exit_test.sh mutants` (11 of 11) | nothing; 1 minute, the mutants 1 |
+| Leaving the game | `tools/ci/exit_test.sh` (11 tests), and `tools/ci/exit_test.sh mutants` (12 of 12) | nothing; 1 minute, the mutants 1 |
 | The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
 | The play-log report | `python3 tools/ci/report_test.py` (14 tests) | Python only |
 | Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |

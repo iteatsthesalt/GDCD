@@ -262,7 +262,10 @@ func stop_music(fade: float = 1.0) -> void:
 ## (`await Sfx.hush()`): a sound still being played when the engine takes the game down is what it lists at
 ## exit as leaked objects and resources still in use. Nothing new may start meanwhile (the game goes on
 ## running for that moment), and the moment is real time, not frames: the mixer runs on its own clock, and
-## two frames without a window pass before it has turned round once.
+## two frames without a window pass before it has turned round once. It is kept by the real clock and not by
+## a timer: a timer is served each frame's time step, so one made after a long frame (a hitch) is spent at its
+## first tick, and with --fixed-fps every step is the same whatever the clock says. It still counts at least
+## two frames, and it ends while the game is paused too (the tree's frames go on).
 func hush() -> void:
 	_hushed = true
 	if _fade and _fade.is_valid():
@@ -274,7 +277,11 @@ func hush() -> void:
 		(p as AudioStreamPlayer).stop()
 	for p in root.find_children("*", "AudioStreamPlayer3D", true, false):
 		(p as AudioStreamPlayer3D).stop()
-	await get_tree().create_timer(HUSH_S, true, false, true).timeout       # also while paused, and not sped up or slowed
+	var began := Time.get_ticks_msec()
+	var frames := 0
+	while frames < 2 or Time.get_ticks_msec() - began < int(HUSH_S * 1000.0):
+		await get_tree().process_frame
+		frames += 1
 
 
 func _process(delta: float) -> void:

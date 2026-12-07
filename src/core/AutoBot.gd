@@ -172,9 +172,6 @@ func _run_scene() -> void:
 			main.close_all()
 			main.life = Save.begin_life(being)
 			await PerfProbe.rules(self)
-			# a few ordinary frames before quitting: quitting right after one long frame (the rules reading three
-			# beings' models) left the music behind at exit, though the hush had been asked for
-			await _frames(3)
 		"shadowrules":
 			# what casts shadows at each graphics setting, in the town and on a floor (see ShadowRules)
 			main.close_all()
@@ -229,6 +226,26 @@ func _run_scene() -> void:
 			main.life = Save.begin_life(being)
 			await main.enter_floor(1)
 			await _wait(4.0)
+		"quitlong":
+			# the same moment, but the bot quits right after a hitch: one frame made long on purpose, and in the
+			# frame after it the silence before quitting must still last its moment, in real time and in frames
+			# (see Sfx.hush). It is the bot's own way out that is measured, so that the engine's report at exit
+			# is about this silence too.
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await main.enter_floor(1)
+			await _wait(4.0)
+			OS.delay_msec(400)
+			await _frames(1)
+			say("scene done")
+			var began: int = Time.get_ticks_msec()
+			var from_frame: int = Engine.get_process_frames()
+			await _quit()          # the silence, then the game is asked to quit: it ends with this frame
+			var took: int = Time.get_ticks_msec() - began
+			var frames: int = Engine.get_process_frames() - from_frame
+			say("EXIT TEST after_long_frame: in the frame after a frame of 400 ms the silence lasted %d ms and %d frames (%d ms and 2 frames asked for) -> %s" % [
+				took, frames, int(Sfx.HUSH_S * 1000.0), "ok" if took >= int(Sfx.HUSH_S * 1000.0) and frames >= 2 else "FAILED"])
+			return
 		"hush":
 			# the silence before quitting, by its own rules (see Sfx.hush)
 			main.close_all()
@@ -859,9 +876,9 @@ func _hush_test() -> void:
 	var after: int = _sounding()
 	say("EXIT TEST silence: %d players sounding before the hush (music, the cave, a blow, a slam), %d after -> %s" % [before, after,
 		"ok" if before >= 4 and after == 0 else "FAILED"])
-	# the timer counts whole frames, so it can fire up to a frame short of what was asked for
-	say("EXIT TEST moment: the mixer was given %d ms of real time to let go (%d asked for; at least half of that) -> %s" % [took,
-		int(Sfx.HUSH_S * 1000.0), "ok" if took >= int(Sfx.HUSH_S * 500.0) else "FAILED"])
+	# the silence is kept by the real clock, so all of what was asked for
+	say("EXIT TEST moment: the mixer was given %d ms of real time to let go (%d asked for, all of it) -> %s" % [took,
+		int(Sfx.HUSH_S * 1000.0), "ok" if took >= int(Sfx.HUSH_S * 1000.0) else "FAILED"])
 	Sfx.play("swing")
 	Sfx.play_at("hurt", at)
 	Sfx.music("mus_town")

@@ -5,12 +5,14 @@
 # game first silences every sound and gives the mixer a moment (Sfx.hush).
 #
 #   tools/ci/exit_test.sh            the silence by its own rules (the bot's scene "hush": everything falls
-#                                    silent, the mixer gets its moment, nothing starts afterwards); then five
+#                                    silent, the mixer gets its moment, nothing starts afterwards); then six
 #                                    ways out while a floor is sounding, whose logs may not hold such a line:
 #                                    the end of a self-played minute, Quit in the game's own menu, the window
-#                                    closed, the end of a test scene, and Quit from the pause menu with the game
-#                                    paused (as every menu pauses it), which must end the game within 3 s; then
-#                                    "hushed": on every one of the five, Sfx was hushed as it left the tree
+#                                    closed, the end of a test scene, Quit from the pause menu with the game
+#                                    paused (as every menu pauses it), which must end the game within 3 s, and
+#                                    the end of a test scene right after a long frame, whose silence must still
+#                                    last its moment ("after_long_frame"); then "hushed": on every one of the
+#                                    six, Sfx was hushed as it left the tree
 #   tools/ci/exit_test.sh mutants    break each rule on purpose, one at a time, and check that the test meant
 #                                    to notice says FAILED; every file is put back afterwards
 #
@@ -66,7 +68,7 @@ if [ "${1:-}" != "mutants" ]; then
   LOG="$OUT/logs/exit_hush.log"
   scene "$LOG"
   ERRS=$(grep -a -c 'SCRIPT ERROR' "$LOG")
-  # the scene's three tests (its own way out, the bot's, is one of the five below and is not counted twice)
+  # the scene's three tests (its own way out, the bot's, is one of the six below and is not counted twice)
   grep -a -o -e 'EXIT TEST silence: .*' -e 'EXIT TEST moment: .*' -e 'EXIT TEST for_good: .*' "$LOG"
   [ "$(grep -a -c -e 'EXIT TEST silence: .* -> ok$' -e 'EXIT TEST moment: .* -> ok$' -e 'EXIT TEST for_good: .* -> ok$' "$LOG")" = 3 ] || BAD=1
   [ "$ERRS" = 0 ] || BAD=1
@@ -75,11 +77,15 @@ if [ "${1:-}" != "mutants" ]; then
   way_out close "the window closed, on a floor" --at-scene=quitclose --at-time=120 --at-seed=77
   way_out bot "a test scene ended by the bot at the same moment" --at-scene=quitbot --at-time=120 --at-seed=77
   way_out paused "Quit chosen in the pause menu, the game paused, on a floor" --at-scene=quitpaused --at-time=120 --at-seed=77
+  way_out long "a test scene ended by the bot in the frame after a long frame" --at-scene=quitlong --at-time=120 --at-seed=77
+  # that scene's own test: the silence in the frame after the long frame lasted its moment
+  grep -a -o 'EXIT TEST after_long_frame: .*' "$OUT/logs/exit_long.log"
+  [ "$(grep -a -c 'EXIT TEST after_long_frame: .* -> ok$' "$OUT/logs/exit_long.log")" = 1 ] || BAD=1
   V=ok
   [ "$HUSHED" = "$WAYS" ] || V=FAILED
   [ "$V" = ok ] || BAD=1
   echo "EXIT TEST hushed: Sfx was hushed as it left the tree on $HUSHED of $WAYS ways out${NOT_HUSHED:+ (not on:$NOT_HUSHED)} -> $V"
-  [ "$BAD" = 0 ] && echo "EXIT TEST all: 9 run, $ERRS script errors in the scene -> ok" || echo "EXIT TEST all: 9 run, $ERRS script errors in the scene -> FAILED"
+  [ "$BAD" = 0 ] && echo "EXIT TEST all: 11 run, $ERRS script errors in the scene -> ok" || echo "EXIT TEST all: 11 run, $ERRS script errors in the scene -> FAILED"
   exit $BAD
 fi
 
@@ -131,14 +137,17 @@ mutant() {   # mutant <test that must fail> <sed expression> [<file> <way out> <
 
 mutant silence 's/^\t\t(p as AudioStreamPlayer)\.stop()$/\t\tpass/'
 mutant silence 's/^\t\t(p as AudioStreamPlayer3D)\.stop()$/\t\tpass/'
-mutant moment 's/create_timer(HUSH_S, true, false, true)/create_timer(0.0, true, false, true)/'
+# the silence counts its two frames but no longer the real clock
+mutant moment 's/ or Time\.get_ticks_msec() - began < int(HUSH_S \* 1000\.0):$/:/'
 mutant for_good 's/^\t_hushed = true$/\tpass/'
 mutant for_good 's/^\tif _hushed or not _streams\.has(sound):$/\tif not _streams.has(sound):/'
 mutant for_good 's/^\tif track == _track or _hushed:$/\tif track == _track:/'
 mutant for_good 's/^\tif loop_id == _amb_track or _hushed:$/\tif loop_id == _amb_track:/'
 mutant for_good 's/^\tif _streams\.has(sound) and not _hushed:$/\tif _streams.has(sound):/'
 # the moment the mixer is given stops while the game is paused: Quit from the pause menu then does nothing
-mutant paused 's/create_timer(HUSH_S, true, false, true)/create_timer(HUSH_S, false, false, true)/' src/autoload/Sfx.gd paused quitpaused
+mutant paused 's/^\t\tawait get_tree()\.process_frame$/\t\tawait get_tree().create_timer(0.0, false).timeout/' src/autoload/Sfx.gd paused quitpaused
+# the silence kept by a timer again, as it was: one made in the frame after a long frame is spent at its first tick
+mutant after_long_frame '/^\tvar began := Time\.get_ticks_msec()$/,/^\t\tframes += 1$/c\\tawait get_tree().create_timer(HUSH_S, true, false, true).timeout' src/autoload/Sfx.gd long quitlong
 # a way out that no longer silences anything before the game quits
 mutant hushed '/^func quit_game() -> void:$/,/^$/{/^\tawait Sfx\.hush()$/d}' src/core/Main.gd menu quit
 mutant hushed '/^func _quit() -> void:$/,/^$/{/^\tawait Sfx\.hush()$/d}' src/core/AutoBot.gd bot quitbot
