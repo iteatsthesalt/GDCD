@@ -208,9 +208,13 @@ static func all(bot) -> void:
 			"has the button 'Flag this moment (F9)'" if found else "has no flag button", after_menu - after_key, main.modals.size()])
 	# ... and the picture is sharp: the pause blur is gone when it is taken, not still easing out
 	menu = main.push(Screens.pause(main))
-	# the blur eases in on the real clock, so it is waited for on that clock (up to 3 s), not for a count of
-	# frames: frames are shorter on a faster machine
-	var blur_until: int = Time.get_ticks_msec() + 3000
+	# the blur eases in on the real clock, so it is waited for on that clock, not for a count of frames: frames are
+	# shorter on a faster machine. But PostFx counts at most 0.1 s a frame, so it eases at most 0.7 of the way to
+	# the pause's 0.7 in one frame (0.49), and passes 0.6 only in a second frame however long the frames are. Under
+	# the software renderer one frame can take over 5 s (a first_draw's next_ms of 5600 ms was seen there), and a
+	# 3 s wait ended at 0.49. So the wait is up to 30 s, room for a few such frames; the loop ends as soon as the
+	# blur passes 0.6, which with a renderer at speed is within half a second
+	var blur_until: int = Time.get_ticks_msec() + 30000
 	while main.post.value("blur") <= 0.6 and Time.get_ticks_msec() < blur_until:
 		await bot._frames(1)
 	var blur_pressed: float = main.post.value("blur")
