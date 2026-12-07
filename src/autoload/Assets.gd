@@ -21,6 +21,9 @@ var reads: Array = []         # of {"file": <res path>, "ms": <time>}
 ## How many placeholders were made since the game started: a box or a capsule put where a model is missing from
 ## the registry or from disk. The game plays on with them, but they are cheap to draw: the load probe fails on any.
 var placeholders := 0
+## How many times a model could not be read from disk since the game started (scene() came back empty). A piece of
+## armour that cannot be read is not drawn at all, and no placeholder stands in for it: this counts it.
+var unread := 0
 
 
 func _ready() -> void:
@@ -54,6 +57,8 @@ func scene(path: String) -> PackedScene:
 			reads.append({"file": path, "ms": took})
 		else:
 			_scenes[path] = null
+		if _scenes[path] == null:
+			unread += 1             # not on disk, or not imported: nothing of it will be drawn
 	return _scenes[path]
 
 

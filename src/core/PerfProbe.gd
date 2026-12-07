@@ -7,7 +7,8 @@ extends RefCounted
 ## For each it prints one PERF line, the heaviest view it found there, and one PERF TEST line; a place that did
 ## not come up as asked (the old place still standing, another being's hero) is not measured and says FAILED.
 ## It measures as BEING, the heaviest being, unless --at-being= names another. Then "PERF TEST models": a model
-## missing from the registry or from disk is drawn as a placeholder, and any placeholder fails the gate.
+## missing from the registry or from disk is drawn as a placeholder, or (a piece of armour) not at all; any
+## placeholder and any model that could not be read fails the gate.
 ## Its own tests need no renderer: --autotest --at-scene=perfrules (see rules).
 ## The town is measured as it is once fully grown (TOWN_TIER): every house built, every street lamp lit and the
 ## lantern tower casting its shadow. A self-test starts from a new world, where the town is at its smallest.
@@ -28,7 +29,7 @@ const PLACES := ["town", "fall", "mines", "ossuary", "nave", "rootdeep", "throne
 const BUDGET := {"vmem_mb": 2048, "tris": 19_000_000, "fps": 50.0}
 const TOWN_TIER := 3          # Save.world["hub_tier"] of the fully grown town
 
-const RULES := 2              # the probe's own tests: being, models
+const RULES := 3              # the probe's own tests: being, models, arrival
 static var failed := 0        # of the probe's own tests (rules)
 static var ran := 0
 
@@ -90,7 +91,8 @@ static func rules(bot) -> void:
 	ran = 0
 	rule_being(bot)
 	rule_models(bot)
-	# a test that stops with an error prints no line: the summary says ok only when both gave theirs
+	await rule_arrival(bot)
+	# a test that stops with an error prints no line: the summary says ok only when every one gave its own
 	bot.say("PERF TEST rules: %d of %d run, %d failed -> %s" % [ran, RULES, failed, "ok" if failed == 0 and ran == RULES else "FAILED"])
 
 
@@ -114,21 +116,66 @@ static func rule_being(bot) -> void:
 
 
 ## Did any model come up missing? The gate's own line (see run) must say FAILED when one did and ok when none did.
+## Each fault is the test's own doing, so its count is taken back once the verdict is read: the next fault must
+## be judged alone.
 static func rule_models(bot) -> void:
 	var none_made: bool = models_ok()
+	# a character not in the registry: a placeholder stands in for it
+	var before: int = Assets.placeholders
 	var cm: CharModel = Assets.character("perfrules_not_in_the_registry")
-	var made: int = Assets.placeholders
 	cm.free()
-	var one_made: bool = models_ok()
-	_ok(bot, "models", none_made and not one_made,
-		"before any placeholder the gate's models line says %s; after asking for a character not in the registry (%d placeholders made) it says %s"
-		% ["ok" if none_made else "FAILED", made, "ok" if one_made else "FAILED"])
+	var made: int = Assets.placeholders - before
+	var with_placeholder: bool = models_ok()
+	Assets.placeholders = before
+	# a model that cannot be read: what a piece of armour meets, and then nothing is drawn in its stead
+	before = Assets.unread
+	Assets.scene("res://perfrules/not_on_disk.glb")
+	var lost: int = Assets.unread - before
+	var with_unread: bool = models_ok()
+	Assets.unread = before
+	_ok(bot, "models", none_made and not with_placeholder and not with_unread,
+		"before any fault the gate's models line says %s; after asking for a character not in the registry (%d placeholders made) it says %s; after asking for a model that cannot be read (%d counted) it says %s"
+		% ["ok" if none_made else "FAILED", made, "ok" if with_placeholder else "FAILED", lost, "ok" if with_unread else "FAILED"])
 
 
-## The gate's verdict on the models: a missing model is drawn as a box or a capsule, which is cheap, so a run on
-## placeholders would read far fewer triangles than the game asks for.
+## What _not_arrived says ("" when the place came as asked), against what it must say: "" or a part of the fault.
+static func _expect(said: PackedStringArray, wrong: PackedStringArray, case: String, got: String, want: String) -> void:
+	said.append("%s: %s" % [case, "arrived" if got == "" else "'%s'" % got])
+	if (want == "" and got != "") or (want != "" and not got.contains(want)):
+		wrong.append(case)
+
+
+## The probe's check that each place came as asked: entered headless, as ShadowRules does, the grown town and
+## then the first floor; each must pass, and a wrong question at each must name its fault.
+static func rule_arrival(bot) -> void:
+	var main = bot.main
+	var b: String = String(main.life.get("being", ""))
+	var other: String = "nightfox" if b != "nightfox" else "knight"
+	var tier_before: int = int(Save.world.get("hub_tier", 0))
+	var said := PackedStringArray()
+	var wrong := PackedStringArray()
+	var start = main.level              # untyped, as in run: by the time it is handed in it may be freed
+	Save.world["hub_tier"] = TOWN_TIER
+	await main.enter_hub(false)
+	await bot._frames(6)
+	var town = main.level
+	_expect(said, wrong, "the town", _not_arrived(main, 0, b, start), "")
+	_expect(said, wrong, "the town handed in as the place before", _not_arrived(main, 0, b, town), "still there")
+	Save.world["hub_tier"] = tier_before
+	main.life["level"] = 1
+	main.life["weapon"] = true
+	await main.enter_floor(0)
+	await bot._frames(6)
+	_expect(said, wrong, "the Fall", _not_arrived(main, 1, b, town), "")
+	_expect(said, wrong, "the Fall asked for as the Mines", _not_arrived(main, 2, b, town), "not floor 1")
+	_expect(said, wrong, "the Fall as the %s" % other, _not_arrived(main, 1, other, town), "the hero is")
+	_ok(bot, "arrival", wrong.is_empty(), "; ".join(said) + ("" if wrong.is_empty() else " (wrong: " + ", ".join(wrong) + ")"))
+
+
+## The gate's verdict on the models: a missing model is drawn as a box or a capsule, which is cheap, and a piece of
+## armour that cannot be read is not drawn at all, so such a run would read fewer triangles than the game asks for.
 static func models_ok() -> bool:
-	return Assets.placeholders == 0
+	return Assets.placeholders == 0 and Assets.unread == 0
 
 
 ## What the renderer was asked for in the frame just drawn.
@@ -212,7 +259,9 @@ static func run(bot) -> void:
 	var tier_before: int = int(Save.world.get("hub_tier", 0))
 	var over := 0
 	var visited := PackedStringArray()
-	var before: Node = main.level
+	# untyped on purpose: entering the next place frees this level, and a freed node handed to a parameter typed
+	# Node is a script error that ends the run (only compared against, never used)
+	var before = main.level
 	for i in PLACES.size():
 		if not only.is_empty() and not only.has(String(PLACES[i])):
 			continue
@@ -259,9 +308,10 @@ static func run(bot) -> void:
 			int(BUDGET["vmem_mb"]), "fps not judged" if software else "%.0f fps (floor %.0f)" % [float(best["fps"]), float(BUDGET["fps"])],
 			"ok" if tris_ok and mem_ok and fps_ok else "FAILED"])
 	Save.world["hub_tier"] = tier_before
-	# a missing model is drawn as a box or a capsule: a run on those reads far less than the game asks for
+	# a missing model is drawn as a box or a capsule, or not at all: a run on those reads less than the game asks for
 	var models: bool = models_ok()
-	bot.say("PERF TEST models: %d placeholders -> %s" % [Assets.placeholders, "ok" if models else "FAILED"])
+	bot.say("PERF TEST models: %d placeholders, %d models that could not be read -> %s" % [Assets.placeholders, Assets.unread,
+		"ok" if models else "FAILED"])
 	if visited.size() == PLACES.size():
 		bot.say("PERF TEST all: %d places, %d over budget%s -> %s" % [PLACES.size(), over, "" if models else ", models missing",
 			"ok" if over == 0 and models else "FAILED"])
@@ -272,8 +322,9 @@ static func run(bot) -> void:
 
 
 ## What is wrong with the place just entered ("" if nothing): it must be a new level, the town fully grown or the
-## floor asked for, with the entry finished and the hero of the being asked for standing in it.
-static func _not_arrived(main, i: int, being_id: String, before: Node) -> String:
+## floor asked for, with the entry finished and the hero of the being asked for standing in it. `before` is the
+## level before the entry, mostly freed by now: untyped, since a freed node cannot be passed as a Node.
+static func _not_arrived(main, i: int, being_id: String, before) -> String:
 	var lvl = main.level
 	if lvl == null or not is_instance_valid(lvl) or lvl == before:
 		return "the place before is still there"

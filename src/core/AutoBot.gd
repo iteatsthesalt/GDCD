@@ -168,8 +168,13 @@ func _run_scene() -> void:
 			await PerfProbe.run(self)
 		"perfrules":
 			# the load probe's own tests, without a renderer: the gate fails on placeholders, and the being it
-			# measures as is the heaviest (see PerfProbe.rules)
-			PerfProbe.rules(self)
+			# measures as is the heaviest, and it knows when a place did not come (see PerfProbe.rules)
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await PerfProbe.rules(self)
+			# a few ordinary frames before quitting: quitting right after one long frame (the rules reading three
+			# beings' models) left the music behind at exit, though the hush had been asked for
+			await _frames(3)
 		"shadowrules":
 			# what casts shadows at each graphics setting, in the town and on a floor (see ShadowRules)
 			main.close_all()

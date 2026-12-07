@@ -4,7 +4,8 @@
 #   tools/ci/perf_shots.sh [quality 0|1|2] [frames per view] [folder for stills] [places, e.g. town,mines]
 #
 # Prints the PERF lines of src/core/PerfProbe.gd and exits 0 when every place it visited came up as asked and is
-# inside the budget, no model was drawn as a placeholder ("PERF TEST models") and the run had no script error.
+# inside the budget, no model was drawn as a placeholder or could not be read ("PERF TEST models") and the run had
+# no script error.
 # It measures as the heaviest being (PerfProbe.BEING); the "PERF setup" line names it.
 # Without a list of places it visits all seven and ends with "PERF TEST all", the line that counts as the gate.
 # All seven take about 25 minutes in software; one place takes about 5. Give "" to skip an argument.
