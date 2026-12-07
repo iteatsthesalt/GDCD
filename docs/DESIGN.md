@@ -161,13 +161,35 @@ the same day and took 3.7 GB of video memory in the town; in GPU formats they ta
 What a place asks for also depends on who walks through it, because every shadow draws the hero again. The
 Nightfox and the Unwritten are about 840 thousand triangles each as drawn (the body and its six pieces). The
 Knight was heavier still until 6 December 2026; since then he is the owner's own knight, one model of
-40 thousand triangles, 79 thousand with his sword and shield. Measured that day at High: as the Unwritten the
-seven places ask for 10.6 to 17.4 million triangles a frame (Lastlight most), as the Knight for 5.8 to
-11.5 million (the Mines most), and for 1.1 to 1.6 GB of video memory either way. The probe measures as the
+40 thousand triangles, 79 thousand with his sword and shield. Measured that day at High, as the Knight the
+seven places asked for 5.8 to 11.5 million triangles a frame (the Mines most). As the Unwritten, measured at
+High on 7 December 2026 in one run of all seven (software-rendered, on a machine with two threads), they ask for
+these triangles a frame and this video memory: `town` (Lastlight fully grown) 17,359,281 and 1,283 MB, `fall`
+10,995,402 and 1,134 MB, `mines` 15,783,812 and 1,223 MB, `ossuary` 12,274,225 and 1,389 MB, `nave` 14,638,394
+and 1,535 MB, `rootdeep` 10,604,088 and 1,582 MB, `throne` 11,915,815 and 1,382 MB. The probe measures as the
 heaviest being, the Unwritten (`PerfProbe.BEING`), unless it is started with `--at-being=`.
 
 The numbers come from `tools/ci/perf_shots.sh` (the load probe, `src/core/PerfProbe.gd`). It enters each place
-from that place's own seed once the place before is freed, so a place reads the same with and without stills.
+from that place's own seed once the place before is freed, with the HUD's line of controls turned off, and at
+the same frame count modulo 9. The engine's occlusion culling shifts its test by one of nine offsets, picked by
+the frame count modulo 9, and draws whatever passed the test once for nine frames more; until 7 December the
+probe entered a place at whatever frame count the places before had left, and the Mines read 307,764 triangles
+fewer after the town and the Fall than alone, and 2,628 more after the Fall alone (a room behind walls, 310,380
+triangles as drawn, was in other measured frames). So a
+place reads the same triangles, draws and video memory with and without stills, and the same triangles and draws
+alone as after other places: shown on 7 December for every floor, the Fall and the Mines by `repeat`, the
+Ossuary, the Nave, the Rootdeep and the Throne by runs of each alone compared with the run of all seven (the
+town is always visited first). Its video memory in a run of all seven is that of the long session, since the
+game's caches outlive a place (the Mines: 1,104 MB alone). `tools/ci/perf_shots.sh repeat` checks both: the
+places without and with stills and one chosen place alone (the Mines unless another is named), three runs, its
+last line `PERF TEST repeat`; for all seven and the Mines about 65 minutes by the sum of its parts as measured on
+7 December (all seven took 23 minutes without stills and 37 with them); with its defaults it has not yet been
+run as one command.
+The triangles also depend on the measuring machine's processor: the engine sizes its occlusion buffer by the
+number of threads, and with the buffer of eight threads instead of this machine's two the Mines read about a
+million triangles fewer (shown by setting the buffer by hand, not on another machine). On the owner's card
+(`perf_test.bat`) the probe measures 120 frames a view, more than the engine's cycle of nine; the software run
+measures 6.
 `tools/ci/shadow_rules.sh`
 checks that the sun, the lantern and the lamps follow the plan at every setting, and `tools/ci/tex_quality.gd`
 checks the format each texture was imported in and measures it against its source. The models themselves are never reduced.

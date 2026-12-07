@@ -12,8 +12,8 @@ extends RefCounted
 ## Its own tests need no renderer: --autotest --at-scene=perfrules (see rules).
 ## Each place is entered the same way whatever came before (see _before_entry): the place before freed, the HUD's
 ## line of controls turned off, the frame count at the same value modulo the engine's occlusion cycle, its own seed. So
-## its triangles and draws are the same alone and in a run of all seven ("tools/ci/perf_shots.sh repeat" checks
-## that); its video memory is not, since caches outlive a place. The engine sizes its occlusion buffer by the
+## its triangles and draws are the same alone and in a run of all seven (shown on 7 December for every floor;
+## "tools/ci/perf_shots.sh repeat" checks it for one chosen place); its video memory is not, since caches outlive a place. The engine sizes its occlusion buffer by the
 ## machine's number of threads, so the triangles read depend on the measuring machine's processor too.
 ## The town is measured as it is once fully grown (TOWN_TIER): every house built, every street lamp lit and the
 ## lantern tower casting its shadow. A self-test starts from a new world, where the town is at its smallest.
@@ -424,8 +424,8 @@ static func _before_entry(bot) -> void:
 	main.hud.show_help = 0.0
 	# The engine's occlusion culling shifts its test by one of nine offsets, picked by the frame count modulo 9, and
 	# draws what passed the test once for nine frames more. Entered at another frame count, the same scene showed a
-	# room behind walls in other measured frames (7 December: the Mines read 310 thousand triangles more or less
-	# after other places). So every place is entered at the same count modulo 9, whatever came before. The 9 is
+	# room behind walls in other measured frames (7 December: the Mines read up to 307,764 triangles fewer after
+	# other places than alone). So every place is entered at the same count modulo 9, whatever came before. The 9 is
 	# Godot 4.7.2's and no interface gives it. The wait is counted, not a loop on the engine's counter: without a
 	# renderer that counter stands at 0.
 	for f in frames_to_phase(Engine.get_frames_drawn()):

@@ -10,7 +10,8 @@
 # no script error.
 # It measures as the heaviest being (PerfProbe.BEING); the "PERF setup" line names it.
 # Without a list of places it visits all seven and ends with "PERF TEST all", the line that counts as the gate.
-# All seven take about 25 minutes in software; one place takes about 5. Give "" to skip an argument.
+# All seven take about 25 minutes in software without stills, and stills add about 10 to 15 (23 and 37 minutes on
+# 7 December); one place takes about 5. Give "" to skip an argument.
 # Triangle counts and video memory are what a real card is asked for at the same settings, picture size and number
 # of processor threads: the engine sizes its occlusion buffer by the threads, so the triangles read are those of
 # the machine that runs the probe (shown by setting the buffer by hand, not on another machine). The frame rate is
@@ -20,14 +21,17 @@
 # so the two can be compared.
 #
 # compare: for every place whose "PERF <place> q=" line is in both logs, the fields named must be equal. It prints
-# each difference and one line "PERF TEST repeat: ... -> ok|FAILED"; two logs with no place in common fail.
+# each difference and one line "PERF TEST compare: ... -> ok|FAILED", which also names the places found in one log
+# only (they are not judged). Two logs with no place in common fail, and so does a log that holds a place twice.
 # repeat: three probe runs one after another, at quality 2 and 6 frames a view: the places without stills, the
-# same with stills (into a scratch folder, removed afterwards), and the place alone. Then compare: with against
-# without stills on all five fields; the place alone against the places on view shadow draws. Video memory is left
-# out there: the game's caches outlive a place, so a run of several places reads the long session's memory, not
-# the place's alone. All seven and the Mines take about 80 minutes. It runs its Godots one after another: start it
-# under the one-Godot lock as a whole, it takes no lock itself. It ends with one "PERF TEST repeat" line and exits
-# 0 only on ok.
+# same with stills (into a scratch folder, removed afterwards), and one chosen place alone. The three logs it writes
+# are removed first, and without a scratch folder it fails before any run. Then compare: with against without
+# stills on all five fields; the place alone against the places on view shadow draws. Video memory is left out
+# there: the game's caches outlive a place, so a run of several places reads the long session's memory, not the
+# place's alone. All seven and the Mines take about 65 minutes by the sum of the parts measured on 7 December; the
+# mode with its defaults has not been run as one command (it was run on the Fall and the Mines). It runs its Godots
+# one after another: start it under the one-Godot lock as a whole, it takes no lock itself. Its last line is the
+# one "PERF TEST repeat" line, and it exits 0 only on ok.
 #
 # Needs xvfb-run and Mesa's software Vulkan driver (lavapipe). GODOT names the Godot 4.7.2 binary (default: godot).
 # One Godot at a time: this run needs about 3 GB of memory.
@@ -52,22 +56,22 @@ compare() {
   local f
   for f in "$a" "$b"; do
     if [ -z "$f" ]; then
-      echo "PERF TEST repeat: compare needs two logs and the fields -> FAILED"
+      echo "PERF TEST compare: needs two logs and the fields -> FAILED"
       return 1
     fi
     if [ ! -f "$f" ]; then
-      echo "PERF TEST repeat: compare $a with $b: the log $f is not there -> FAILED"
+      echo "PERF TEST compare: $a with $b: the log $f is not there -> FAILED"
       return 1
     fi
   done
   if [ -z "$fields" ]; then
-    echo "PERF TEST repeat: compare $a with $b: no fields named (of: $FIELDS_KNOWN) -> FAILED"
+    echo "PERF TEST compare: $a with $b: no fields named (of: $FIELDS_KNOWN) -> FAILED"
     return 1
   fi
   for f in $fields; do
     case " $FIELDS_KNOWN " in
       *" $f "*) ;;
-      *) echo "PERF TEST repeat: compare $a with $b: '$f' is not a field (of: $FIELDS_KNOWN) -> FAILED"
+      *) echo "PERF TEST compare: $a with $b: '$f' is not a field (of: $FIELDS_KNOWN) -> FAILED"
          return 1 ;;
     esac
   done
@@ -75,7 +79,10 @@ compare() {
     grep -o 'PERF [^ ]* q=.*' "$b" | sed 's/^/B /'; } | awk -v fields="$fields" -v la="$a" -v lb="$b" '
     {
       side = $1; place = $3
-      if (side == "A" && !(place in inA)) order[++n] = place
+      if (!((side, place) in count)) {
+        if (side == "A") orderA[++na] = place; else orderB[++nb] = place
+      }
+      count[side, place]++
       if (side == "A") inA[place] = 1; else inB[place] = 1
       for (i = 4; i <= NF; i++) {
         eq = index($i, "=")
@@ -83,10 +90,24 @@ compare() {
       }
     }
     END {
+      # a log that holds a place twice is not one run of each place: which reading would count is not known
+      twice = ""
+      for (k = 1; k <= na; k++) if (count["A", orderA[k]] > 1) twice = twice (twice == "" ? "" : ", ") orderA[k] " in " la
+      for (k = 1; k <= nb; k++) if (count["B", orderB[k]] > 1) twice = twice (twice == "" ? "" : ", ") orderB[k] " in " lb
+      if (twice != "") {
+        printf "PERF TEST compare: %s against %s: a place more than once (%s) -> FAILED\n", la, lb, twice
+        exit 1
+      }
+      # the places of one log only are named, so that a log cut short shows; they are not judged
+      only = ""
+      for (k = 1; k <= na; k++) if (!(orderA[k] in inB)) onlyA = onlyA (onlyA == "" ? "" : ", ") orderA[k]
+      for (k = 1; k <= nb; k++) if (!(orderB[k] in inA)) onlyB = onlyB (onlyB == "" ? "" : ", ") orderB[k]
+      if (onlyA != "") only = only "; only in " la ": " onlyA
+      if (onlyB != "") only = only "; only in " lb ": " onlyB
       nf = split(fields, fs, " ")
       common = ""; shared = 0; diffs = 0
-      for (k = 1; k <= n; k++) {
-        p = order[k]
+      for (k = 1; k <= na; k++) {
+        p = orderA[k]
         if (!(p in inB)) continue
         shared++
         common = common (common == "" ? "" : ", ") p
@@ -100,10 +121,10 @@ compare() {
         }
       }
       if (shared == 0) {
-        printf "PERF TEST repeat: %s against %s on %s: no place in both logs -> FAILED\n", la, lb, fields
+        printf "PERF TEST compare: %s against %s on %s: no place in both logs%s -> FAILED\n", la, lb, fields, only
         exit 1
       }
-      printf "PERF TEST repeat: %s against %s on %s, places in both: %s; differences: %d -> %s\n", la, lb, fields, common, diffs, (diffs == 0 ? "ok" : "FAILED")
+      printf "PERF TEST compare: %s against %s on %s, places in both: %s%s; differences: %d -> %s\n", la, lb, fields, common, only, diffs, (diffs == 0 ? "ok" : "FAILED")
       exit (diffs == 0 ? 0 : 1)
     }'
 }
@@ -121,8 +142,14 @@ if [ "${1:-}" = "repeat" ]; then
     echo "PERF TEST repeat: the place alone ($ALONE) is the whole list of places: nothing to compare it with -> FAILED"
     exit 1
   fi
-  STILLS="$(mktemp -d "${TMPDIR:-/tmp}/perf_repeat_stills.XXXXXX")"
+  # without its scratch folder the run with stills would be one without, and write over the first run's log
+  if ! STILLS="$(mktemp -d "${TMPDIR:-/tmp}/perf_repeat_stills.XXXXXX")" || [ ! -d "$STILLS" ]; then
+    echo "PERF TEST repeat: no scratch folder for the stills could be made under ${TMPDIR:-/tmp}; no run started -> FAILED"
+    exit 1
+  fi
   trap 'rm -rf "$STILLS"' EXIT
+  # the logs this mode writes are removed first: a log left from an earlier run must never be compared
+  rm -f "$(log_of 2 "$PLACES_ARG" "")" "$(log_of 2 "$PLACES_ARG" stills)" "$(log_of 2 "$ALONE" "")"
   bash "$HERE/perf_shots.sh" 2 6 "" "$PLACES_ARG"
   R1=$?
   bash "$HERE/perf_shots.sh" 2 6 "$STILLS" "$PLACES_ARG"

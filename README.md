@@ -35,9 +35,12 @@ shadows. The models themselves are never reduced. `Level.shadow_plan` says what 
 place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphics" in `docs/DESIGN.md`). The
 probe measures as the heaviest being, the Unwritten, unless `--at-being=` names another, and fails when a model
 is missing (drawn as a placeholder, or, for a piece of armour, not drawn at all) and when a place did not come
-up as asked. A place reads the same with and without stills; the frame rate
+up as asked. A place reads the same triangles, draws and video memory with and without stills, and the same
+triangles and draws alone as after other places (shown on 7 December for every floor: the Fall and the Mines by
+`tools/ci/perf_shots.sh repeat`, the other four floors by runs of each alone against the run of all seven;
+`repeat` checks the stills and one chosen place, the Mines unless another is named); the frame rate
 is judged on a real card only, over the frames of its views, not those just after loading. Its own tests are the
-scene `perfrules` (four tests), which needs no renderer.
+scene `perfrules` (six tests), which needs no renderer.
 
 ### The play log, and F9
 
