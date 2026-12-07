@@ -463,7 +463,7 @@ func hit_breakables(pos: Vector3, radius: float, dmg: float, by = null, dir: Vec
 ## is read from disk then and there, and the game stands still while it is:
 ##   the whole armour of each hero here (a piece broken now can be mended here); and, where there is danger,
 ##   what falls to the ground, the models effects are made of, what the foes here can bring into a fight and
-##   what the breakables here can loose.
+##   what the breakables here can loose, with what that can bring in turn.
 ## What the place is built with is not in the list: that was read when it was built.
 func later_ids() -> Array:
 	var ids: Array = []
@@ -483,12 +483,25 @@ func later_ids() -> Array:
 		for b in breakables:
 			if is_instance_valid(b):
 				kinds.append_array(Breakable.looses(b.kind))
-		for k in kinds:
+		for k in with_brought(kinds):
 			ids.append_array(Enemy.model_ids(String(k)))
 	var out: Array = []
 	for id in ids:
 		if not out.has(id):
 			out.append(id)
+	return out
+
+
+## These kinds of foe and every kind each of them can bring in turn (Enemy.brings), each once: a kind loosed by
+## a breakable comes out in the middle of play, and what it can call or split into comes out with it.
+static func with_brought(kinds: Array) -> Array:
+	var out: Array = []
+	for k in kinds:
+		var more: Array = [String(k)]
+		more.append_array(Enemy.brings(String(k)))
+		for c in more:
+			if not out.has(c):
+				out.append(c)
 	return out
 
 

@@ -260,6 +260,8 @@ func mode_changed() -> void:
 			var read_before: int = Assets.load_ms
 			Assets.reads.clear()
 			_spawn_companion(hero.global_position + Vector3(1.8, 0, 0.6))
+			# and, while still at the menu, all it can need later: a piece broken now and mended in the town
+			read_later()
 			PlayLog.event("companion_wake", {"being": String(companion.being), "load_ms": Assets.load_ms - read_before, "files": _files_read()})
 			toast("%s wakes beside you." % companion.display_name, G.C_TEAL)
 		elif Save.mode() == G.Mode.NORMAL and companion and is_instance_valid(companion):

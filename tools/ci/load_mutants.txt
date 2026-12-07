@@ -2,9 +2,12 @@
 # One a line: file | the LOAD TEST that must then say FAILED | the sed expression that breaks the rule.
 # The test "play" is a self-played floor instead of the scene: its closing "LOAD TEST play" line must say FAILED.
 #
-# Not here, because breaking it changes nothing today: the read_later() call in Main.enter_hub. The town's forge
-# shows the hero's whole armour on a stand, so the town has read those models already; the call is kept so that
-# every place is entered the same way.
+# The read_later() call in Main.enter_hub was once left out of this list (the town's forge shows the hero's whole
+# armour on a stand, so breaking it changed nothing); since the town mends the partner's broken piece, it is noticed.
+src/core/Main.gd|town_quiet|/^func enter_hub/,/^func fall_to_floor/s/^\tread_later()$/\tpass/
+src/core/Main.gd|partner_ready|/^func mode_changed/,/^func quit_game/s/^\t\t\tread_later()$/\t\t\tpass/
+src/actors/GearRig.gd|skin_ready|s/^\t\t\t_read_skin(slot, Gear\.form(st, slot))$/\t\t\tpass/
+src/world/Level.gd|loosed_ready|s/^\t\tmore\.append_array(Enemy\.brings(String(k)))$/\t\tpass/
 src/core/Main.gd|floor_read|s/^\t\tAssets\.preload_list(level\.later_ids())$/\t\tpass/
 src/core/Main.gd|floor_read|/^func enter_floor/,/^func descend/s/^\tread_later()$/\tpass/
 src/core/Main.gd|dive_read|/^func _enter_dive_depth/,/^func end_dive/s/^\tread_later()$/\tpass/

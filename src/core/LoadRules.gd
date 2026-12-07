@@ -105,6 +105,7 @@ static func all(bot) -> void:
 	later(bot, "floor")
 	await quiet(bot, "floor", st, mender)
 	await called(bot)
+	loosed_ready(bot)
 	main.diving = true
 	main.dive_depth = 1
 	await main._enter_dive_depth()
@@ -117,11 +118,13 @@ static func all(bot) -> void:
 	await bot._frames(4)
 	later(bot, "town")
 	await quiet(bot, "town", st, mender)
+	await skin_ready(bot, st, mender)
 	# Chaos chosen at the Ordeal Board wakes the partner: for that, the town is entered again alone
 	Save.settings["mode"] = was
 	await main.enter_hub(false)
 	await bot._frames(4)
 	await wake(bot)
+	await partner_ready(bot)
 	lines(bot)
 	await lab(bot)
 	bot.say("LOAD TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])
@@ -353,6 +356,43 @@ static func called(bot) -> void:
 		kinds.size(), _list(kinds), brought.size(), _list(brought), n, _list(read)])
 
 
+## A breakable broken in the middle of play looses a ghost or a skeleton. What such a kind can bring in turn
+## (Enemy.brings: a call, a split) must be among what the place read ahead, as what the foes there bring is.
+## Run on the floor of `called`, where a breakable of every sort that looses something stands. A ghost and a
+## skeleton bring nothing today, so the rule the place follows (Level.with_brought) is also given, as if a
+## breakable loosed them, every kind that does bring others: what they bring must come with them.
+static func loosed_ready(bot) -> void:
+	var level: Level = bot.main.level
+	var ids: Array = level.later_ids()
+	var loosed: Array = []
+	for b in level.breakables:
+		if is_instance_valid(b):
+			for k in Breakable.looses(b.kind):
+				if not loosed.has(k):
+					loosed.append(String(k))
+	var brought: Array = []
+	var unnamed: Array = []
+	for k in loosed:
+		for c in Enemy.brings(String(k)):
+			brought.append(String(c))
+			for id in Enemy.model_ids(String(c)):
+				if not ids.has(id) and not unnamed.has(id):
+					unnamed.append(String(id))
+	var bringers: Array = []
+	var left_out: Array = []
+	for k in Enemy.TYPES:
+		if not Enemy.brings(String(k)).is_empty():
+			bringers.append(String(k))
+	var followed: Array = Level.with_brought(bringers)
+	for k in bringers:
+		for c in Enemy.brings(String(k)):
+			if not followed.has(c) and not left_out.has(c):
+				left_out.append(String(c))
+	_ok(bot, "loosed_ready", loosed.size() > 0 and unnamed.is_empty() and bringers.size() > 0 and left_out.is_empty(),
+		"kinds loosed by the breakables here: %s; what they bring: %s; its models not named: %s; %d kinds that bring others, if loosed, would leave out: %s" % [
+		_list(loosed), _list(brought), _list(unnamed), bringers.size(), _list(left_out)])
+
+
 ## Chaos chosen at the Ordeal Board wakes the second hero in the town at once. Its models are read then and
 ## there, which is a pause at a menu and not a hitch in a fight: so the play log writes that down as what it is
 ## (a "companion_wake" line with the files and the time), and not as models read in the middle of play.
@@ -377,6 +417,93 @@ static func wake(bot) -> void:
 		String(other.being) if there else "nobody", files.size(), hitches.size(), _list(hitches)])
 	Save.settings["mode"] = was
 	main.mode_changed()
+
+
+## The second hero woken in a town that was built without it (Chaos chosen at the Ordeal Board), with a piece of
+## its armour broken: that piece is not drawn on it, so waking it did not read it. Mended at the Armourer, it is
+## drawn: that must not read a model from disk, in the town or anywhere.
+static func partner_ready(bot) -> void:
+	var main = bot.main
+	var was: int = Save.mode()
+	var partner: String = String(main._partner_of(String(bot.being)))
+	var st: Dictionary = Gear.state(partner) if Gear.has_set(partner) else {}
+	_break_chest(st)
+	Save.settings["mode"] = G.Mode.NORMAL
+	await main.enter_hub(false)                          # built alone: nothing of the partner's is read for it
+	await bot._frames(4)
+	Save.settings["mode"] = G.Mode.CHAOS
+	main.mode_changed()
+	await bot._wait(1.0)
+	var other = main.companion
+	var there: bool = other != null and is_instance_valid(other) and String(other.being) == partner
+	_mark()
+	var before := 0
+	var drawn := 0
+	if there and other.gear_rig != null:
+		before = other.gear_rig.count_drawn()
+	Gear.repair(st, "chest")
+	if there and other.gear_rig != null:
+		other.gear_changed()
+		drawn = other.gear_rig.count_drawn()
+	await bot._wait(1.0)
+	var read: Array = _read_since()
+	var n: int = Assets.loads - _loads_mark
+	_ok(bot, "partner_ready", there and not st.is_empty() and drawn > before and n == 0,
+		"%s woke beside the hero in the town; its chest mended at the Armourer (pieces drawn: %d before, %d after): %d models read from disk (%s)" % [
+		partner if there else "nobody", before, drawn, n, _list(read)])
+	Save.settings["mode"] = was
+	main.mode_changed()
+
+
+## A piece worn in its second form and broken on the way into a place is not drawn, so its skin is not made.
+## Patched at an Ember Well it is drawn again in that skin, made with three textures, each read from disk the
+## first time it is needed: they must be read before the place is shown, not at the well. Assets.texture is not
+## counted among the reads of models, so this looks in its cache. Run in Chaos, where the mender is there.
+static func skin_ready(bot, st: Dictionary, mender: String) -> void:
+	var main = bot.main
+	var want: Array = []
+	var exist := 0
+	if mender != "":
+		for row in GearRig.fits(mender):
+			if String(row.get("slot", "")) == "chest":
+				for part in ["albedo", "orm", "normal"]:
+					var id := "skin_%s_t2_%s" % [String(row["asset"]), part]
+					want.append(id)
+					if Assets.textures.has(id):
+						exist += 1
+					Assets._tex_cache.erase(id)          # read again by the place, or not before the well
+	var worn_was := 0
+	var dur_was := -1.0
+	if not st.is_empty():
+		worn_was = int(st["chest"]["worn"])
+		dur_was = float(st["chest"]["dur"][1])
+		st["chest"]["dur"][1] = 0.0                     # the second form, owned and broken, is the one worn
+		st["chest"]["worn"] = 2
+	await main.enter_floor(2)
+	await bot._frames(4)
+	var unread: Array = []
+	for id in want:
+		if not Assets._tex_cache.has(id):
+			unread.append(String(id))
+	var wearer: Hero = null
+	for h in main.level.heroes:
+		if is_instance_valid(h) and String(h.being) == mender:
+			wearer = h
+	var before := 0
+	var drawn := 0
+	if wearer != null and wearer.gear_rig != null and not st.is_empty():
+		before = wearer.gear_rig.count_drawn()
+		Gear.patch(st)
+		wearer.gear_changed()
+		drawn = wearer.gear_rig.count_drawn()
+	_ok(bot, "skin_ready", want.size() > 0 and exist > 0 and unread.is_empty() and drawn > before,
+		"%d textures of the second-form skin of the %s's chest (%d of them exist); not read before the patch at the well: %s; pieces drawn: %d before the patch, %d after" % [
+		want.size(), mender if wearer != null else "%s, who is not there" % mender, exist, _list(unread), before, drawn])
+	if not st.is_empty():
+		st["chest"]["worn"] = worn_was
+		st["chest"]["dur"][1] = dur_was
+		if wearer != null:
+			wearer.gear_changed()
 
 
 ## Every place entered wrote its line, with how long it took to build, how much of that was reading models

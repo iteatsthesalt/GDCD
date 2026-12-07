@@ -431,6 +431,8 @@ func refresh() -> void:
 		return
 	for slot in Gear.SLOTS:
 		var want := Gear.form(st, slot) if Gear.intact(st, slot) else 0
+		if want == 0 and Gear.form(st, slot) > 0:
+			_read_skin(slot, Gear.form(st, slot))
 		if int(shown.get(slot, 0)) != want:
 			_take_off(slot)
 			if want > 0:
@@ -448,6 +450,19 @@ func refresh() -> void:
 			for part in _parts.get(slot, []):
 				var tilt := Transform3D(Basis.from_euler(ASKEW if loose else Vector3.ZERO), Vector3.ZERO)
 				(part["holder"] as Node3D).transform = (part["base"] as Transform3D) * tilt
+
+
+## A broken piece is not drawn, but it can be patched at a well or mended in the middle of play, and then it is
+## drawn in the skin of its form at once. The textures that skin is made with (see skin) are read here, when the
+## rig is set up with the piece broken, which is while a place is built, so that they are not read from disk at
+## the well. A piece that breaks later was drawn before: its textures are kept already (Assets._tex_cache).
+func _read_skin(slot: String, form: int) -> void:
+	if form != 2:
+		return
+	for row in fits(being):
+		if String(row["slot"]) == slot:
+			for part in ["albedo", "orm", "normal"]:
+				Assets.texture("skin_%s_t2_%s" % [String(row["asset"]), part])
 
 
 func count_drawn() -> int:
