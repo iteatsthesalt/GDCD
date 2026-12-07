@@ -10,6 +10,11 @@ extends RefCounted
 ## missing from the registry or from disk is drawn as a placeholder, or (a piece of armour) not at all; any
 ## placeholder and any model that could not be read fails the gate.
 ## Its own tests need no renderer: --autotest --at-scene=perfrules (see rules).
+## Each place is entered the same way whatever came before (see _before_entry): the place before freed, the HUD's
+## line of controls turned off, the frame count at the same value modulo the engine's occlusion cycle, its own seed. So
+## its triangles and draws are the same alone and in a run of all seven ("tools/ci/perf_shots.sh repeat" checks
+## that); its video memory is not, since caches outlive a place. The engine sizes its occlusion buffer by the
+## machine's number of threads, so the triangles read depend on the measuring machine's processor too.
 ## The town is measured as it is once fully grown (TOWN_TIER): every house built, every street lamp lit and the
 ## lantern tower casting its shadow. A self-test starts from a new world, where the town is at its smallest.
 ##
@@ -29,8 +34,14 @@ const PLACES := ["town", "fall", "mines", "ossuary", "nave", "rootdeep", "throne
 ## takes 1.3 GB.
 const BUDGET := {"vmem_mb": 2048, "tris": 19_000_000, "fps": 50.0}
 const TOWN_TIER := 3          # Save.world["hub_tier"] of the fully grown town
+## The engine's occlusion culling shifts its test by one of nine offsets, picked by the frame count modulo 9, and
+## draws what passed the test once for nine frames more (Godot 4.7.2; no interface gives the 9). So the same scene
+## reads other triangles at another frame count: before each place the probe waits until the frame count is at
+## ENTRY_PHASE modulo JITTER_CYCLE (see _before_entry).
+const JITTER_CYCLE := 9
+const ENTRY_PHASE := 6        # the seed is then set at 7 modulo 9, where a place visited first has always had it
 
-const RULES := 4              # the probe's own tests: being, models, arrival, fps_views
+const RULES := 6              # the probe's own tests: being, models, arrival, fps_views, phase, hint
 static var failed := 0        # of the probe's own tests (rules)
 static var ran := 0
 
@@ -94,6 +105,8 @@ static func rules(bot) -> void:
 	rule_models(bot)
 	await rule_arrival(bot)
 	rule_fps_views(bot)
+	rule_phase(bot)
+	await rule_hint(bot)
 	# a test that stops with an error prints no line: the summary says ok only when every one gave its own
 	bot.say("PERF TEST rules: %d of %d run, %d failed -> %s" % [ran, RULES, failed, "ok" if failed == 0 and ran == RULES else "FAILED"])
 
@@ -190,6 +203,40 @@ static func rule_fps_views(bot) -> void:
 	var tris: int = int(got["view"]) + int(got["shadow"])
 	_ok(bot, "fps_views", is_equal_approx(fps, 60.0) and is_equal_approx(float(got["worst_ms"]), 17.0) and tris == 2_000_000,
 		"arrival 30, view 60 -> judged %.0f (longest frame %.0f ms); triangles: arrival 2000000, view 1000000 -> judged %d" % [fps, float(got["worst_ms"]), tris])
+
+
+## Frames to wait, from a frame count of [param drawn], until the count is at ENTRY_PHASE modulo JITTER_CYCLE:
+## 0 to 8. The count is handed in: without a renderer Engine.get_frames_drawn() stays at 0.
+static func frames_to_phase(drawn: int) -> int:
+	return posmod(ENTRY_PHASE - drawn, JITTER_CYCLE)
+
+
+## Every place is entered at the same frame count modulo the engine's cycle, whatever came before it: for each count
+## from 0 to 26, the count plus the wait is at ENTRY_PHASE, and the wait is shorter than one cycle.
+static func rule_phase(bot) -> void:
+	var wrong := PackedStringArray()
+	for n in 3 * JITTER_CYCLE:
+		var w: int = frames_to_phase(n)
+		if w < 0 or w >= JITTER_CYCLE or (n + w) % JITTER_CYCLE != ENTRY_PHASE:
+			wrong.append("%d waits %d" % [n, w])
+	_ok(bot, "phase", wrong.is_empty(), "frame counts 0 to %d, each with its wait, at %d modulo %d in 0 to %d frames%s" % [3 * JITTER_CYCLE - 1,
+		ENTRY_PHASE, JITTER_CYCLE, JITTER_CYCLE - 1, "" if wrong.is_empty() else " (wrong: " + ", ".join(wrong) + ")"])
+
+
+## Every floor is measured without the HUD's line of controls (two draws). It is on screen for the first seconds
+## of play, and the bot turns it off at its first view: left alone, only a floor visited first would be measured
+## with it (the town turns it on itself at every entry). Set as at the start of play, then what the probe does before a place, the Fall entered as the rule
+## arrival enters it and the 20 frames the probe waits: the line must be off.
+static func rule_hint(bot) -> void:
+	var main = bot.main
+	main.hud.show_help = 12.0
+	await _before_entry(bot)
+	main.life["level"] = 1
+	main.life["weapon"] = true
+	await main.enter_floor(0)
+	await bot._frames(20)
+	var left: float = float(main.hud.show_help)
+	_ok(bot, "hint", left == 0.0, "the line of controls set to 12 s, then the probe's steps before a place, the Fall entered and 20 frames waited: %.2f s of it left (0 asked)" % left)
 
 
 ## The gate's verdict on the models: a missing model is drawn as a box or a capsule, which is cheap, and a piece of
@@ -300,21 +347,11 @@ static func run(bot) -> void:
 		if not only.is_empty() and not only.has(String(PLACES[i])):
 			continue
 		visited.append(String(PLACES[i]))
-		main.close_all()
-		# The place before is cleared and freed before the seed is set. Left standing, it ran on through the first
-		# frames of the entry and drew from G.rng (the grown town's rain, a splash every 0.11 s), and for one
-		# frame more or less depending on what the probe did last: after a still it goes on after a frame's
-		# _process, after a measurement before it. Then one frame more, with nothing standing: on a real card a
-		# frame can pass with no physics tick.
-		var old = main.level              # untyped: compared with is_instance_valid once it is freed
-		main._clear_level()
-		while is_instance_valid(old):
-			await bot.get_tree().process_frame
-		await bot.get_tree().process_frame
+		await _before_entry(bot)
 		# Every place starts from its own seed, so its foes stand and move the same whether stills were saved
-		# or not. What was measured before still moves a place's numbers (6 December: the Mines read other
-		# triangles after The Fall than alone, and the textures and meshes kept in static caches stay in video
-		# memory from place to place): a run of one place is not yet the run of all seven.
+		# or not, and it is entered at the same frame count modulo 9 (see _before_entry), so its triangles and draws
+		# are the same alone and after other places. Its video memory is not: the textures and meshes kept in
+		# static caches stay from place to place, so a run of all seven reads the memory of the long session.
 		var place_seed: int = int(Save.world.get("seed", 0)) * 131 + i
 		seed(place_seed)
 		G.rng.seed = place_seed
@@ -326,7 +363,8 @@ static func run(bot) -> void:
 			main.life["weapon"] = true
 			await main.enter_floor(i - 1)
 		await bot._frames(20)
-		# an error late in an entry leaves the old place standing: it must not be measured under this name
+		# an error in an entry can leave no place, an unfinished one or another one (the place before was freed
+		# above, and is still checked for): none of them may be measured under this name
 		var missed := _not_arrived(main, i, being_id, before)
 		before = main.level
 		if missed != "":
@@ -366,6 +404,34 @@ static func run(bot) -> void:
 		# a part of the places is not the gate: only "PERF TEST all" is
 		bot.say("PERF TEST part: %d of %d places (%s), %d over budget%s -> %s" % [visited.size(), PLACES.size(), ", ".join(visited), over,
 			"" if models else ", models missing", "ok" if over == 0 and models and not visited.is_empty() else "FAILED"])
+
+
+## What the probe does before each place, up to the frame its seed is set in.
+static func _before_entry(bot) -> void:
+	var main = bot.main
+	main.close_all()
+	# The place before is cleared and freed before the seed is set. Left standing, it ran on through the first
+	# frames of the entry and drew from G.rng (the grown town's rain, a splash every 0.11 s), and for one
+	# frame more or less depending on what the probe did last: after a still it goes on after a frame's
+	# _process, after a measurement before it.
+	var old = main.level              # untyped: compared with is_instance_valid once it is freed
+	main._clear_level()
+	while is_instance_valid(old):
+		await bot.get_tree().process_frame
+	# The HUD's line of controls is turned off before every place: the bot turns it off at its first view, so left
+	# alone it would be in the arrival frames of a floor visited first only (two draws more there). The town turns
+	# it on again as it is entered, in every run alike.
+	main.hud.show_help = 0.0
+	# The engine's occlusion culling shifts its test by one of nine offsets, picked by the frame count modulo 9, and
+	# draws what passed the test once for nine frames more. Entered at another frame count, the same scene showed a
+	# room behind walls in other measured frames (7 December: the Mines read 310 thousand triangles more or less
+	# after other places). So every place is entered at the same count modulo 9, whatever came before. The 9 is
+	# Godot 4.7.2's and no interface gives it. The wait is counted, not a loop on the engine's counter: without a
+	# renderer that counter stands at 0.
+	for f in frames_to_phase(Engine.get_frames_drawn()):
+		await bot.get_tree().process_frame
+	# Then one frame more, with nothing standing: on a real card a frame can pass with no physics tick.
+	await bot.get_tree().process_frame
 
 
 ## What is wrong with the place just entered ("" if nothing): it must be a new level, the town fully grown or the
