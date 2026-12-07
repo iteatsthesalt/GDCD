@@ -180,9 +180,10 @@ static func all(bot) -> void:
 			"has the button 'Flag this moment (F9)'" if found else "has no flag button", after_menu - after_key, main.modals.size()])
 	# ... and the picture is sharp: the pause blur is gone when it is taken, not still easing out
 	menu = main.push(Screens.pause(main))
-	for i in 240:
-		if main.post.value("blur") > 0.6:
-			break
+	# the blur eases in on the real clock, so it is waited for on that clock (up to 3 s), not for a count of
+	# frames: frames are shorter on a faster machine
+	var blur_until: int = Time.get_ticks_msec() + 3000
+	while main.post.value("blur") <= 0.6 and Time.get_ticks_msec() < blur_until:
 		await bot._frames(1)
 	var blur_pressed: float = main.post.value("blur")
 	button = null
