@@ -68,8 +68,8 @@ the screen and marks the spot, for anything that looks or feels wrong.
   `tools\ci\bat_test.bat` (eight cases: three premises of cmd.exe that the two files rest on, then five cases
   run with a stand-in for Godot that it compiles with the C# compiler Windows carries; best run from a Command
   Prompt). What can be checked without Windows is
-  checked by `python3 tools/ci/bat_check.py`: every line of the three files ends in CR LF, and none is longer
-  than cmd.exe allows.
+  checked by `python3 tools/ci/bat_check.py`: every line of the three files and of `tools\get_models.bat` ends
+  in CR LF, none is longer than cmd.exe allows, and none holds a byte-order mark or a byte that is not ASCII.
 - The log itself is `ashroot_playlog.jsonl` in Godot's user folder for the project
   (`%APPDATA%\Godot\app_userdata\ASHROOT\` on Windows). `src/autoload/PlayLog.gd` lists the kinds of line.
 
@@ -352,7 +352,7 @@ tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics set
 python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
-python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF) and line lengths
+python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF), line lengths and bytes (ASCII, no BOM)
 tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, eight cases; Windows only, never run yet
 ```
 
@@ -367,9 +367,10 @@ models read from disk in the middle of play, which must be 0 (each one is a mome
 The save is written to a new file first (`ashroot_save.json.tmp`) and only then put in place, and the save from
 before is kept beside it as `ashroot_save.json.bak`. It is also written when the window is closed. If the game
 stops after the old save has been moved out of the way and before the new one is in its place, the next start
-finds the new save whole in the `.tmp` file, goes on from it and says so on the title screen. If the save is
-missing or cannot be read when the game starts, the copy from before is used instead and the title screen says
-so; a save that cannot be read is set aside with "broken" and the date in its name, never overwritten. If that
+finds the new save whole in the `.tmp` file, goes on from it and says so on the title screen; it does the same
+when the save cannot be read, since a whole save in `.tmp` is newer than the copy from before. Otherwise the
+copy from before is used when the save is missing or cannot be read, and the title screen says so; a save
+that cannot be read is set aside with "broken" and the date in its name, never overwritten. If that
 copy cannot be read either, a new world begins and both files are kept. If a damaged file cannot be moved aside
 (another program holding it open), the title screen says that instead, and the game saves nothing until it can
 move it. If the copy from before cannot be moved, the new save takes the old one's place without a copy. A save

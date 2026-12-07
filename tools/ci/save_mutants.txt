@@ -13,7 +13,10 @@ src/autoload/Save.gd|held|s/^\t\tleft_in_place\.append(backup)$/\t\tpass/
 src/autoload/Save.gd|backup_held|s/^\t\t\t_write_failed("keep the save from before")$/\t\t\treturn/
 src/core/Main.gd|nothing_kept|s/^\telif Save\.last_set_aside != "":$/\telif true:/
 src/autoload/Save.gd|never_overwritten|s/^\tif FileAccess\.file_exists(path) and _parse(path) == null and not _set_aside(path):$/\tif false:/
-src/autoload/Save.gd|interrupted|s/^\t\tif stranded != null:$/\t\tif false:/
+src/autoload/Save.gd|interrupted|s/^\tif stranded != null:$/\tif false:/
+src/autoload/Save.gd|stranded_kept|s/^\tif not FileAccess\.file_exists(path) and _parse(fresh_copy) != null:$/\tif false:/
+src/autoload/Save.gd|stranded_damaged|s/^\tvar stranded = _parse(path + "\.tmp")$/\tvar stranded = null if damaged else _parse(path + ".tmp")/
+src/autoload/Save.gd|told_once|s/^\t\t_trouble\.append(step)$/\t\tpass/
 src/autoload/Save.gd|write_fails|s/^\t_dirty = true  *# waiting/\t_dirty = false # waiting/
 src/autoload/Save.gd|closing|s/what == NOTIFICATION_WM_CLOSE_REQUEST or //
 src/core/Main.gd|notice|s/^\tsave_notice()$/\tpass/

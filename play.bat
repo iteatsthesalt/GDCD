@@ -78,9 +78,9 @@ goto :end
 :not_imported
 echo This copy of ASHROOT was never imported, so the game would not find its own scripts.
 echo The file "%HERE%.godot\global_script_class_cache.cfg" is missing. Nothing was started.
-echo Import it once: open the project in the Godot editor and wait until the import ends, or run
-echo   "%GODOT%" --headless --path "%HERE%." --import
-echo Then start this file again.
+echo Import it once, as the section "Run it" of README.md says: if this folder is a git clone, first run
+echo tools\get_models.bat to get the 3D models. Then open the project once in the Godot editor, wait until it
+echo has finished importing, and close it. Then start this file again.
 goto :end
 
 :no_log

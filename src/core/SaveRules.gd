@@ -103,6 +103,16 @@ static func _holding(embers: int) -> Array:
 	return out
 
 
+## The lines in the play log that tell of a step of a save that failed.
+static func _trouble_lines() -> int:
+	var n := 0
+	for line in FileAccess.get_file_as_string(PlayLog.path).split("\n", false):
+		var parsed = JSON.parse_string(line)
+		if typeof(parsed) == TYPE_DICTIONARY and parsed.get("kind", "") == "save_trouble" and parsed.get("status", "") == "not_written":
+			n += 1
+	return n
+
+
 ## A world with something in every part of the save: a life in the town, a life on the third floor, a life
 ## that ended, embers banked and spent, a town that has grown, and things the world remembers.
 static func _build_world() -> Dictionary:
@@ -220,6 +230,39 @@ static func all(bot) -> void:
 	var stranded_embers: int = int(Save.bank["embers"])
 	_ok(bot, "interrupted", stranded_embers == 333 and status != "restored",
 		"no save, the one before it holds 222, a whole one holding 333 in .tmp: status '%s', %d embers" % [status, stranded_embers])
+
+	# ... and the next write puts that .tmp in its place before it writes its own there: it is not written over
+	Save.bank["embers"] = 444
+	Save.write()
+	var after_stranded = Save._parse(path)
+	var copy_before = Save._parse(path + ".bak")
+	var saved_embers: int = int(after_stranded["bank"]["embers"]) if after_stranded != null else -1
+	var copy_embers: int = int(copy_before["bank"]["embers"]) if copy_before != null else -1
+	_ok(bot, "stranded_kept", saved_embers == 444 and copy_embers == 333,
+		"after that read, a write of 444 embers: the save holds %d, the copy from before it %d" % [saved_embers, copy_embers])
+
+	# a save that cannot be read and a whole one in .tmp: the one in .tmp is newer than the copy from before
+	_clean()
+	_put(path, "{ torn by a crash")
+	_put(path + ".bak", _save_text(222))
+	_put(path + ".tmp", _save_text(333))
+	status = Save.read_from(path)
+	aside = Save.last_set_aside
+	_ok(bot, "stranded_damaged", status == "stranded" and int(Save.bank["embers"]) == 333 and aside != "" and _text(aside) == "{ torn by a crash",
+		"a damaged save, the one before it holding 222, a whole one holding 333 in .tmp: status '%s', %d embers, the damaged file kept as %s" % [
+			status, int(Save.bank["embers"]), aside.get_file() if aside != "" else "nothing"])
+
+	# a step that keeps failing is told to the play log once, even when two steps fail by turns at every retry
+	_clean()
+	Save.data = Save.fresh()
+	Save.write()                                     # a write that goes through cleanly: nothing told yet
+	var told_before: int = _trouble_lines()
+	for step in ["keep the save from before", "make room for the new save", "keep the save from before", "make room for the new save"]:
+		Save._write_failed(step)
+	var told_lines: int = _trouble_lines() - told_before
+	Save.write()                                     # clean again, for the tests below
+	_ok(bot, "told_once", told_lines == 2,
+		"two steps failing by turns, four failures: %d save_trouble lines in the play log (one a step)" % told_lines)
 
 	# a write that cannot be made keeps the change waiting, to be tried again
 	_clean()
