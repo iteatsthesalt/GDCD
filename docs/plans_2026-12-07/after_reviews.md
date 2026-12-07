@@ -333,3 +333,22 @@ Answers `AI_HANDOFF.md`, "Next up" 9.
   `SCREEN TEST all: 27 run, 0 failed -> ok`; its mutants mode kills every line; the self-play of the tests
   table still ends without a script error.
 - [ ] **Step 7: Documents, then commit.**
+
+## After the review of the whole branch
+
+*Added on 7 December, when the plan was closed. The decisions made on the way are in `AI_HANDOFF.md`, the log
+of 7 December, later, under "Decisions made".* One review read the branch as a whole, and one wave of fixes
+followed it (`ca36fd1`, `8bdc979`, `c817181`):
+
+- A Chaos Lord that comes back keeps what its affix does in a fight and a lord's own strength. Task 2 had let
+  the elite's strength stack on the lord's.
+- The forge's stand is read ahead for each hero in the town (the test `stand_ready`): after a swap it had read
+  four models in the middle of play.
+- The sentences of task 4 that said no action of the game mends the woken partner's armour were wrong: Tab
+  swaps the heroes, and the Armourer then serves the partner. They say so now, and the test `partner_ready`
+  swaps and mends as the game does.
+- A burn whose write does not go through removes `<save>.tmp` too.
+- Tests for what tasks 1 and 2 had left without one: `launch_copy_only`, `notice_from_launch`, `unknown_affix`.
+
+The save suite has 30 tests and 45 mutants, the loading suite 20 and 31. What the reviews set aside is in
+`docs/reviews_2026-12-07/deferred.md`, with what became of each point.

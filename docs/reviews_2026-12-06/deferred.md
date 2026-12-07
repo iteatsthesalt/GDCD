@@ -29,11 +29,13 @@ to take first.
 
 ## Task 2
 
-- **2.1** the first drawing of a place (the second skipped frame) is now recorded nowhere; a later change should write that measure under a name of its own
+- **2.1** the first drawing of a place (the second skipped frame) is now recorded nowhere; a later change should write that measure under a name of its own  
+  *Settled: made on 7 December in the plan `after_reviews`, task 3: the play log's line `first_draw` holds the two frames.*
 - **2.2** `own_stall` says ok on nothing where a floor builds in under 250 ms; only floor_enter of the five kinds has a test
 - **2.3** `menu_sharp` waits by frames (240) for a blur that eases by the clock (0.28 s); a faster machine can say FAILED with no defect  
   *Settled: made in the last wave (`menu_sharp` waits on the real clock).*
-- **2.4** tools/ci/load_mutants.txt:5-7 says breaking read_later() in Main.enter_hub changes nothing; since 9baaf3f the town's mend makes it noticed, so that mutant can very likely be added
+- **2.4** tools/ci/load_mutants.txt:5-7 says breaking read_later() in Main.enter_hub changes nothing; since 9baaf3f the town's mend makes it noticed, so that mutant can very likely be added  
+  *Settled: made on 7 December in the plan `after_reviews`, task 4: the mutant is in the list; it was killed by `town_quiet` since the town's mend.*
 - **2.5** no test runs the newline for a cut log (PlayLog.gd:57-61) or the two "cannot be written" toasts (PlayLog.gd:116-119)
 - **2.6** wording: README.md:39-40 ("the one in which the game builds a place": it is two frames, and the companion's waking); PlayLog.gd:27 ("both keep their lines": not if both write in the same instant; a game cut mid-line while another runs gets the other's next line glued to it)
 - **2.7** flag_from_menu sits in PlayLog but drives Main's menu root, post effect and menu; Main._mix reads the hidden root back
@@ -43,8 +45,10 @@ to take first.
 
 ## Task 3
 
-- **3.1** a model_read written while the player is on the title or in a lab is still counted "in the middle of play" (playlog_report.py:465, 532-535); stalls there are "not play"
-- **3.2** "ended without quit (the game was cut off or crashed)" is also printed for a session still running when the report is made (playlog_report.py:506)
+- **3.1** a model_read written while the player is on the title or in a lab is still counted "in the middle of play" (playlog_report.py:465, 532-535); stalls there are "not play"  
+  *Settled: made on 7 December in the plan `after_reviews`, task 3 (the report's test `title_reads`).*
+- **3.2** "ended without quit (the game was cut off or crashed)" is also printed for a session still running when the report is made (playlog_report.py:506)  
+  *Settled: made on 7 December in the plan `after_reviews`, task 3 (the report's test `still_running`).*
 - **3.3** older logs have no title_enter, so the title's time after a quit to it still counts on the last floor, with no remark
 - **3.4** `cut_then_launch` checks only the second session's minutes; the first (11.1) and the line for 2026-12-03 14:00:00 are not checked
 - **3.5** `flag_place`: the town flag's row is already right on the old code; only the Dive half fails before the fix (a gap in the plan's mandated log)
@@ -96,18 +100,23 @@ to take first.
 ## Task 7
 
 - **7.1** play.bat:24-27 and perf_test.bat:31-34: a project path that holds % or ^ is expanded a second time by `call :try`, so Godot in or beside the folder is "not found" (a regression against the old file; rare)
-- **7.2** play.bat:53-56: "the copy exists afterwards" passes when the old copy could not be deleted, and the success text follows over a stale copy; drop the del and test errorlevel after copy
-- **7.3** perf_test.bat:25-26: the earlier run's reports are deleted before it is known that anything will run, and a del that fails is not noticed, so an old report (with an old "ok" line) could be typed at the end
+- **7.2** play.bat:53-56: "the copy exists afterwards" passes when the old copy could not be deleted, and the success text follows over a stale copy; drop the del and test errorlevel after copy  
+  *Settled: made on 7 December in the plan `after_reviews`, task 5 (`play.bat` tests the copy's result; the check `copy_checked`, the case `stale_copy`).*
+- **7.3** perf_test.bat:25-26: the earlier run's reports are deleted before it is known that anything will run, and a del that fails is not noticed, so an old report (with an old "ok" line) could be typed at the end  
+  *Settled: made on 7 December in the plan `after_reviews`, task 5 (`perf_test.bat` stops on a report it cannot delete; the check `old_report_checked`, the case `stale_report`).*
 - **7.4** play.bat:81-83 and perf_test.bat:122-124: the import command the owner is told to type returns at once at a prompt (Godot is a windowed program), so the import has no clear end; put `start "" /wait` in front or keep only the editor route  
   *Settled: made in the last wave (the message follows the README's first-run steps).*
 - **7.5** tools/ci/bat_check.py:49-56 does not look for a UTF-8 BOM or a non-ASCII byte, which would break the files in cmd.exe as surely as LF  
   *Settled: made in the last wave (`bat_check.py` fails on a byte-order mark and on non-ASCII bytes).*
-- **7.6** tools/ci/bat_test.bat:2 and :84: the C# source it writes holds `!=`; on a PC where delayed expansion is on by default cmd eats it, the source does not compile and five cases say "did not compile"; `setlocal DisableDelayedExpansion` at the top closes it
-- **7.7** tools/ci/bat_test.bat:105: the folder premise needs %SystemRoot%\notepad.exe; where it is missing the premise says FAILED with a clear reason instead of testing; explorer.exe would be sturdier
+- **7.6** tools/ci/bat_test.bat:2 and :84: the C# source it writes holds `!=`; on a PC where delayed expansion is on by default cmd eats it, the source does not compile and five cases say "did not compile"; `setlocal DisableDelayedExpansion` at the top closes it  
+  *Settled: made on 7 December in the plan `after_reviews`, task 5 (delayed expansion is turned off; the check `delayed_off`).*
+- **7.7** tools/ci/bat_test.bat:105: the folder premise needs %SystemRoot%\notepad.exe; where it is missing the premise says FAILED with a clear reason instead of testing; explorer.exe would be sturdier  
+  *Settled: made on 7 December in the plan `after_reviews`, task 5 (the folder premise uses `%ComSpec%`).*
 
 ## The final review and its wave
 
-- **Final.1** no test pins that a readable save plus a whole .tmp reads the save and says "ok" (the ruling of Task 1): one test in SaveRules
+- **Final.1** no test pins that a readable save plus a whole .tmp reads the save and says "ok" (the ruling of Task 1): one test in SaveRules  
+  *Settled: made on 7 December in the plan `after_reviews`, task 1 (the test `tmp_beside_save` and its mutant).*
 - **Final.2** the title's words when a whole .tmp is read over a damaged save do not say the save itself was damaged (Main.gd notice)
 
 ## Task 9 Part B
@@ -121,7 +130,8 @@ to take first.
 
 ## Out of scope for the task in which it was seen
 
-- **O1** (Task 1) wipe() removes .bak whether or not its write() succeeded; if that write fails, the retry rotates the old world into .bak and the burned world survives as the copy from before (Save.gd:243-251)
+- **O1** (Task 1) wipe() removes .bak whether or not its write() succeeded; if that write fails, the retry rotates the old world into .bak and the burned world survives as the copy from before (Save.gd:243-251)  
+  *Settled: made on 7 December in the plan `after_reviews`, task 1 (a burn removes its copies again when a later write goes through; the test `burn_after_failed_write`).*
 - **O2** (Task 1) a save that cannot be read at launch plus a whole .tmp from an unfinished write: the next write puts that .tmp in place, rotates it to .bak and writes the world read from the older .bak over it; nothing is destroyed but the newest save does not win
 - **O3** (Task 2) by the implementer's reading only: if the partner wakes in the town after it was built (Chaos chosen at the Ordeal Board), mending one of its pieces at the Armourer would read that piece's model from disk in the middle of play  
   *Settled: the note's premise holds through the swap: Tab swaps the heroes (`Main._swap` makes the woken one's life `main.life`), the Armourer opens on `main.life`'s being (src/ui/ArmourScreen.gd:24-26), and its Mend then mends the woken partner's broken piece. The read-ahead at the wake was made in task 4 of docs/plans_2026-12-07/after_reviews.md (`Main.mode_changed` calls `read_later()`); the test `partner_ready` swaps and mends as the forge does, and nothing is read from disk.*
