@@ -358,9 +358,11 @@ tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics set
                             gave their line and the run had no script error
 tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the settings, the beings, the Memorial, the
                             stars, the forge, the death screen, the HUD in the town and in a fight) in a 4:3, a
-                            16:9 and a 21:9 window: what can be read or pressed lies inside the window, and no two
-                            things to press overlap (27 tests); `pictures <dir>` also makes one picture each, for
-                            a person to look at (needs xvfb and Mesa's software Vulkan)
+                            16:9 and a 21:9 window: every label, button and slider, and every string the HUD
+                            draws, lies inside the window, and no two things to press overlap (27 tests). Not
+                            seen: the Orrery's map (it draws its own strings and takes presses on its stars
+                            itself) and the Memorial's scroll bar. `pictures <dir>` also makes one picture each,
+                            for a person to look at (needs xvfb and Mesa's software Vulkan)
 python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project

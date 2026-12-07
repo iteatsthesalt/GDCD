@@ -4,7 +4,10 @@ extends RefCounted
 ## 2520 x 1080. For each screen at each shape one "SCREEN TEST <screen>_<shape>: ... -> ok" line (or FAILED):
 ## every visible control that carries text or can be pressed lies wholly inside the window, and no two controls
 ## that can be pressed overlap. The HUD is drawn, not built of controls: there every string it drew is held to
-## the same window. AutoBot's scene "screens" runs these; tools/ci/screens_test.sh is the runner. This script has
+## the same window, and the prompt, the toast and the boss's name the scene set up must be among them. Not seen:
+## strings a screen draws itself other than the HUD (the Orrery's map: its count and branch names; the map also
+## takes its presses itself, on its stars), scroll bars (the Memorial's), and RichTextLabels (none in these
+## screens). AutoBot's scene "screens" runs these; tools/ci/screens_test.sh is the runner. This script has
 ## no class_name (the project's class cache is shared with another working tree): it is loaded by its path.
 
 ## The three windows, by the shape's name: what a player's monitor may give the game.
@@ -89,8 +92,9 @@ static func _out(r: Rect2, win: Rect2) -> Array:
 	return worst
 
 
-## The rules for one screen at one shape: one SCREEN TEST line.
-static func judge(bot, test: String, items: Array, px: Vector2i) -> void:
+## The rules for one screen at one shape: one SCREEN TEST line. `must` holds words that must be among what was
+## judged (the HUD's prompt, toast and boss's name: what the scene set up to be on screen).
+static func judge(bot, test: String, items: Array, px: Vector2i, must: Array = []) -> void:
 	var vp: Rect2 = bot.get_viewport().get_visible_rect()
 	var want: Vector2 = canvas_for(px)
 	var where := "%dx%d canvas in a %dx%d window" % [int(vp.size.x), int(vp.size.y), px.x, px.y]
@@ -100,6 +104,14 @@ static func judge(bot, test: String, items: Array, px: Vector2i) -> void:
 	if items.is_empty():
 		_ok(bot, test, false, "%s: nothing that can be read or pressed is shown" % where)
 		return
+	for words in must:
+		var found := false
+		for it in items:
+			if String(it[0]).contains(String(words)):
+				found = true
+		if not found:
+			_ok(bot, test, false, "%s: \"%s\" is not among the %d strings judged" % [where, words, items.size()])
+			return
 	var texts := 0
 	var presses: Array = []
 	for it in items:
@@ -123,12 +135,12 @@ static func judge(bot, test: String, items: Array, px: Vector2i) -> void:
 
 
 ## One screen at every shape: the rules, then (with --at-shots) its picture.
-static func each_shape(bot, screen: String, root) -> void:
+static func each_shape(bot, screen: String, root, must: Array = []) -> void:
 	for s in SHAPES:
 		var px: Vector2i = s[1]
 		await _shape(bot, px)
 		var items: Array = _hud_texts(root) if root is Hud else _controls(root)
-		judge(bot, "%s_%s" % [screen, s[0]], items, px)
+		judge(bot, "%s_%s" % [screen, s[0]], items, px, must)
 		await bot.shot("%s_%s" % [screen, s[0]])
 
 
@@ -195,7 +207,7 @@ static func all(bot) -> void:
 	bot._goto(hub.forge_pos + Vector3(0, 0, 1.8), hub.forge_pos)
 	main.toast("Marrow Tonic bought. +20 max health this life.", G.C_EMBER_HOT, 60.0)
 	await bot._frames(6)
-	await each_shape(bot, "hud_town", hud)
+	await each_shape(bot, "hud_town", hud, ["The Armourer's Forge", "Marrow Tonic bought"])
 	# the HUD on a floor, in a fight: a foe locked on and a boss's bar shown
 	main.life["level"] = 3
 	main.life["weapon"] = true
@@ -214,6 +226,8 @@ static func all(bot) -> void:
 			main.toggle_lock()
 			await bot._frames(4)
 	hud.boss_ref = boss
+	hud._toasts.clear()          # the town's toast may still be up: one toast, as in the town, not two
+	main.toast("Marrow Tonic bought. +20 max health this life.", G.C_EMBER_HOT, 60.0)
 	await bot._frames(4)
 	if boss == null or not d.cam.locked():
 		for s in SHAPES:
@@ -221,6 +235,6 @@ static func all(bot) -> void:
 				d.cam.locked()])
 	else:
 		bot.say("hud_fight: locked on %s, the bar of %s shown" % [d.cam.lock.display_name, boss.display_name])
-		await each_shape(bot, "hud_fight", hud)
+		await each_shape(bot, "hud_fight", hud, [String(boss.display_name), "Marrow Tonic bought"])
 	hud.record_texts = false
 	_ok(bot, "all", failed == 0, "%d run, %d failed" % [ran, failed])
