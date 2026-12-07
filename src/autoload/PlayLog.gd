@@ -50,7 +50,7 @@ var flags_dir := FLAGS
 var _file: FileAccess
 var _launch_ms := 0
 var _last_ms := -1
-var _unwatched := 0              # frames the stall watch lets pass without measuring (see BUILT)
+var _unwatched := 0              # frames not taken for stalls; the two after a line of BUILT are measured for first_draw
 var _drawing_after := ""         # the line of BUILT whose two frames are being measured for first_draw, or ""
 var _drawing_ms: Array[int] = [] # those frames measured so far
 var _drawing_flag := false       # a flag's picture was saved in one of those frames (its time is in them)

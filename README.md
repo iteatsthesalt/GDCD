@@ -70,13 +70,17 @@ menu) saves a picture of the screen and marks the spot, for anything that looks 
   beside the project folder, `godot` on the PATH. A folder of that name, as Windows' "Extract All" makes of the
   Godot zip, is looked into for the .exe. Instead of their success text they say what went wrong: Godot not
   found, a copy never imported (no `.godot\global_script_class_cache.cfg`), no log written, Godot ending with
-  an error code, and for `perf_test.bat` a run without its verdict line or with script errors.
+  an error code; for `play.bat` the play log that could not be copied into `playlogs\`; and for
+  `perf_test.bat` an earlier report that could not be deleted (nothing is measured then), a run without its
+  verdict line or with script errors.
 - **None of this has been run on Windows yet**: not `play.bat`, not `perf_test.bat`, and not their tests,
   `tools\ci\bat_test.bat` (ten cases: three premises of cmd.exe that the two files rest on, then seven cases
   run with a stand-in for Godot that it compiles with the C# compiler Windows carries; best run from a Command
   Prompt). What can be checked without Windows is
   checked by `python3 tools/ci/bat_check.py`: every line of the three files and of `tools\get_models.bat` ends
-  in CR LF, none is longer than cmd.exe allows, and none holds a byte-order mark or a byte that is not ASCII.
+  in CR LF, none is longer than cmd.exe allows, and none holds a byte-order mark or a byte that is not ASCII;
+  and in the text of the files, that `play.bat` checks the copy of the play log, that `perf_test.bat` stops when
+  an earlier report is still there after its `del`, and that `bat_test.bat` begins with delayed expansion off.
 - The log itself is `ashroot_playlog.jsonl` in Godot's user folder for the project
   (`%APPDATA%\Godot\app_userdata\ASHROOT\` on Windows). `src/autoload/PlayLog.gd` lists the kinds of line.
 
@@ -366,7 +370,9 @@ tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the setti
 python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
-python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF), line lengths and bytes (ASCII, no BOM)
+python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF), line lengths and bytes (ASCII, no BOM);
+                                    the copy of the play log checked, an earlier report that stays stops
+                                    perf_test.bat, bat_test.bat with delayed expansion off
 tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, ten cases; Windows only, never run yet
 ```
 

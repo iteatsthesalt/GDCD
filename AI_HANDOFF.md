@@ -63,8 +63,8 @@ be merged: push the PC history into this repository as its own branch, then merg
 | One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog` (only through `tools/ci/playlog_test.sh`: run alone, its test `unwritten` says FAILED by design), `saverules`, `loadrules`, `hush`, `knightrules`, `screens`, `perfrules` (it has no runner: its verdict is its printed line `PERF TEST rules`, not Godot's exit status) | nothing |
 | What casts shadows | `tools/ci/shadow_rules.sh` (9 tests; ok only when all nine gave their line and the run had no script error), and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 13 of 13 must be killed) | nothing |
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (22 of 22 must be killed) | nothing (for `PLAY TEST unwritten` it runs Godot with a 32 MB file size limit, `ulimit -f`, which needs no privilege); `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan; it leaves `unwritten` out (the renderer cannot run under the limit) and its summary says so |
-| The saved world | `tools/ci/save_test.sh` (27 tests, then the game started twice in a row, both with `--at-god`, the second start checking the copy it keeps at launch and, at its end, that its world still has the seed of the save it read), and `tools/ci/save_test.sh mutants` (39 of 39) | nothing; 2 minutes, the mutants 10 |
-| Loading | `tools/ci/load_test.sh` (19 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (30 of 30) | nothing; 9 minutes, the mutants 10 |
+| The saved world | `tools/ci/save_test.sh` (30 tests, then the game started twice in a row, both with `--at-god`, the second start checking the copy it keeps at launch and, at its end, that its world still has the seed of the save it read), and `tools/ci/save_test.sh mutants` (45 of 45) | nothing; 2 minutes, the mutants 6 |
+| Loading | `tools/ci/load_test.sh` (20 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (31 of 31) | nothing; 9 minutes, the mutants 10 |
 | Leaving the game | `tools/ci/exit_test.sh` (11 tests), and `tools/ci/exit_test.sh mutants` (12 of 12) | nothing; 1 minute, the mutants 1 |
 | The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
 | Windows of other shapes | `tools/ci/screens_test.sh` (27 tests: the pause menu, the settings, the beings, the Memorial, the stars, the forge, the death screen, the HUD in the town and the HUD in a fight with a foe locked on and a boss's bar, each in a 4:3, a 16:9 and a 21:9 window; every label, button and slider, and every string the HUD draws, lies inside the window, no two things to press overlap, and the HUD holds the prompt, the toast and the boss's name the scene set up; not seen: the Orrery's map, which draws its own strings and takes presses on its stars itself, and the Memorial's scroll bar; the scene gives the window each shape itself, because a run without a window ignores `--resolution`; ok only with all 27 lines), and `tools/ci/screens_test.sh mutants` (14 of 14, every one of the 27 tests seen FAILED); `tools/ci/screens_test.sh pictures <dir>` makes one picture a screen and shape for a person to look at, and fails if this run made fewer than 27 | nothing; 5 seconds, the mutants under 2 minutes; `pictures` needs xvfb and Mesa's software Vulkan, about 15 minutes |
@@ -145,8 +145,10 @@ list is newer.
    4. `perf_test.bat`, then read `perf_report.txt`: frames a second on the real card (120 frames a view), and
       `PERF TEST all` at the end.
    5. Read `playlogs\` with `tools/playlog_report.py`. Its "Loading" section says how long each place took to
-      appear on that PC; a `save_trouble` line says a step of a write failed (see the log of 7 December, "must
-      know" 8).
+      appear on that PC; a `save_trouble` line says a step of a write failed, that the copy of the save kept at
+      launch could not be made, or that a copy of a burned world could not be removed; at launch, one says how
+      the world was found when it was not read whole from the save (`restored`, `stranded`, `unreadable` or
+      `from_launch`) (see the log of 7 December, "must know" 8).
    6. After the first import, `.godot\global_script_class_cache.cfg` must exist: the two files take it as the
       sign that the project was imported.
 7. **Phase 3** (tasks 5 to 7). Loading (task 5): the hitches in the middle of play are gone since 2 December

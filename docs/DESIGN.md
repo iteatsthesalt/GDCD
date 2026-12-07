@@ -13,7 +13,9 @@ go down again → die → Memorial → rise at level one into the same world.
 * **Emberbrand rediscovery.** While it is lost, each floor you enter rolls 16% + 7% per point of Luck to hold it,
   and it is guaranteed after five dry floors. (`Dungeon._world_memory`)
 * **Chaos Lords grow.** A lord that kills again keeps those embers too. Its health multiplier is ×2.6, rising to
-  ×4.6 at 1,000 embers held, and its damage ×1.35 rising to ×1.75. (`Enemy.setup`)
+  ×4.6 at 1,000 embers held, and its damage ×1.35 rising to ×1.75. A lord born of an elite comes back with the
+  elite's affix and keeps what the affix does, but not the elite's extra strength: its health, damage, size,
+  experience and embers are the lord's own. (`Enemy.setup`)
 
 ## Numbers
 
@@ -202,8 +204,8 @@ every model is dropped again (`Assets.clear_cache`), so only what the current pl
 | When | What is read | Where |
 |---|---|---|
 | While a place is built, behind its loading screen | what it is built with: the wall kit, the props, the foes put on it, the heroes. And for a piece broken on the way in, the textures of the skin of its form (three of its own for the second form, the clad texture of the being for the third), read when the hero's armour is set up, so that patching it at a well reads nothing | `Dungeon._build`, `Hub.setup_hub`, `Main._spawn_party`; `GearRig.refresh` |
-| Straight after, still behind the loading screen | what the place can still need. Everywhere: the whole armour of each hero there, since a piece broken now can be mended there. On a floor and in the Dive also: what drops (`Pickup.MODELS`), the models effects are made of (the props named `fx_`), what the foes there can bring into a fight (called by an attack, called at a phase, split into) and what the breakables there can loose, with what that can bring in turn | `Level.later_ids`, `Main.read_later`; `Enemy.brings`, `Enemy.model_ids`, `Breakable.looses` |
-| When Chaos is chosen at the Ordeal Board | the second hero, who wakes in the town at once, and its whole armour, a broken piece included (with the skin textures of that piece's form), so that nothing of it is first read in play. No action of the game mends the partner's armour today (the Armourer and a well mend the hero's own); this guards the day one does. A pause at a menu; the play log writes a `companion_wake` line | `Main.mode_changed` |
+| Straight after, still behind the loading screen | what the place can still need. Everywhere: the whole armour of each hero there, since a piece broken now can be mended there. In the town also: the set the Armourer's stand can show for each hero there, since the stand is built again in the set of the hero played whenever the forge does something, after a swap the other hero's, and the Knight's stand shows a set he does not wear (`Hub.later_ids`, `GearRig.stand_rows`). On a floor and in the Dive also: what drops (`Pickup.MODELS`), the models effects are made of (the props named `fx_`), what the foes there can bring into a fight (called by an attack, called at a phase, split into) and what the breakables there can loose, with what that can bring in turn | `Level.later_ids`, `Main.read_later`; `Enemy.brings`, `Enemy.model_ids`, `Breakable.looses` |
+| When Chaos is chosen at the Ordeal Board | the second hero, who wakes in the town at once, and its whole armour, a broken piece included (with the skin textures of that piece's form), so that nothing of it is first read in play. After the heroes are swapped (Tab) the Armourer's forge opens on the woken hero and mends that broken piece; this read-ahead is what keeps the mend from reading a model in the middle of play. A pause at a menu; the play log writes a `companion_wake` line | `Main.mode_changed` |
 | In the middle of play | nothing. A model read then (on a floor, in the town or in the Dive, the moments after the hero falls included) is a hitch: the play log writes it down as `model_read`, and a self-played run that has one ends with `LOAD TEST play ... -> FAILED`. The title and the labs read what they show; that is not play and is not written | `PlayLog`, `AutoBot` |
 
 Until 2 December 2026 the second row did not exist, and every floor read the ember token and the flask the first
