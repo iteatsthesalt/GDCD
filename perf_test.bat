@@ -119,9 +119,9 @@ goto :end
 call :note "perf_test.bat: this copy of ASHROOT was never imported, so nothing was measured. FAILED"
 type "%REPORT%"
 echo The game would not find its own scripts: "%HERE%.godot\global_script_class_cache.cfg" is missing.
-echo Import it once: open the project in the Godot editor and wait until the import ends, or run
-echo   "%GODOT%" --headless --path "%HERE%." --import
-echo Then start this file again.
+echo Import it once, as the section "Run it" of README.md says: if this folder is a git clone, first run
+echo tools\get_models.bat to get the 3D models. Then open the project once in the Godot editor, wait until it
+echo has finished importing, and close it. Then start this file again.
 goto :end
 
 :no_report
