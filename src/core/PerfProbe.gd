@@ -4,7 +4,11 @@ extends RefCounted
 ##
 ## Run it with a renderer:  --autotest --at-scene=perf [--at-quality=0|1|2] [--at-perf-frames=N] [--at-only=town,mines]
 ## (tools/ci/perf_shots.sh does that under a software renderer). It visits the town and the six floors.
-## For each it prints one PERF line, the heaviest view it found there, and one PERF TEST line.
+## For each it prints one PERF line, the heaviest view it found there, and one PERF TEST line; a place that did
+## not come up as asked (the old place still standing, another being's hero) is not measured and says FAILED.
+## It measures as BEING, the heaviest being, unless --at-being= names another. Then "PERF TEST models": a model
+## missing from the registry or from disk is drawn as a placeholder, and any placeholder fails the gate.
+## Its own tests need no renderer: --autotest --at-scene=perfrules (see rules).
 ## The town is measured as it is once fully grown (TOWN_TIER): every house built, every street lamp lit and the
 ## lantern tower casting its shadow. A self-test starts from a new world, where the town is at its smallest.
 ##
@@ -23,6 +27,108 @@ const PLACES := ["town", "fall", "mines", "ossuary", "nave", "rootdeep", "throne
 ## takes 1.3 GB.
 const BUDGET := {"vmem_mb": 2048, "tris": 19_000_000, "fps": 50.0}
 const TOWN_TIER := 3          # Save.world["hub_tier"] of the fully grown town
+
+const RULES := 2              # the probe's own tests: being, models
+static var failed := 0        # of the probe's own tests (rules)
+static var ran := 0
+
+
+## The being the probe measures as when --at-being= names none: the one drawn with the most triangles. Every
+## shadow pass draws the hero again, so the gate must read the heaviest case. Measured on 6 December 2026: the
+## Knight 79 thousand triangles, the Nightfox 840 thousand, the Unwritten 848 thousand ("PERF TEST being" in the
+## scene perfrules counts them again). The self-test's own default, the Knight, is the lightest.
+const BEING := "unwritten"
+
+
+## The being the probe measures as: the one --at-being= names, or else BEING.
+static func being_for(args: PackedStringArray) -> String:
+	for a in args:
+		if a.begins_with("--at-being="):
+			return a.split("=")[1]
+	return BEING
+
+
+## Triangles in a list of mesh instances (the first level of detail: what is drawn close up).
+static func _tris_of(meshes: Array) -> int:
+	var n := 0
+	for mi in meshes:
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if mesh != null:
+			for s in mesh.get_surface_count():
+				n += mesh.surface_get_array_index_len(s) / 3
+	return n
+
+
+## Triangles of a being as drawn in play: the body's model, and every row of its set (GearRig.fits), a cut row as
+## the part it keeps. -1 if the body or a piece is missing.
+static func being_tris(being_id: String) -> int:
+	var body: CharModel = Assets.character(String(G.BEINGS[being_id]["model"]))
+	var missing: bool = body.placeholder
+	var n := _tris_of(body.meshes)
+	body.free()
+	for row in GearRig.fits(being_id):
+		var meshes: Array = []
+		var inst: Node3D = GearRig.piece(being_id, String(row["asset"]), 1, meshes, row)
+		if inst == null:
+			missing = true
+			continue
+		n += _tris_of(meshes)
+		inst.free()
+	return -1 if missing else n
+
+
+static func _ok(bot, test: String, good: bool, detail: String) -> void:
+	ran += 1
+	if not good:
+		failed += 1
+	bot.say("PERF TEST %s: %s -> %s" % [test, detail, "ok" if good else "FAILED"])
+
+
+## The probe's own tests; they need no renderer (scene "perfrules").
+static func rules(bot) -> void:
+	failed = 0
+	ran = 0
+	rule_being(bot)
+	rule_models(bot)
+	# a test that stops with an error prints no line: the summary says ok only when both gave theirs
+	bot.say("PERF TEST rules: %d of %d run, %d failed -> %s" % [ran, RULES, failed, "ok" if failed == 0 and ran == RULES else "FAILED"])
+
+
+## The probe measures as the being drawn with the most triangles: every shadow pass draws the hero again, so the
+## gate must read the heaviest case, not the lightest.
+static func rule_being(bot) -> void:
+	var counts := PackedStringArray()
+	var heaviest := ""
+	var most := 0
+	var missing := false
+	for b in G.BEING_ORDER:
+		var n := being_tris(String(b))
+		missing = missing or n < 0
+		counts.append("%s %d" % [b, n])
+		if n > most:
+			most = n
+			heaviest = String(b)
+	var starts := being_for(PackedStringArray())
+	_ok(bot, "being", not missing and starts == heaviest, "as drawn in play: %s triangles; with no --at-being= the probe measures as %s, the heaviest is %s%s"
+		% [", ".join(counts), starts, heaviest, " (a model is missing)" if missing else ""])
+
+
+## Did any model come up missing? The gate's own line (see run) must say FAILED when one did and ok when none did.
+static func rule_models(bot) -> void:
+	var none_made: bool = models_ok()
+	var cm: CharModel = Assets.character("perfrules_not_in_the_registry")
+	var made: int = Assets.placeholders
+	cm.free()
+	var one_made: bool = models_ok()
+	_ok(bot, "models", none_made and not one_made,
+		"before any placeholder the gate's models line says %s; after asking for a character not in the registry (%d placeholders made) it says %s"
+		% ["ok" if none_made else "FAILED", made, "ok" if one_made else "FAILED"])
+
+
+## The gate's verdict on the models: a missing model is drawn as a box or a capsule, which is cheap, so a run on
+## placeholders would read far fewer triangles than the game asks for.
+static func models_ok() -> bool:
+	return Assets.placeholders == 0
 
 
 ## What the renderer was asked for in the frame just drawn.
@@ -100,11 +206,13 @@ static func run(bot) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--at-only="):
 			only = a.split("=")[1].split(",", false)
-	bot.say("PERF setup: %s, %dx%d, quality %d, %d frames a view, the town at tier %d%s" % [RenderingServer.get_video_adapter_name(), size.x, size.y, q,
-		frames, TOWN_TIER, ", software renderer: frame rate not judged" if software else ""])
+	var being_id: String = String(main.life.get("being", ""))
+	bot.say("PERF setup: %s, %dx%d, quality %d, %d frames a view, the town at tier %d, as the %s%s" % [RenderingServer.get_video_adapter_name(), size.x, size.y, q,
+		frames, TOWN_TIER, being_id, ", software renderer: frame rate not judged" if software else ""])
 	var tier_before: int = int(Save.world.get("hub_tier", 0))
 	var over := 0
 	var visited := PackedStringArray()
+	var before: Node = main.level
 	for i in PLACES.size():
 		if not only.is_empty() and not only.has(String(PLACES[i])):
 			continue
@@ -124,6 +232,13 @@ static func run(bot) -> void:
 			main.life["weapon"] = true
 			await main.enter_floor(i - 1)
 		await bot._frames(20)
+		# an error late in an entry leaves the old place standing: it must not be measured under this name
+		var missed := _not_arrived(main, i, being_id, before)
+		before = main.level
+		if missed != "":
+			over += 1
+			bot.say("PERF TEST %s: did not arrive (%s) -> FAILED" % [PLACES[i], missed])
+			continue
 		var best: Dictionary = await _measure(bot, vp, mini(frames, 20))       # on arrival
 		var views: Array = _views(bot, i)
 		for k in views.size():
@@ -144,9 +259,33 @@ static func run(bot) -> void:
 			int(BUDGET["vmem_mb"]), "fps not judged" if software else "%.0f fps (floor %.0f)" % [float(best["fps"]), float(BUDGET["fps"])],
 			"ok" if tris_ok and mem_ok and fps_ok else "FAILED"])
 	Save.world["hub_tier"] = tier_before
+	# a missing model is drawn as a box or a capsule: a run on those reads far less than the game asks for
+	var models: bool = models_ok()
+	bot.say("PERF TEST models: %d placeholders -> %s" % [Assets.placeholders, "ok" if models else "FAILED"])
 	if visited.size() == PLACES.size():
-		bot.say("PERF TEST all: %d places, %d over budget -> %s" % [PLACES.size(), over, "ok" if over == 0 else "FAILED"])
+		bot.say("PERF TEST all: %d places, %d over budget%s -> %s" % [PLACES.size(), over, "" if models else ", models missing",
+			"ok" if over == 0 and models else "FAILED"])
 	else:
 		# a part of the places is not the gate: only "PERF TEST all" is
-		bot.say("PERF TEST part: %d of %d places (%s), %d over budget -> %s" % [visited.size(), PLACES.size(), ", ".join(visited), over,
-			"ok" if over == 0 and not visited.is_empty() else "FAILED"])
+		bot.say("PERF TEST part: %d of %d places (%s), %d over budget%s -> %s" % [visited.size(), PLACES.size(), ", ".join(visited), over,
+			"" if models else ", models missing", "ok" if over == 0 and models and not visited.is_empty() else "FAILED"])
+
+
+## What is wrong with the place just entered ("" if nothing): it must be a new level, the town fully grown or the
+## floor asked for, with the entry finished and the hero of the being asked for standing in it.
+static func _not_arrived(main, i: int, being_id: String, before: Node) -> String:
+	var lvl = main.level
+	if lvl == null or not is_instance_valid(lvl) or lvl == before:
+		return "the place before is still there"
+	if bool(main._busy):
+		return "the entry did not finish"
+	if i == 0 and not (lvl is Hub and (lvl as Hub).tier == TOWN_TIER):
+		return "not the town at tier %d" % TOWN_TIER
+	if i > 0 and not (lvl is Dungeon and (lvl as Dungeon).floor_index == i - 1):
+		return "not floor %d" % (i - 1)
+	var h = main.hero
+	if h == null or not is_instance_valid(h) or not (h as Hero).is_inside_tree() or not (lvl as Level).heroes.has(h):
+		return "no hero in it"
+	if (h as Hero).being != being_id:
+		return "the hero is %s, not %s" % [(h as Hero).being, being_id]
+	return ""

@@ -163,8 +163,13 @@ func _run_scene() -> void:
 			# what each place asks of a graphics card, against a budget (see PerfProbe)
 			limit = 1.0e9          # the probe ends itself; on a slow card the 90 s test limit would cut it short
 			main.close_all()
-			main.life = Save.begin_life(being)
+			# as the heaviest being (PerfProbe.BEING), unless --at-being= names another
+			main.life = Save.begin_life(PerfProbe.being_for(OS.get_cmdline_user_args()))
 			await PerfProbe.run(self)
+		"perfrules":
+			# the load probe's own tests, without a renderer: the gate fails on placeholders, and the being it
+			# measures as is the heaviest (see PerfProbe.rules)
+			PerfProbe.rules(self)
 		"shadowrules":
 			# what casts shadows at each graphics setting, in the town and on a floor (see ShadowRules)
 			main.close_all()

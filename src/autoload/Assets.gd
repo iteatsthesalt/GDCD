@@ -18,6 +18,9 @@ var _fixed_anims: Dictionary = {}
 var loads := 0
 var load_ms := 0
 var reads: Array = []         # of {"file": <res path>, "ms": <time>}
+## How many placeholders were made since the game started: a box or a capsule put where a model is missing from
+## the registry or from disk. The game plays on with them, but they are cheap to draw: the load probe fails on any.
+var placeholders := 0
 
 
 func _ready() -> void:
@@ -122,11 +125,13 @@ func character(id: String, height: float = -1.0) -> CharModel:
 	var cm := CharModel.new()
 	cm.name = "Model_" + id
 	if not has_char(id):
+		placeholders += 1
 		cm.setup_placeholder(height if height > 0.0 else 1.8)
 		return cm
 	var info: Dictionary = chars[id]
 	var ps := scene(info["path"])
 	if ps == null:
+		placeholders += 1
 		cm.setup_placeholder(height if height > 0.0 else 1.8)
 		return cm
 	var inst: Node3D = ps.instantiate()
@@ -144,6 +149,7 @@ func creature(id: String, height: float, axis: String = "h") -> CharModel:
 	var cm := CharModel.new()
 	cm.name = "Model_" + id
 	if not has_prop(id):
+		placeholders += 1
 		cm.setup_placeholder(height)
 		return cm
 	var holder := prop(id, height, axis)
@@ -163,6 +169,7 @@ func texture(id: String) -> Texture2D:
 
 
 func _placeholder(target: float) -> MeshInstance3D:
+	placeholders += 1
 	var mi := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(target * 0.6, target, target * 0.6)
