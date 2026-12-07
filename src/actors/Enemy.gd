@@ -412,14 +412,16 @@ func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 	var scale_mult := float(opts.get("scale", 1.0))
 	xp = float(def["xp"]) * (1.0 + 0.2 * (lvl_n - 1))
 	ember_drop = int(round(float(def["embers"]) * (1.0 + 0.15 * (lvl_n - 1)) * (1.0 + 0.1 * Save.heat())))
-	# elites
+	# elites; a lord that comes back with the affix it killed with keeps what the affix does, and its strength stays
+	# the lord's own (below): it takes none of the elite's multipliers
 	affix = String(opts.get("affix", ""))
 	if affix != "" and AFFIXES.has(affix):
-		hp_mult *= 2.2
-		dmg_mult *= 1.25
-		scale_mult *= 1.15
-		xp *= 3.0
-		ember_drop *= 3
+		if not opts.has("lord"):
+			hp_mult *= 2.2
+			dmg_mult *= 1.25
+			scale_mult *= 1.15
+			xp *= 3.0
+			ember_drop *= 3
 		display_name = "%s %s" % [AFFIXES[affix]["label"], display_name]
 		if AFFIXES[affix]["on_hit"] != "":
 			on_hit_effect = AFFIXES[affix]["on_hit"]

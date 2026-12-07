@@ -158,6 +158,9 @@ static func _build_world() -> Dictionary:
 	# that the level it is made at shows it came from the save
 	Save.add_chaos_lord({"id": "lord_test", "floor": 2, "type": "skeleton", "affix": "charged", "name": "Test Lord", "embers": 120,
 		"level": 10, "victim": "Knight I", "kills": 1})
+	# and one whose affix the game does not know (a save from another version of the game could hold one)
+	Save.add_chaos_lord({"id": "lord_unknown", "floor": 2, "type": "skeleton", "affix": "no_such_affix", "name": "Odd Lord", "embers": 0,
+		"level": 10, "victim": "Knight I", "kills": 1})
 	Save.world["pits"].append({"floor": 2, "x": 46.0, "z": 46.0, "being": "knight", "name": "Knight II", "level": 3, "embers": 40})
 	Save.world["monuments"].append({"floor": 2, "x": 48.5, "z": 69.5, "name": "Knight I", "level": 4, "lives": 1, "embers": 0,
 		"epitaph": "Ended by Test Lord in Crimson Ossuary."})
@@ -168,14 +171,22 @@ static func _build_world() -> Dictionary:
 
 
 ## The level a foe was made at, read back from its experience (a foe keeps no level of its own): the kind's
-## experience times 1 + 0.2 a level above the first, three times that for an elite, five times for a lord.
+## experience times 1 + 0.2 a level above the first, three times that for an elite, five times for a lord (a lord
+## with an affix takes none of the elite's multipliers).
 static func _level_of(e: Enemy) -> int:
 	var base: float = float(e.def["xp"])
-	if e.affix != "" and Enemy.AFFIXES.has(e.affix):
+	if e.affix != "" and Enemy.AFFIXES.has(e.affix) and not e.is_lord:
 		base *= 3.0
 	if e.is_lord:
 		base *= 5.0
 	return int(round((e.xp / base - 1.0) / 0.2)) + 1
+
+
+## The health a lord of this kind and level has, fed on these embers, with no affix (the formula of Enemy.setup): an
+## affix it came back with changes what it does in a fight, not how strong it is.
+static func _lord_health(kind: String, level: int, embers: int) -> float:
+	var fed: float = clamp(embers / 500.0, 0.0, 2.0)
+	return float(Enemy.TYPES[kind]["hp"]) * (1.0 + 0.25 * (level - 1)) * (1.0 + 0.5 * Save.heat()) * (2.6 + fed)
 
 
 ## What a floor shows of the world's memory, for the first lord, pit and monument in the save: one foe that carries
@@ -198,9 +209,10 @@ static func _memory_on(dungeon: Dungeon) -> Array:
 	var lord_ok := false
 	if carriers.size() == 1:
 		var e: Enemy = carriers[0]
-		lord_ok = e.type_id == want_kind and _level_of(e) == want_level and e.affix == want_affix
-		said.append("the lord %s stands as a %s of level %d, affix '%s' (the save: a %s of level %d, affix '%s')" % [
-			String(lord.get("name", "?")), e.type_id, _level_of(e), e.affix, want_kind, want_level, want_affix])
+		var want_hp: float = _lord_health(want_kind, want_level, int(lord.get("embers", 0))) if Enemy.TYPES.has(want_kind) else -1.0
+		lord_ok = e.type_id == want_kind and _level_of(e) == want_level and e.affix == want_affix and is_equal_approx(e.max_hp, want_hp)
+		said.append("the lord %s stands as a %s of level %d, affix '%s', health %.0f (the save: a %s of level %d, affix '%s'; a lord of that kind and level without an affix: health %.0f)" % [
+			String(lord.get("name", "?")), e.type_id, _level_of(e), e.affix, e.max_hp, want_kind, want_level, want_affix, want_hp])
 	else:
 		said.append("%d foes carry the lord %s (saved on floor %d)" % [carriers.size(), String(lord.get("name", "?")), int(lord.get("floor", -1))])
 	# the corpse over the pit
@@ -409,6 +421,25 @@ static func all(bot) -> void:
 		"after a restored save the title says so: %s; it says it once: %s; a good save says nothing: %s" % [
 			"yes" if told else "NO", "yes" if not again_told else "NO", "yes" if quiet else "NO"])
 	main.close_all()
+
+	# ... and when the world was found only in the copy made at launch, the title says that, once
+	Save.last_set_aside = ""
+	Save.left_in_place = []
+	Save.load_status = "from_launch"
+	main.show_title()
+	await bot._frames(3)
+	var told_launch := false
+	top = main.modals[main.modals.size() - 1] if not main.modals.is_empty() else null
+	if top != null:
+		for l in top.find_children("*", "Label", true, false):
+			if String((l as Label).text).contains("the copy of the save kept the last time the game started"):
+				told_launch = true
+	var again_launch: bool = main.save_notice()
+	main.close_all()
+	_ok(bot, "notice_from_launch", told_launch and not again_launch,
+		"after a world taken up from the copy made at launch the title says so: %s; it says it once: %s" % [
+			"yes" if told_launch else "NO", "yes" if not again_launch else "NO"])
+	Save.load_status = "ok"
 	Save.last_set_aside = was_set_aside
 	Save.left_in_place = was_left
 
@@ -523,6 +554,14 @@ static func all(bot) -> void:
 		"the save and the copy from before torn, a whole .launch.tmp holding 222: status '%s', %d embers; and beside a whole .launch holding 111: status '%s', %d embers" % [
 			alone_status, alone_embers, beside_status, beside_embers])
 
+	# no save and no copy from before (both missing, not torn), only a whole copy made at launch: the world goes on from it
+	_clean()
+	_put(path + ".launch", _save_text(111))
+	var only_status: String = Save.read_from(path)
+	var only_embers: int = int(Save.bank["embers"])
+	_ok(bot, "launch_copy_only", only_status == "from_launch" and only_embers == 111,
+		"no save, no copy from before, a whole copy made at launch holding 111: status '%s', %d embers" % [only_status, only_embers])
+
 	# a step that fails before the play log can take a line (the copy is made before PlayLog is ready) is told later
 	_clean()
 	Save.data = Save.fresh()
@@ -582,9 +621,39 @@ static func all(bot) -> void:
 	var next_status: String = Save.read_from(path)   # the next launch
 	var next_embers: int = int(Save.bank["embers"])
 	Save.write()                                     # goes through now: clean again, for the tests below
-	_ok(bot, "burn_after_failed_write", still_burned.is_empty() and held_status == "restored" and next_embers != 111,
-		"a world with 111 embers burned while its write fails, then written at the next try: the burned world is in %s; burned with the save held (status '%s') and the game ended before any write: the next launch says '%s', %d embers" % [
-			"no file the game reads" if still_burned.is_empty() else ", ".join(still_burned), held_status, next_status, next_embers])
+	# ... the same with no copy from before, but a whole save from before the burn in .tmp (left by a write that did
+	# not finish): the burn removes that too, or the next launch would take the burned world up from it
+	_clean()
+	_put(path, "{ held")
+	_put(path + ".tmp", _save_text(111))
+	var tmp_blocks: Array = _block_set_aside(path)
+	var tmp_status: String = Save.read_from(path)
+	Save.wipe()                                      # its write cannot set the held save aside: nothing is written
+	for b in tmp_blocks:
+		DirAccess.remove_absolute(b)
+	var tmp_next_status: String = Save.read_from(path)
+	var tmp_next_embers: int = int(Save.bank["embers"])
+	Save.write()
+	# ... and a burn whose write fails at its last rename: the new world lies whole in .tmp, nothing at the save path
+	# (a directory there, which the new save cannot take the name of), the burned world in the copies; the next
+	# launch still begins a new world
+	_clean()
+	_put(path + ".bak", _save_text(111))
+	_put(path + ".launch", _save_text(111))
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 111
+	DirAccess.make_dir_absolute(path)
+	Save.wipe()
+	var stopped_last: bool = Save._dirty
+	DirAccess.remove_absolute(path)
+	var last_status: String = Save.read_from(path)
+	var last_embers: int = int(Save.bank["embers"])
+	Save.write()
+	_ok(bot, "burn_after_failed_write", still_burned.is_empty() and held_status == "restored" and next_embers != 111
+		and tmp_status == "stranded" and tmp_next_embers != 111 and stopped_last and last_embers != 111,
+		"a world with 111 embers burned while its write fails, then written at the next try: the burned world is in %s; burned with the save held (status '%s') and the game ended before any write: the next launch says '%s', %d embers; the same with the burned world whole in .tmp (status '%s'): '%s', %d embers; burned with the last rename failing (%s): '%s', %d embers" % [
+			"no file the game reads" if still_burned.is_empty() else ", ".join(still_burned), held_status, next_status, next_embers,
+			tmp_status, tmp_next_status, tmp_next_embers, "it failed" if stopped_last else "it DID NOT FAIL", last_status, last_embers])
 
 	# a whole save and a whole .tmp beside it: the save is read, the .tmp is a write that did not finish
 	_clean()
@@ -645,6 +714,14 @@ static func all(bot) -> void:
 	# ... and what the world remembers of past lives stands on that floor: the lord, the corpse over its pit, the monument
 	var memory: Array = _memory_on(main.level) if on_floor else [false, "the life was not continued on the third floor"]
 	_ok(bot, "world_memory", memory[0], "on the continued floor: %s" % memory[1])
+
+	# ... and a lord saved with an affix the game does not know comes back as a lord, without it
+	var odd: Array = []
+	if on_floor:
+		odd = (main.level as Dungeon).enemies.filter(func(e): return is_instance_valid(e) and e.is_lord and String(e.lord.get("id", "")) == "lord_unknown")
+	var odd_affix: String = String(odd[0].affix) if odd.size() == 1 else "(not there)"
+	_ok(bot, "unknown_affix", odd.size() == 1 and odd_affix == "",
+		"a lord saved with the affix 'no_such_affix': %d foes carry it on the continued floor, its affix '%s'" % [odd.size(), odd_affix])
 
 	_clean()
 	Save.data = Save.fresh()

@@ -336,8 +336,8 @@ func _tell_untold() -> void:
 
 
 ## Burn the save: a new world, the settings kept. Burned is for good: the copies that hold the burned world (the
-## copy from before and the copies kept at launch) are removed right after the write, whether or not it went
-## through, and again by write() once the new world's write goes through, at whichever try that is.
+## copy from before, the copies kept at launch, a save left in .tmp) are removed right after the write, whether or
+## not it went through, and again by write() once the new world's write goes through, at whichever try that is.
 func wipe() -> void:
 	var keep: Dictionary = data["settings"].duplicate(true)
 	data = fresh()
@@ -350,9 +350,12 @@ func wipe() -> void:
 
 
 ## Remove the copies of the burned world. One that cannot be removed (another program may hold it) is told to the
-## play log and left; a burn tries at most twice (see wipe), so nothing loops.
+## play log and left; a burn tries at most twice (see wipe), so nothing loops. <name>.tmp is among them: when
+## the burn's write did not go through, one there holds a world from before the burn (a write that did not finish)
+## or the new world itself, and the next launch would read it before anything else; after a write that went
+## through there is none.
 func _remove_burned_copies() -> void:
-	for copy in [save_path() + ".bak", save_path() + ".launch", save_path() + ".launch.tmp"]:
+	for copy in [save_path() + ".tmp", save_path() + ".bak", save_path() + ".launch", save_path() + ".launch.tmp"]:
 		if FileAccess.file_exists(copy) and DirAccess.remove_absolute(copy) != OK:
 			_write_failed("remove the copies of the burned world")
 

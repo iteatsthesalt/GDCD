@@ -39,3 +39,9 @@ src/world/Dungeon.gd|world_memory|s/max(level_scale, int(l\.get("level", 1)))/le
 src/world/Dungeon.gd|world_memory|s/^\t\t_monument(m)$/\t\tpass/
 src/core/AutoBot.gd|seed_kept|s/^\t\t\tif Save\.load_status == "none" or Save\.load_status == "unreadable":$/\t\t\tif true:/
 src/world/Dungeon.gd|world_memory|s/, "affix": affix})$/})/
+src/actors/Enemy.gd|world_memory|s/^\t\tif not opts\.has("lord"):$/\t\tif true:/
+src/autoload/Save.gd|burn_after_failed_write|s/\[save_path() + "\.tmp", /[/
+src/autoload/Save.gd|launch_copy_only|s/^\t\tif _use_launch_copy(path):$/\t\tif false:/
+src/core/Main.gd|notice_from_launch|s/ and status != "from_launch":$/:/
+src/core/Main.gd|notice_from_launch|s/^\telif status == "from_launch":$/\telif false:/
+src/world/Dungeon.gd|unknown_affix|s/^\t\tif not Enemy\.AFFIXES\.has(affix):$/\t\tif false:/
