@@ -75,6 +75,8 @@ mutant() {   # mutant <file> <sed expression> <test that must fail>
 mutant src/world/Level.gd 's/"sun_passes": 0, \(.*\)"lantern": "off"/"sun_passes": 0, \1"lantern": "dual"/' plans
 # High with the lantern dark: every light still follows the plan, so only the plan itself can notice
 mutant src/world/Level.gd 's/^\treturn {"sun_passes": 2, \(.*\)"lantern": "dual", "lamps": "dual"}$/\treturn {"sun_passes": 2, \1"lantern": "off", "lamps": "dual"}/' plans
+# High's sun shadow cut to half a metre: the lights follow the plan, so again only the plan can notice
+mutant src/world/Level.gd 's/^\treturn {"sun_passes": 2, "sun_reach": 30\.0, \("lantern": "dual", "lamps": "dual"}\)$/\treturn {"sun_passes": 2, "sun_reach": 0.5, \1/' plans
 # a rule that stops with an error prints no line: the suite must not say ok without it
 mutant src/core/ShadowRules.gd 's/^\tvar level: Level = bot\.main\.level$/\tvar level: Level = null/' all
 mutant src/world/Level.gd 's/^\tlight\.shadow_enabled = kind != "off"$/\tlight.shadow_enabled = true/' kinds

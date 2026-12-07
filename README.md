@@ -34,7 +34,8 @@ shadows. The models themselves are never reduced. `Level.shadow_plan` says what 
 (`tools/ci/shadow_rules.sh` checks that the lights follow it), and `tools/ci/perf_shots.sh` measures what each
 place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphics" in `docs/DESIGN.md`). The
 probe measures as the heaviest being, the Unwritten, unless `--at-being=` names another, and fails when a model
-is missing and drawn as a placeholder; its own tests are the scene `perfrules`, which needs no renderer.
+is missing (drawn as a placeholder, or, for a piece of armour, not drawn at all) and when a place did not come
+up as asked; its own tests are the scene `perfrules` (three tests), which needs no renderer.
 
 ### The play log, and F9
 
