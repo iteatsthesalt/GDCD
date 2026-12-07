@@ -10,7 +10,7 @@
 # no script error.
 # It measures as the heaviest being (PerfProbe.BEING); the "PERF setup" line names it.
 # Without a list of places it visits all seven and ends with "PERF TEST all", the line that counts as the gate.
-# All seven take about 25 minutes in software; one place takes about 5. Give "" to skip an argument.
+# All seven take about 37 minutes in software; one place takes about 5. Give "" to skip an argument.
 # Triangle counts and video memory are what a real card is asked for at the same settings, picture size and number
 # of processor threads: the engine sizes its occlusion buffer by the threads, so the triangles read are those of
 # the machine that runs the probe (shown by setting the buffer by hand, not on another machine). The frame rate is
