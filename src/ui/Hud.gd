@@ -29,6 +29,8 @@ var _combo_punch := 0.0
 var _jolt := Vector2.ZERO        # the whole HUD kicks when you are hit
 var counts: Dictionary = {}      # what the HUD has been asked to show (self-test)
 var _art_flash := 0.0            # the Ember Art has just filled
+var record_texts := false        # self-test (ScreenRules): keep where each string of a frame was drawn
+var texts: Array = []            # with record_texts on: [text, rect] of every string drawn in the last frame
 
 
 func _ready() -> void:
@@ -140,6 +142,15 @@ func _process(delta: float) -> void:
 
 func _text(pos: Vector2, text: String, size: int, color: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, title: bool = false) -> void:
 	var f := UI.title_font() if title else UI.body_font()
+	if record_texts and color.a > 0.01 and text != "":
+		# where the string lands: pos is the start of its baseline, or of the width it is aligned in
+		var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var x: float = pos.x
+		if width > 0.0 and align == HORIZONTAL_ALIGNMENT_RIGHT:
+			x = pos.x + width - w
+		elif width > 0.0 and align == HORIZONTAL_ALIGNMENT_CENTER:
+			x = pos.x + (width - w) * 0.5
+		texts.append([text, Rect2(x, pos.y - f.get_ascent(size), w, f.get_height(size))])
 	draw_string_outline(f, pos, text, align, width, size, 6, Color(0, 0, 0, 0.75 * color.a))
 	draw_string(f, pos, text, align, width, size, color)
 
@@ -155,6 +166,8 @@ func _bar(rect: Rect2, k: float, color: Color, lag: float = -1.0) -> void:
 
 func _draw() -> void:
 	var sz := size
+	if record_texts:
+		texts.clear()
 	var hero = main.hero if main else null
 	var playing: bool = main != null and main.in_play() and hero != null and is_instance_valid(hero)
 	if playing:

@@ -1,0 +1,32 @@
+# Screens in windows of other shapes, each broken on purpose by tools/ci/screens_test.sh mutants.
+# One a line: file | the SCREEN TESTs that must then all say FAILED (separated by commas) | the sed expression
+# that breaks the screen. Every one of the 27 tests is named by at least one line.
+#
+# two things to press on one spot: Quit is put in the pause menu's panel beside its column, over Resume
+src/ui/Screens.gd|pause_4x3,pause_16x9,pause_21x9|s/^\tm\.add(UI\.button("Quit game", /\tm.panel_node.add_child(UI.button("Quit game", /
+# a label in the settings wider than the widest window
+src/ui/Screens.gd|settings_4x3,settings_16x9,settings_21x9|/^static func settings/,/^static func effects_settings/s/custom_minimum_size\.x = 260$/custom_minimum_size.x = 2600/
+# the beings' cards together wider than a 4:3 window (they fit a 21:9 one, whose line must stay ok)
+src/ui/Screens.gd|beings_4x3,beings_16x9|s/card\.custom_minimum_size = Vector2(470, 0)/card.custom_minimum_size = Vector2(700, 0)/
+# the beings' cards together wider than a 21:9 window too
+src/ui/Screens.gd|beings_4x3,beings_16x9,beings_21x9|s/card\.custom_minimum_size = Vector2(470, 0)/card.custom_minimum_size = Vector2(900, 0)/
+# the Memorial's list taller than a 16:9 window
+src/ui/Screens.gd|memorial_4x3,memorial_16x9,memorial_21x9|s/scroll\.custom_minimum_size = Vector2(1180, 640)/scroll.custom_minimum_size = Vector2(1180, 1640)/
+# a button wider than the Orrery's side panel: the panel, held to the right edge, is pushed out past it
+src/ui/StarsScreen.gd|stars_4x3,stars_16x9,stars_21x9|s/^\t_buy = UI\.button("Kindle", _on_buy, 26, _panel_w - 60)$/\t_buy = UI.button("Kindle", _on_buy, 26, _panel_w + 60)/
+# the forge's panel wider than a 4:3 window (it fits a 21:9 one)
+src/ui/ArmourScreen.gd|forge_4x3,forge_16x9|s/^const WIDTH := 1240\.0$/const WIDTH := 2000.0/
+# the forge's panel wider than a 21:9 window too
+src/ui/ArmourScreen.gd|forge_4x3,forge_16x9,forge_21x9|s/^const WIDTH := 1240\.0$/const WIDTH := 2600.0/
+# the death screen's panel wider than a 4:3 window (it fits a 21:9 one)
+src/ui/Screens.gd|death_4x3,death_16x9|s/Modal\.make("", 980\.0, 0\.82)/Modal.make("", 1980.0, 0.82)/
+# the death screen's panel wider than a 21:9 window too
+src/ui/Screens.gd|death_4x3,death_16x9,death_21x9|s/Modal\.make("", 980\.0, 0\.82)/Modal.make("", 2600.0, 0.82)/
+# the name of the place drawn to the right of the window instead of inside its right edge
+src/ui/Hud.gd|hud_town_4x3,hud_town_16x9,hud_town_21x9|s/_text(Vector2(x - 400, 146), main\.place_name()/_text(Vector2(x + 400, 146), main.place_name()/
+# the prompt for what is in reach not drawn: the town's HUD lines must miss it
+src/ui/Hud.gd|hud_town_4x3,hud_town_16x9,hud_town_21x9|s/^\tvar it = hero\.interact_target$/\tvar it = null/
+# the boss's name not drawn over its bar: the fight's HUD lines must miss it
+src/ui/Hud.gd|hud_fight_4x3,hud_fight_16x9,hud_fight_21x9|s/_text(Vector2(x, y - 12), boss_ref\.display_name, 30,/_text(Vector2(x, y - 12), "", 30,/
+# the boss's bar drawn below the window instead of above its foot
+src/ui/Hud.gd|hud_fight_4x3,hud_fight_16x9,hud_fight_21x9|s/^\tvar y := sz\.y - 118\.0$/\tvar y := sz.y + 118.0/
