@@ -21,9 +21,12 @@ set "FIND=%SystemRoot%\System32\find.exe"
 rem what this file ends with: 0 only when everything went right
 set "RESULT=1"
 
-rem The reports of an earlier run go first, so that neither can be read as this run's.
+rem The reports of an earlier run go first, so that neither can be read as this run's. del does not say when
+rem it fails (finding 7.3): a report still there afterwards stops this file before anything runs.
 if exist "%FULL%" del "%FULL%"
+if exist "%FULL%" goto :old_report
 if exist "%REPORT%" del "%REPORT%"
+if exist "%REPORT%" goto :old_report
 
 rem Godot, in this order: an .exe dragged onto this file, the .exe in this folder, the .exe beside this folder,
 rem godot on the PATH. :try (at the end) looks into a folder named like the .exe instead of starting it.
@@ -129,6 +132,14 @@ call :note "perf_test.bat: the game wrote no log, so there is no report. FAILED"
 echo.
 type "%REPORT%"
 echo Godot ended with code %CODE%. If no game window opened, check that "%GODOT%" is Godot 4.7.2.
+goto :end
+
+:old_report
+rem Nothing is added to the old report and it is not shown: its lines, an old "ok" among them, are not this run's.
+echo An earlier run's report could not be deleted, so it could be taken for this run's. Nothing was measured.
+if exist "%FULL%" echo It is still there: "%FULL%".
+if exist "%REPORT%" echo It is still there: "%REPORT%".
+echo If it is open in another program, close it there; if it is read-only, delete it by hand. FAILED
 goto :end
 
 :end
