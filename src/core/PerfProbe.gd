@@ -16,7 +16,8 @@ extends RefCounted
 ##   view     triangles drawn for the picture in one frame
 ##   shadow   triangles drawn again for shadows in that frame
 ##   vmem     video memory in use, MiB; tex is the textures' share of it
-##   fps      frames a second over the measured frames; judged on a real card only
+##   fps      frames a second over the frames of the views (not those just after loading); judged on a real card
+##            only, and with V-Sync off (perf_test.bat), or a screen's refresh rate caps it
 
 const PLACES := ["town", "fall", "mines", "ossuary", "nave", "rootdeep", "throne"]   # the hub, then G.FLOORS 0 to 5
 ## Judged at High. tris and vmem_mb are caps, fps is a floor.
@@ -29,7 +30,7 @@ const PLACES := ["town", "fall", "mines", "ossuary", "nave", "rootdeep", "throne
 const BUDGET := {"vmem_mb": 2048, "tris": 19_000_000, "fps": 50.0}
 const TOWN_TIER := 3          # Save.world["hub_tier"] of the fully grown town
 
-const RULES := 3              # the probe's own tests: being, models, arrival
+const RULES := 4              # the probe's own tests: being, models, arrival, fps_views
 static var failed := 0        # of the probe's own tests (rules)
 static var ran := 0
 
@@ -92,6 +93,7 @@ static func rules(bot) -> void:
 	rule_being(bot)
 	rule_models(bot)
 	await rule_arrival(bot)
+	rule_fps_views(bot)
 	# a test that stops with an error prints no line: the summary says ok only when every one gave its own
 	bot.say("PERF TEST rules: %d of %d run, %d failed -> %s" % [ran, RULES, failed, "ok" if failed == 0 and ran == RULES else "FAILED"])
 
@@ -172,6 +174,24 @@ static func rule_arrival(bot) -> void:
 	_ok(bot, "arrival", wrong.is_empty(), "; ".join(said) + ("" if wrong.is_empty() else " (wrong: " + ", ".join(wrong) + ")"))
 
 
+## A measurement as _measure gives it, made up for the rules.
+static func _reading(tris: int, fps: float, worst_ms: float) -> Dictionary:
+	return {"view": tris, "shadow": 0, "draws": 0, "vmem_mb": 0.0, "tex_mb": 0.0, "fps": fps, "worst_ms": worst_ms}
+
+
+## The frame rate is judged on the views, not on the frames just after loading, where one slow frame is common
+## on any card: arrival at 30 fps and a view at 60 must be judged 60. The arrival still counts for the load: its
+## triangles, when it has more, are what the place is judged by.
+static func rule_fps_views(bot) -> void:
+	var arrival := _reading(2_000_000, 30.0, 100.0)
+	var view := _reading(1_000_000, 60.0, 17.0)
+	var got: Dictionary = judged(arrival, [view])
+	var fps: float = float(got["fps"])
+	var tris: int = int(got["view"]) + int(got["shadow"])
+	_ok(bot, "fps_views", is_equal_approx(fps, 60.0) and is_equal_approx(float(got["worst_ms"]), 17.0) and tris == 2_000_000,
+		"arrival 30, view 60 -> judged %.0f (longest frame %.0f ms); triangles: arrival 2000000, view 1000000 -> judged %d" % [fps, float(got["worst_ms"]), tris])
+
+
 ## The gate's verdict on the models: a missing model is drawn as a box or a capsule, which is cheap, and a piece of
 ## armour that cannot be read is not drawn at all, so such a run would read fewer triangles than the game asks for.
 static func models_ok() -> bool:
@@ -222,6 +242,20 @@ static func _heavier(a: Dictionary, b: Dictionary) -> Dictionary:
 	return out
 
 
+## What a place is judged by, from the measurement on arrival and those of its views. Triangles and memory: the
+## heaviest of all of them. The frame rate and the longest frame: the views' only. The frames just after loading
+## are where a card hitches once (a shader compiled, a texture sent): one 100 ms frame among those 20 reads
+## 48 fps at 60 Hz, though the card holds 60 in play. A place with no view has no frames to judge: it reads
+## 0 fps, and fails on a real card.
+static func judged(arrival: Dictionary, views: Array) -> Dictionary:
+	var out: Dictionary = arrival.duplicate()
+	out["fps"] = 0.0 if views.is_empty() else float(views[0]["fps"])
+	out["worst_ms"] = 0.0 if views.is_empty() else float(views[0]["worst_ms"])
+	for v in views:
+		out = _heavier(out, v)
+	return out
+
+
 ## Where to stand in a place: each entry is [hero position, point to look at].
 static func _views(bot, place_index: int) -> Array:
 	var lvl = bot.main.level
@@ -259,17 +293,28 @@ static func run(bot) -> void:
 	var tier_before: int = int(Save.world.get("hub_tier", 0))
 	var over := 0
 	var visited := PackedStringArray()
-	# untyped on purpose: entering the next place frees this level, and a freed node handed to a parameter typed
-	# Node is a script error that ends the run (only compared against, never used)
+	# untyped on purpose: the probe frees this level before the next entry, and a freed node handed to a parameter
+	# typed Node is a script error that ends the run (only compared against, never used)
 	var before = main.level
 	for i in PLACES.size():
 		if not only.is_empty() and not only.has(String(PLACES[i])):
 			continue
 		visited.append(String(PLACES[i]))
 		main.close_all()
-		# Every place starts from its own seed, so its foes stand and move the same whatever was measured
-		# before it: a run of one place reads what the run of all seven reads there, and a change to one
-		# place does not move the numbers of the next.
+		# The place before is cleared and freed before the seed is set. Left standing, it ran on through the first
+		# frames of the entry and drew from G.rng (the grown town's rain, a splash every 0.11 s), and for one
+		# frame more or less depending on what the probe did last: after a still it goes on after a frame's
+		# _process, after a measurement before it. Then one frame more, with nothing standing: on a real card a
+		# frame can pass with no physics tick.
+		var old = main.level              # untyped: compared with is_instance_valid once it is freed
+		main._clear_level()
+		while is_instance_valid(old):
+			await bot.get_tree().process_frame
+		await bot.get_tree().process_frame
+		# Every place starts from its own seed, so its foes stand and move the same whether stills were saved
+		# or not. What was measured before still moves a place's numbers (6 December: the Mines read other
+		# triangles after The Fall than alone, and the textures and meshes kept in static caches stay in video
+		# memory from place to place): a run of one place is not yet the run of all seven.
 		var place_seed: int = int(Save.world.get("seed", 0)) * 131 + i
 		seed(place_seed)
 		G.rng.seed = place_seed
@@ -288,14 +333,16 @@ static func run(bot) -> void:
 			over += 1
 			bot.say("PERF TEST %s: did not arrive (%s) -> FAILED" % [PLACES[i], missed])
 			continue
-		var best: Dictionary = await _measure(bot, vp, mini(frames, 20))       # on arrival
+		var arrival: Dictionary = await _measure(bot, vp, mini(frames, 20))
+		var seen: Array = []
 		var views: Array = _views(bot, i)
 		for k in views.size():
 			bot._goto(views[k][0], views[k][1])
 			main.hero.invulnerable = 99.0
 			await bot._frames(10)
-			best = _heavier(best, await _measure(bot, vp, frames))
+			seen.append(await _measure(bot, vp, frames))
 			await bot.shot("perf_%s_view%d" % [PLACES[i], k + 1])      # a still of each view, when --at-shots is given
+		var best: Dictionary = judged(arrival, seen)
 		var tris: int = int(best["view"]) + int(best["shadow"])
 		var tris_ok: bool = tris <= int(BUDGET["tris"])
 		var mem_ok: bool = float(best["vmem_mb"]) <= float(BUDGET["vmem_mb"])
@@ -323,10 +370,13 @@ static func run(bot) -> void:
 
 ## What is wrong with the place just entered ("" if nothing): it must be a new level, the town fully grown or the
 ## floor asked for, with the entry finished and the hero of the being asked for standing in it. `before` is the
-## level before the entry, mostly freed by now: untyped, since a freed node cannot be passed as a Node.
+## level before the entry, freed by now in run (the rule arrival also hands in one still standing): untyped,
+## since a freed node cannot be passed as a Node.
 static func _not_arrived(main, i: int, being_id: String, before) -> String:
 	var lvl = main.level
-	if lvl == null or not is_instance_valid(lvl) or lvl == before:
+	if lvl == null or not is_instance_valid(lvl):
+		return "no place came"          # the probe clears the place before ahead of the entry (see run)
+	if lvl == before:
 		return "the place before is still there"
 	if bool(main._busy):
 		return "the entry did not finish"

@@ -70,7 +70,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 | Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |
 | Textures in GPU formats | `python3 tools/tex_modes.py check` (reads what was imported: FAILED between `apply` and the second import); its own test `python3 tools/ci/tex_modes_test.py` (3 tests, on textures it makes up) | an imported project; the test Python only |
 | Texture formats and quality | `godot --headless --path . -s tools/ci/tex_quality.gd` (2 minutes): `TEX TEST formats` (each texture in the format it asks for, normal maps included) and `TEX TEST quality` | an imported project |
-| Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate; it fails on a placeholder or a model that could not be read, `PERF TEST models`, on a place that did not come up as asked, and on a script error). It measures as the heaviest being, the Unwritten, unless `--at-being=` is given. Its own tests: the scene `perfrules` (3 tests, `PERF TEST rules` the summary) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead. `perfrules` needs nothing |
+| Load on a graphics card | `tools/ci/perf_shots.sh 2` (all seven places at High; the line `PERF TEST all` is the gate; it fails on a placeholder or a model that could not be read, `PERF TEST models`, on a place that did not come up as asked, and on a script error). It measures as the heaviest being, the Unwritten, unless `--at-being=` is given. A place reads the same with and without stills (`--at-shots`). The frame rate is judged on a real card only, over the views' frames. Its own tests: the scene `perfrules` (4 tests, `PERF TEST rules` the summary) | xvfb and Mesa's software Vulkan; 25 minutes. On a real card, run the scene `perf` instead. `perfrules` needs nothing |
 | The whole battery | the scripts in `workspace_scripts/` (`gear_regress.sh`, `final_regression.sh`, `static_audits.sh`, `fx_strict.py`, `map_claims.py`, `mutants_gear.sh`) | the cloud workspace: they use paths under `/home/claude/` |
 
 Set `GODOT` to the Godot 4.7.2 binary for the scripts in `tools/ci/`. In the cloud workspace run one Godot at a
@@ -137,10 +137,10 @@ list is newer.
    the menus in 21:9 on 2 December, and were fine. Not looked at: the other screens (pause, the forge, the
    stars, the death screen), the HUD in 21:9, and the HUD in a fight. It needs a renderer and someone to look
    at the pictures (`--resolution WxH` with a picture scene of the bot, such as `--at-scene=title`).
-10. **Make the load probe read the same with and without stills** (see the log of 2 December, "must know"):
-    in `PerfProbe.run`, clear the place before, wait a frame, and only then set the seed and enter the next.
-    Then run it both ways and compare. It is task 6 of the plan of 6 December; the review of phase 1 adds that
-    one frame is not enough: wait until the old place is freed.
+10. ~~Make the load probe read the same with and without stills~~ (see the log of 2 December, "must know").
+    Done on 6 December (review fixes, task 6): `PerfProbe.run` clears the place before, waits until it is
+    freed and one frame more, and only then sets the seed and enters the next. The frame rate is judged on the
+    views' frames only (`PERF TEST fps_views` in the scene `perfrules`), and `perf_test.bat` turns V-Sync off.
 11. **The fixes for the three reviews of 6 December**: `docs/plans_2026-12-06/review_fixes.md`, seven tasks.
     See "In progress" for how far it is.
 12. **The Knight in the documents' pictures.** `docs/screenshots/` 03 to 12 were taken with his old body.

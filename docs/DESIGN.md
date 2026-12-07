@@ -148,7 +148,7 @@ after another.
 | Settings | Low: no shadows, no ambient occlusion. Medium: ambient occlusion and the sun's shadow. High (the default): also the shadows of the lantern and of the lamps that ask for one, and volumetric fog | `Level.setup_environment`, `Level.shadow_plan` |
 | The sun's shadow | drawn in 2 passes, out to 30 m from the camera | `Level.shadow_plan` |
 | Lantern and lamp shadows | drawn on two half-spheres, not on six sides. Only a lamp that asks casts one: the first two street lamps of Lastlight, and the lantern tower once the town reaches tier 3. No lamp in the Root asks | `Level.shadow_plan`, `Hub._lamp`, `Level.add_light` |
-| Load budget | at High and 1280x720 no place may ask for more than 19 million triangles a frame or 2,048 MB of video memory, or run under 50 frames a second on a real card | `PerfProbe.BUDGET` |
+| Load budget | at High and 1280x720 no place may ask for more than 19 million triangles a frame or 2,048 MB of video memory, or run under 50 frames a second on a real card (over the frames of its views, not those just after loading, with V-Sync off) | `PerfProbe.BUDGET`, `PerfProbe.judged` |
 | Model textures | stored in GPU formats. The 89 colour maps that lost most in the plain format (under 34 dB against their source picture) get the better one, at twice the size | `project.godot` (`importer_defaults`), `tools/tex_modes.py`, `data/tex_high_quality.json` |
 
 Shadows draw every model they touch a second time. Until 29 November 2026 the sun's was drawn in 4 passes out to
@@ -166,7 +166,9 @@ seven places ask for 10.6 to 17.4 million triangles a frame (Lastlight most), as
 11.5 million (the Mines most), and for 1.1 to 1.6 GB of video memory either way. The probe measures as the
 heaviest being, the Unwritten (`PerfProbe.BEING`), unless it is started with `--at-being=`.
 
-The numbers come from `tools/ci/perf_shots.sh` (the load probe, `src/core/PerfProbe.gd`). `tools/ci/shadow_rules.sh`
+The numbers come from `tools/ci/perf_shots.sh` (the load probe, `src/core/PerfProbe.gd`). It enters each place
+from that place's own seed once the place before is freed, so a place reads the same with and without stills.
+`tools/ci/shadow_rules.sh`
 checks that the sun, the lantern and the lamps follow the plan at every setting, and `tools/ci/tex_quality.gd`
 checks the format each texture was imported in and measures it against its source. The models themselves are never reduced.
 

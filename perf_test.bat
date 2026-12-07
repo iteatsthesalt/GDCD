@@ -22,7 +22,7 @@ if not defined GODOT (
 echo Measuring with "%GODOT%"
 echo The game window opens now. Leave it alone until it closes.
 if exist "%HERE%perf_report_full.txt" del "%HERE%perf_report_full.txt"
-start "" /wait "%GODOT%" --path "%HERE%." --log-file "%HERE%perf_report_full.txt" -- --autotest --at-scene=perf --at-speed=1 --at-seed=11 --at-quality=2
+start "" /wait "%GODOT%" --path "%HERE%." --disable-vsync --log-file "%HERE%perf_report_full.txt" -- --autotest --at-scene=perf --at-speed=1 --at-seed=11 --at-quality=2
 
 if not exist "%HERE%perf_report_full.txt" (
   echo The game wrote no report. Was the first import finished? Open the project in Godot once, then try again.

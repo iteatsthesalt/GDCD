@@ -168,7 +168,8 @@ func _run_scene() -> void:
 			await PerfProbe.run(self)
 		"perfrules":
 			# the load probe's own tests, without a renderer: the gate fails on placeholders, and the being it
-			# measures as is the heaviest, and it knows when a place did not come (see PerfProbe.rules)
+			# measures as is the heaviest, it knows when a place did not come, and it judges the frame rate on the
+			# views, not on the frames just after loading (see PerfProbe.rules)
 			main.close_all()
 			main.life = Save.begin_life(being)
 			await PerfProbe.rules(self)
