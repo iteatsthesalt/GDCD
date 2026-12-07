@@ -316,3 +316,49 @@ Answers `phase2.md` I5, I6 and M2. They cannot be run here: this task is careful
   (`.gitattributes`); `python3 tools/ci/bat_check.py` ok.
 - [ ] **Step 5: Documents (say plainly that the .bat files and `bat_test.bat` have still never run on
   Windows), then commit.**
+
+### Task 8: The silence lasts its moment after a long frame
+
+Not from the three reviews: found on 6 December while Task 5 was built and reviewed. Every way out of the game
+silences the sounds first (`Sfx.hush()`), so that the engine has nothing to report as left behind at exit. The
+silence is meant to last `Sfx.HUSH_S` (0.2 s), kept by a scene-tree timer. A timer made right after a long frame
+spends all of its time on its first tick: measured in the scene `perfrules`, whose rules read three beings'
+models in one frame and then quit, the silence lasted 1 frame and 1 ms where it otherwise lasts 28 frames and
+192 ms, the music was left behind, and the engine's log ended with "ObjectDB instances were leaked at exit" and
+"resources still in use at exit". A player who quits in the moment after a hitch gets the same. Task 5 hid it in
+that one scene by waiting three frames before the bot quits.
+
+**Files:**
+- Modify: `src/autoload/Sfx.gd` (only `hush()`)
+- Modify: `src/core/AutoBot.gd` (a new scene `quitlong` beside the other `quit` scenes; in the arm `perfrules`,
+  take out the frames that are waited before the bot quits)
+- Modify: `tools/ci/exit_test.sh`
+- Modify: `AI_HANDOFF.md` tests table (the row "Leaving the game"); `README.md` only if it counts this suite
+
+**Interfaces:**
+- Consumes: `Sfx.hush()`, `Sfx.HUSH_S`, `Sfx._hushed`, `AutoBot._quit()`, the scenes `quit`, `quitclose`,
+  `quitbot`, `quitpaused`, `hush`, the line `EXIT TEST hushed`, the scene `perfrules`.
+- Produces: the scene `quitlong`; a test line `EXIT TEST after_long_frame`.
+
+- [ ] **Step 1: Write the failing check.** Scene `quitlong`: as `quitbot`, but the bot first makes one frame
+  long on purpose (`OS.delay_msec(400)`), and in the frame after it measures its own `await Sfx.hush()` with the
+  real clock (`Time.get_ticks_msec()`) and the frame counter (`Engine.get_process_frames()`), prints
+  `EXIT TEST after_long_frame: ...` and then leaves by `_quit()`. The line says ok only when the await returned
+  no sooner than `HUSH_S` of real time and no sooner than two frames after it began. `exit_test.sh` runs the
+  scene, counts the line, and also requires that this run's log ends without the engine's two leak lines.
+- [ ] **Step 2: Run `/home/claude/audit/lock_run.sh tools/ci/exit_test.sh`** and see the new line say `FAILED`
+  on the game as it is (about 1 ms and 1 frame), with the leak lines in that log.
+- [ ] **Step 3: Fix `Sfx.hush()`.** The silence lasts `HUSH_S` of real time and at least two frames, whatever
+  the frame before it took. It must still end while the tree is paused (the scene `quitpaused` of Task 4 stays
+  ok) and still be for good (the scene `hush` stays ok).
+- [ ] **Step 4: Take the waited frames out of the arm `perfrules`** and see its log still end clean
+  (`/home/claude/audit/lock_run.sh /home/claude/tools/godot_bin --headless --path /home/claude/fix_tree --
+  --autotest --at-scene=perfrules --at-time=300 --at-speed=5 --at-seed=77`): no line with "leaked at exit" or
+  "still in use at exit".
+- [ ] **Step 5: A mutant** in `exit_test.sh` for the new check: the timer line of today put back in `hush()`;
+  `EXIT TEST after_long_frame` must then say `FAILED`.
+- [ ] **Step 6: Verify.** `/home/claude/audit/lock_run.sh tools/ci/exit_test.sh` ends ok with the new scene and
+  line in its count, and its `mutants` mode kills every line; then, because every way out of every run goes
+  through `hush()`: `/home/claude/audit/lock_run.sh tools/ci/save_test.sh` (it starts the game twice in a row)
+  and `/home/claude/audit/lock_run.sh tools/ci/playlog_test.sh` still end ok.
+- [ ] **Step 7: Documents, then commit.**
