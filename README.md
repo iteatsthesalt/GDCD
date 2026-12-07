@@ -65,7 +65,9 @@ the screen and marks the spot, for anything that looks or feels wrong.
   found, a copy never imported (no `.godot\global_script_class_cache.cfg`), no log written, Godot ending with
   an error code, and for `perf_test.bat` a run without its verdict line or with script errors.
 - **None of this has been run on Windows yet**: not `play.bat`, not `perf_test.bat`, and not their tests,
-  `tools\ci\bat_test.bat` (five cases, run with a stand-in for Godot). What can be checked without Windows is
+  `tools\ci\bat_test.bat` (eight cases: three premises of cmd.exe that the two files rest on, then five cases
+  run with a stand-in for Godot that it compiles with the C# compiler Windows carries; best run from a Command
+  Prompt). What can be checked without Windows is
   checked by `python3 tools/ci/bat_check.py`: every line of the three files ends in CR LF, and none is longer
   than cmd.exe allows.
 - The log itself is `ashroot_playlog.jsonl` in Godot's user folder for the project
@@ -351,7 +353,7 @@ python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
 python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF) and line lengths
-tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, five cases; Windows only, never run yet
+tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, eight cases; Windows only, never run yet
 ```
 
 Each of the six scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
