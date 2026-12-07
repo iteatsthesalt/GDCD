@@ -44,8 +44,10 @@ the screen and marks the spot, for anything that looks or feels wrong.
 
 - On Windows, start the game with `play.bat`. When the game closes, the log and the flagged pictures are copied
   into `playlogs\` in the project folder. `python3 tools/playlog_report.py playlogs\ashroot_playlog.jsonl` prints
-  deaths by place, damage by source, minutes in each place, how long each place took to load (one over ten
-  seconds is marked), stalls and flags.
+  each session (when, which version, how long, and whether it ended without quitting), trouble with the saved
+  world, deaths by place, damage by source, minutes in each place (the title, the labs and the death and rise
+  screens are no place), how long each place took to load (one over ten seconds is marked), stalls in play and
+  flags (each with its session and its place).
 - `perf_test.bat` lets the game walk through all seven places by itself and writes `perf_report.txt`: what each
   place asks of this PC's graphics card, and the frames a second it reached.
 - Both look for Godot 4.7.2 in this order: an .exe dragged onto the file, `Godot_v4.7.2-stable_win64.exe` in or

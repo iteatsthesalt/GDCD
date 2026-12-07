@@ -5,10 +5,12 @@
 
 The game writes the log while it is played (src/autoload/PlayLog.gd). On Windows it is in
 %APPDATA%\\Godot\\app_userdata\\ASHROOT\\, and play.bat copies it into playlogs\\ in the project folder.
-Prints: sessions and minutes played, deaths by place, damage taken by source, minutes in each place, how long
-each place took to appear behind its loading screen, models read from disk in the middle of play, stalls
-(frames longer than a quarter of a second) and the moments flagged with F9. Floor 0 is the first floor.
-The tests are tools/ci/report_test.py.
+Prints: each session (when, which version, minutes, and whether it ended without a quit line), trouble with the
+saved world, deaths by place, damage taken by source, minutes in each place, how long each place took to appear
+behind its loading screen, models read from disk in the middle of play, stalls in play (frames longer than a
+quarter of a second) and the moments flagged with F9, each with its session and the place it was pressed in.
+Lines of kinds it does not read are counted by kind. Floor 0 is the first floor. Time on the title, in a lab and
+on the death and rise screens belongs to no place. The tests are tools/ci/report_test.py.
 """
 import json
 import os
@@ -17,13 +19,47 @@ from collections import defaultdict
 
 TOWN = -1
 DIVE = -2          # the log writes floor -1 in the Dive as in the town: where the player is tells them apart
+AWAY = -3          # the title or a lab: no place, and not play (the log writes floor -1 there too)
 SLOW_S = 10.0      # a place that takes longer than this to appear is marked
+# The lines written in a frame the game spent on its own work: building a place, waking the second hero, saving a
+# flag's picture. Older versions of the game wrote that frame as a stall at the same time as the line.
+OWN_WORK = ("floor_enter", "town_enter", "dive_enter", "lab_enter", "companion_wake", "flag")
+# The kinds this report sums up; any other is listed with its count
+READ = ("launch", "quit", "life_begin", "floor_enter", "town_enter", "dive_enter", "title_enter", "lab_enter",
+        "model_read", "save_trouble", "hit_taken", "death", "boss_dead", "stall", "flag")
 
 
 def place(floor):
+    if floor == AWAY:
+        return "the title or a lab"
     if floor == DIVE:
         return "the Dive"
     return "town" if floor < 0 else "floor %d" % floor
+
+
+def is_event(e):
+    return isinstance(e, dict) and "kind" in e
+
+
+def read_line(line):
+    """One line of the log: (the event, or None; whether something in it could not be read).
+    A session cut off in the middle of its last line leaves it torn, and the next launch's line may be glued to
+    it: then the whole line at its end is read, and only the torn beginning is lost."""
+    try:
+        e = json.loads(line)
+    except ValueError:
+        decoder = json.JSONDecoder()
+        start = line.find("{", 1)
+        while start >= 0:
+            try:
+                e, end = decoder.raw_decode(line, start)
+            except ValueError:
+                e, end = None, -1
+            if end == len(line) and is_event(e):
+                return e, True
+            start = line.find("{", start + 1)
+        return None, True
+    return (e, False) if is_event(e) else (None, True)
 
 
 def median(values):
@@ -40,37 +76,56 @@ def main(path):
             line = line.strip()
             if not line:
                 continue
-            try:
-                e = json.loads(line)
-            except ValueError:
+            e, lost = read_line(line)
+            if lost:
                 unreadable += 1
-                continue
-            if isinstance(e, dict) and "kind" in e:
+            if e is not None:
                 events.append(e)
-            else:
-                unreadable += 1
+
+    # the moments of the game's own work, by session (each session's clock starts again at 0)
+    own_frames = set()
+    n = 0
+    for e in events:
+        if e["kind"] == "launch":
+            n += 1
+        elif e["kind"] in OWN_WORK and "t" in e:
+            own_frames.add((n, float(e["t"])))
 
     sessions = 0
+    runs = []                       # one a session: {when, version, seconds, quit}
     played = 0.0                    # seconds, summed over sessions
     on_floor = defaultdict(float)   # place -> seconds
     deaths = defaultdict(list)      # place -> [killer]
     damage = defaultdict(lambda: [0, 0.0])      # source -> [hits, amount]
-    stalls = defaultdict(list)      # place -> [ms]
+    stalls = defaultdict(list)      # place (the title or a lab too) -> [ms]
+    own_stalls = 0                  # stalls written in a frame of the game's own work (older logs)
     loading = defaultdict(list)     # place -> [(build ms, of which reading models ms)]
     reads = defaultdict(list)       # place -> [(file name, ms)]
     troubles = []
-    flags = []
+    flags = []                      # (the line, its place, its session)
     bosses = []
+    others = defaultdict(int)       # a kind this report does not read -> lines
     lives = 0
     here = TOWN                     # the place the player is in
     since = 0.0                     # when they came there
+    dead_at = None                  # when a hero died in this place, if nothing since shows play going on
     last_t = 0.0
 
     def leave(t):
-        on_floor[here] += max(t - since, 0.0)
+        """The time in the place ends at t. After a death with no sign of play since (no blow taken, no boss
+        killed, no place entered), it ended at the death: that was the last hero's, and the death and rise screens
+        that follow have no line of their own."""
+        nonlocal dead_at
+        if here != AWAY:
+            end = t if dead_at is None else min(dead_at, t)
+            on_floor[here] += max(end - since, 0.0)
+        dead_at = None
 
     def where(e):
-        """The place an event happened in. In the Dive the log says floor -1, as it does in the town."""
+        """The place an event happened in. In the Dive, on the title and in a lab the log says floor -1, as it
+        does in the town."""
+        if here == AWAY:
+            return AWAY
         floor = int(e.get("floor", here))
         return DIVE if floor < 0 and here == DIVE else floor
 
@@ -81,14 +136,22 @@ def main(path):
             if sessions:
                 leave(last_t)       # the session before ended without a quit line: count it up to its last line
                 played += last_t
+                runs[-1]["seconds"] = last_t
             sessions += 1
-            here, since = TOWN, 0.0
+            runs.append({"when": e.get("when", "?"), "version": e.get("version", "?"), "seconds": 0.0, "quit": False})
+            here, since = AWAY, 0.0         # the game opens on the title
+        elif kind == "quit":
+            if runs:
+                runs[-1]["quit"] = True
+        elif kind in ("title_enter", "lab_enter"):
+            leave(t)
+            here, since = AWAY, t
         elif kind == "life_begin":
             lives += 1
-            if here != TOWN:        # a new life rises at the surface (a death alone moves nobody: in the
-                leave(t)            # two-hero mode the other hero fights on where they are)
-                here, since = TOWN, t
+            leave(t)                # a new life rises at the surface (a death alone moves nobody: in the
+            here, since = TOWN, t   # two-hero mode the other hero fights on where they are)
         elif kind in ("floor_enter", "town_enter", "dive_enter"):
+            dead_at = None          # someone walked here: a hero was still playing
             leave(t)
             here = int(e.get("floor", TOWN)) if kind == "floor_enter" else (TOWN if kind == "town_enter" else DIVE)
             since = t
@@ -99,28 +162,49 @@ def main(path):
         elif kind == "save_trouble":
             troubles.append(e)
         elif kind == "hit_taken":
+            dead_at = None          # a hero is still being hit, so still playing
             d = damage[str(e.get("by", "?"))]
             d[0] += 1
             d[1] += float(e.get("amount", 0.0))
         elif kind == "death":
             deaths[where(e)].append(str(e.get("killer", "?")))
+            if here != AWAY:
+                dead_at = t
         elif kind == "boss_dead":
+            dead_at = None
             bosses.append(str(e.get("boss", "?")))
         elif kind == "stall":
-            stalls[where(e)].append(int(e.get("ms", 0)))
+            if (sessions, t) in own_frames:
+                own_stalls += 1
+            else:
+                stalls[where(e)].append(int(e.get("ms", 0)))
         elif kind == "flag":
-            flags.append(e)
+            flags.append((e, where(e), sessions))
+        if kind not in READ:
+            others[kind] += 1
         last_t = t
     if sessions:
         leave(last_t)
         played += last_t
+        runs[-1]["seconds"] = last_t
 
     print("ASHROOT play log: %s" % path)
     print("%d lines read, %d not readable" % (len(events), unreadable))
+    if others:
+        print("Lines of kinds this report does not read: %s" % ", ".join(
+            "%s x%d" % kv for kv in sorted(others.items())))
     print("sessions: %d   lives begun: %d   played: %.1f minutes" % (sessions, lives, played / 60.0))
+    for i, run in enumerate(runs, 1):
+        print("  session %d: %s, version %s, %.1f minutes%s" % (
+            i, run["when"], run["version"], run["seconds"] / 60.0,
+            "" if run["quit"] else ", ended without quit (the game was cut off or crashed)"))
     for e in troubles:
-        kept = (", the damaged file was kept as %s" % e["kept"]) if e.get("kept") else ""
-        print("The saved world could not be read at a launch: %s%s" % (e.get("status", "?"), kept))
+        if e.get("status") == "not_written" or "step" in e:
+            # a step of writing the save went wrong; which step says whether the new save landed
+            print("Trouble while saving, at the step: %s" % e.get("step", "?"))
+        else:
+            kept = (", the damaged file was kept as %s" % e["kept"]) if e.get("kept") else ""
+            print("The saved world could not be read as it should at a launch: %s%s" % (e.get("status", "?"), kept))
     print()
     total = sum(len(v) for v in deaths.values())
     print("Deaths: %d" % total)
@@ -155,18 +239,24 @@ def main(path):
     for floor in sorted(reads):
         print("  %-8s %s" % (place(floor), ", ".join("%s %d ms" % fm for fm in reads[floor])))
     print()
-    n = sum(len(v) for v in stalls.values())
-    print("Stalls (a frame over 250 ms): %d" % n)
+    n = sum(len(v) for floor, v in stalls.items() if floor != AWAY)
+    print("Stalls in play (a frame over 250 ms): %d" % n)
     for floor in sorted(stalls):
-        ms = stalls[floor]
-        print("  %-8s %d, the longest %d ms" % (place(floor), len(ms), max(ms)))
+        if floor != AWAY:
+            ms = stalls[floor]
+            print("  %-8s %d, the longest %d ms" % (place(floor), len(ms), max(ms)))
+    if stalls[AWAY]:
+        print("  and %d on the title or in a lab, the longest %d ms: not play" % (len(stalls[AWAY]), max(stalls[AWAY])))
+    if own_stalls:
+        print("  and %d written in a frame the game spent building a place or saving a flag's picture (an older"
+              " version of the game): its own work, not counted" % own_stalls)
     print()
     print("Flags (F9): %d" % len(flags))
-    for e in flags:
+    for e, at, n in flags:
         note = (" note: %s" % e["note"]) if e.get("note") else ""
-        print("  at %.0f s on %s, hp %s, at (%s, %s)%s  %s" % (
-            float(e.get("t", 0.0)), place(where(e)), e.get("hp", "?"), e.get("x", "?"), e.get("z", "?"),
-            note, e.get("png", "") or "no picture"))
+        print("  %s, at %.0f s on %s, hp %s, at (%s, %s)%s  %s" % (
+            "session %d" % n if n else "before any launch", float(e.get("t", 0.0)), place(at), e.get("hp", "?"),
+            e.get("x", "?"), e.get("z", "?"), note, e.get("png", "") or "no picture"))
     return 0
 
 

@@ -66,7 +66,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 | Loading | `tools/ci/load_test.sh` (16 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (25 of 25) | nothing; 9 minutes, the mutants 4 |
 | Leaving the game | `tools/ci/exit_test.sh` (7 tests), and `tools/ci/exit_test.sh mutants` (8 of 8) | nothing; 1 minute, the mutants 1 |
 | The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
-| The play-log report | `python3 tools/ci/report_test.py` (7 tests) | Python only |
+| The play-log report | `python3 tools/ci/report_test.py` (13 tests) | Python only |
 | Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |
 | Textures in GPU formats | `python3 tools/tex_modes.py check` | an imported project |
 | Texture quality | `godot --headless --path . -s tools/ci/tex_quality.gd` (2 minutes) | an imported project |
