@@ -20,10 +20,14 @@ extends Node
 ##       step written once until a save goes through cleanly, however often it fails again
 ##   hit_taken {by, amount, floor, who}                           death {killer, floor, lived_s, who}
 ##   boss_dead {boss}              stall {ms, floor}              flag {floor, hp, x, z, png, note}
+##   first_draw {after, frame_ms, next_ms, floor}: the two frames after a line of BUILT (named in after), in whole
+##       milliseconds of real time: the frame the place was built in (or the companion woken) and the one after
+##       it. The first drawing of what was built falls into one of them. floor is the floor when it is written
 ##   quit
-## A stall is one frame longer than STALL_MS in real time. The frame in which the game builds a place or wakes
-## the companion, and the drawing of what it built, is its own work behind a loading screen or at a menu, and is
-## not counted (see BUILT); nor is the frame in which a flag saves its picture.
+## A stall is one frame longer than STALL_MS in real time. The two frames after a line of BUILT (the frame in which
+## the game builds a place or wakes the companion, and the one after it) are its own work behind a loading screen
+## or at a menu: they are not stalls, and first_draw says how long they took. Nor is the frame in which a flag
+## saves its picture a stall; that one is written nowhere.
 ## Floor -1 is the town. The file is user://ashroot_playlog.jsonl and grows by about 100 KB an hour of play;
 ## each line is added at the end of the file as it is then, so two games writing at once both keep their lines.
 ## The pictures go to user://flags/. tools/playlog_report.py turns the file into a short report.
@@ -35,7 +39,7 @@ const FLAGS := "user://flags"
 const TEST_FLAGS := "user://flags_test"
 const STALL_MS := 250.0          # one frame longer than this, in real time, is written down as a stall
 ## The lines written in the very frame a place was built in (or the companion woken): neither that frame nor the
-## next, whose time is mostly the first drawing of what was built, is a stall.
+## next, in one of which what was built is drawn for the first time, is a stall. Both are written as first_draw.
 const BUILT := ["floor_enter", "town_enter", "dive_enter", "lab_enter", "companion_wake"]
 
 var path := PATH
@@ -44,6 +48,8 @@ var _file: FileAccess
 var _launch_ms := 0
 var _last_ms := -1
 var _unwatched := 0              # frames the stall watch lets pass without measuring (see BUILT)
+var _drawing_after := ""         # the line of BUILT whose two frames are being measured for first_draw, or ""
+var _drawing_ms: Array[int] = [] # those frames measured so far
 
 
 func _ready() -> void:
@@ -75,7 +81,9 @@ func _exit_tree() -> void:
 ## True when it was written; false when the log could not be opened or written to.
 func event(kind: String, data: Dictionary = {}) -> bool:
 	if kind in BUILT:
-		_unwatched = 2          # this frame was spent building, and the next draws it for the first time
+		_unwatched = 2          # this frame was spent building, and what was built is drawn in it or the next
+		_drawing_after = kind          # a place built again before both have passed: they are the later one's
+		_drawing_ms.clear()
 	if _file == null:
 		return false
 	var line := {"t": snappedf(float(Time.get_ticks_msec() - _launch_ms) / 1000.0, 0.01), "kind": kind}
@@ -157,10 +165,18 @@ func hero_hit(actor, amount, source) -> void:
 
 
 ## One frame took this long in real time. A frame the game spent on its own work (a place built and first drawn,
-## the companion woken, a flag's picture saved: see _unwatched) is let pass unmeasured.
+## the companion woken, a flag's picture saved: see _unwatched) is not a stall. The two after a line of BUILT are
+## written together as first_draw when the second has passed; a flag's frame is written nowhere.
 func frame_took(ms: float) -> void:
 	if _unwatched > 0:
 		_unwatched -= 1
+		if _drawing_after != "":
+			_drawing_ms.append(int(ms))
+			if _drawing_ms.size() == 2:
+				event("first_draw", {"after": _drawing_after, "frame_ms": _drawing_ms[0], "next_ms": _drawing_ms[1],
+					"floor": current_floor()})
+				_drawing_after = ""
+				_drawing_ms.clear()
 		return
 	if ms > STALL_MS:
 		event("stall", {"ms": int(ms), "floor": current_floor()})

@@ -5,10 +5,12 @@
 
 The game writes the log while it is played (src/autoload/PlayLog.gd). On Windows it is in
 %APPDATA%\\Godot\\app_userdata\\ASHROOT\\, and play.bat copies it into playlogs\\ in the project folder.
-Prints: each session (when, which version, minutes, and whether it ended without a quit line), trouble with the
-saved world, deaths by place, damage taken by source, minutes in each place, how long each place took to appear
-behind its loading screen, models read from disk in the middle of play, stalls in play (frames longer than a
-quarter of a second) and the moments flagged with F9, each with its session and the place it was pressed in.
+Prints: each session (when, which version, minutes, and whether it has no quit line: cut off, crashed or still
+running), trouble with the saved world, deaths by place, damage taken by source, minutes in each place, how long
+each place took to appear behind its loading screen (with the frame it was built in and the one after, and each
+session's longest such frame after, where the log has first_draw lines), models read from disk in the middle of
+play, stalls in play (frames longer than a quarter of a second) and the moments flagged with F9, each with its
+session and the place it was pressed in.
 Lines of kinds it does not read are counted by kind. Floor 0 is the first floor. Time on the title and in a lab
 belongs to no place; so does the time after a death that seems the last hero's (the death and rise screens),
 which is a guess and is printed on a line of its own under the minutes. The tests are tools/ci/report_test.py.
@@ -27,7 +29,7 @@ SLOW_S = 10.0      # a place that takes longer than this to appear is marked
 OWN_WORK = ("floor_enter", "town_enter", "dive_enter", "lab_enter", "companion_wake", "flag")
 # The kinds this report sums up; any other is listed with its count
 READ = ("launch", "quit", "life_begin", "floor_enter", "town_enter", "dive_enter", "title_enter", "lab_enter",
-        "model_read", "save_trouble", "hit_taken", "death", "boss_dead", "stall", "flag")
+        "model_read", "save_trouble", "hit_taken", "death", "boss_dead", "stall", "flag", "first_draw")
 
 
 def place(floor):
@@ -100,7 +102,8 @@ def main(path):
     damage = defaultdict(lambda: [0, 0.0])      # source -> [hits, amount]
     stalls = defaultdict(list)      # place (the title or a lab too) -> [ms]
     own_stalls = 0                  # stalls written in a frame of the game's own work (older logs)
-    loading = defaultdict(list)     # place -> [(build ms, of which reading models ms)]
+    loading = defaultdict(list)     # place -> [[build ms, of which reading models ms, its first two frames or None]]
+    after_build = {}                # session -> (the longest frame after a building frame, ms; its place)
     reads = defaultdict(list)       # place -> [(file name, ms)]
     troubles = []
     flags = []                      # (the line, its place, its session)
@@ -160,7 +163,15 @@ def main(path):
             here = int(e.get("floor", TOWN)) if kind == "floor_enter" else (TOWN if kind == "town_enter" else DIVE)
             since = t
             if "build_ms" in e:
-                loading[here].append((float(e["build_ms"]), float(e.get("load_ms", 0.0))))
+                loading[here].append([float(e["build_ms"]), float(e.get("load_ms", 0.0)), None])
+        elif kind == "first_draw":
+            # the frame a place was built in and the one after it; the first drawing of it falls into one of them
+            frames = (int(e.get("frame_ms", 0)), int(e.get("next_ms", 0)))
+            entered = loading.get(here)
+            if e.get("after") in ("floor_enter", "town_enter", "dive_enter") and entered and entered[-1][2] is None:
+                entered[-1][2] = frames         # the place just entered
+            if sessions and (sessions not in after_build or frames[1] > after_build[sessions][0]):
+                after_build[sessions] = (frames[1], where(e))
         elif kind == "model_read":
             reads[where(e)].append((os.path.basename(str(e.get("file", "?"))), int(e.get("ms", 0))))
         elif kind == "save_trouble":
@@ -201,7 +212,8 @@ def main(path):
     for i, run in enumerate(runs, 1):
         print("  session %d: %s, version %s, %.1f minutes%s" % (
             i, run["when"], run["version"], run["seconds"] / 60.0,
-            "" if run["quit"] else ", ended without quit (the game was cut off or crashed)"))
+            # no quit line: the report cannot tell a game cut off or crashed from one still running as it is made
+            "" if run["quit"] else ", without quit (the game was cut off or crashed, or is still running)"))
     for e in troubles:
         if e.get("status") == "not_written" or "step" in e:
             # a step of writing the save went wrong; which step says whether the new save landed
@@ -234,18 +246,27 @@ def main(path):
     print("Loading: how long each place took to appear behind its loading screen (the game stands still for it)")
     for floor in sorted(loading):
         took = loading[floor]
-        longest = max(took, key=lambda bl: bl[0])
-        print("  %-8s %d time%s, median %.1f s, longest %.1f s of which %.1f s reading models from disk%s" % (
-            place(floor), len(took), "" if len(took) == 1 else "s", median([b for b, _ in took]) / 1000.0, longest[0] / 1000.0, longest[1] / 1000.0,
-            "   <- over %.0f s" % SLOW_S if longest[0] / 1000.0 > SLOW_S else ""))
+        longest = max(took, key=lambda blf: blf[0])
+        # an older game wrote no first_draw: then the row is as it was
+        frames = ", its first two frames %d ms and %d ms" % longest[2] if longest[2] is not None else ""
+        print("  %-8s %d time%s, median %.1f s, longest %.1f s of which %.1f s reading models from disk%s%s" % (
+            place(floor), len(took), "" if len(took) == 1 else "s", median([blf[0] for blf in took]) / 1000.0, longest[0] / 1000.0, longest[1] / 1000.0,
+            frames, "   <- over %.0f s" % SLOW_S if longest[0] / 1000.0 > SLOW_S else ""))
+    for n in sorted(after_build):
+        ms, at = after_build[n]
+        print("  session %d: the longest frame after the one a place was built in, %d ms, on %s" % (n, ms, place(at)))
     print()
     if bosses:
         print("Bosses killed: %s" % ", ".join(bosses))
         print()
-    n = sum(len(v) for v in reads.values())
+    n = sum(len(v) for floor, v in reads.items() if floor != AWAY)
     print("Models read from disk in the middle of play (each one a hitch; there should be none): %d" % n)
     for floor in sorted(reads):
-        print("  %-8s %s" % (place(floor), ", ".join("%s %d ms" % fm for fm in reads[floor])))
+        if floor != AWAY:
+            print("  %-8s %s" % (place(floor), ", ".join("%s %d ms" % fm for fm in reads[floor])))
+    if reads.get(AWAY):
+        print("  and %d on the title or in a lab (%s): not play" % (
+            len(reads[AWAY]), ", ".join("%s %d ms" % fm for fm in reads[AWAY])))
     print()
     n = sum(len(v) for floor, v in stalls.items() if floor != AWAY)
     print("Stalls in play (a frame over 250 ms): %d" % n)

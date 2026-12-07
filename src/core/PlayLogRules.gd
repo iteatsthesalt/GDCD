@@ -118,6 +118,22 @@ static func all(bot) -> void:
 	_ok(bot, "own_stall", built_stalls.is_empty(), "the first floor took %d ms to build; stall lines written while it was entered: %d%s" % [
 		build_ms, built_stalls.size(), "" if built_stalls.is_empty() else " (of %s ms)" % ", ".join(PackedStringArray(built_stalls.map(func(e): return str(int(e.get("ms", 0))))))])
 	await bot._frames(6)
+	# the first drawing of the floor: the two frames after its floor_enter are written as one first_draw line (said
+	# below, after the flags, which must write none)
+	var log_now: Array = read_log()
+	var entered_at := -1
+	for i in log_now.size():
+		if String(log_now[i].get("kind", "")) == "floor_enter":
+			entered_at = i
+	var since_enter: Array = log_now.slice(entered_at + 1) if entered_at >= 0 else []
+	var drawn: Array = _of(since_enter, "first_draw")
+	var draw: Dictionary = drawn[0] if not drawn.is_empty() else {}
+	var draw_stalls := 0          # stall lines between the floor_enter and its first_draw (or the end, if none)
+	for e in since_enter:
+		if String(e.get("kind", "")) == "first_draw":
+			break
+		if String(e.get("kind", "")) == "stall":
+			draw_stalls += 1
 	var hero: Hero = main.hero
 	var foe: Enemy = null
 	for e in main.level.enemies:
@@ -143,6 +159,7 @@ static func all(bot) -> void:
 	hero.invulnerable = 0.0
 	hero.take_damage(10.0, foe)
 	# a flag by call: its picture
+	var draws_before_flags: int = _of(read_log(), "first_draw").size()
 	var with_renderer: bool = DisplayServer.get_name() != "headless"
 	var png: String = PlayLog.flag("self-test")
 	if with_renderer:
@@ -225,6 +242,16 @@ static func all(bot) -> void:
 	var next_frame: int = _of(read_log(), "stall").size() - before_flag - flag_frame
 	_ok(bot, "flag_frame", flag_frame == 0 and next_frame == 1, "a flag's own frame of 300 ms wrote %d stall line; the frame after, also 300 ms, wrote %d" % [
 		flag_frame, next_frame])
+	# the floor's first drawing was written once, after its floor_enter, for the frame it was built in and the next;
+	# the flags since (by call, by F9, from the menu, and the frames fed by hand above) wrote none
+	var flag_draws: int = _of(read_log(), "first_draw").size() - draws_before_flags
+	_ok(bot, "first_draw", drawn.size() == 1 and String(draw.get("after", "")) == "floor_enter"
+		and int(draw.get("frame_ms", -1)) >= build_ms and build_ms >= 0 and int(draw.get("next_ms", -1)) >= 0
+		and int(draw.get("floor", -9)) == 0 and draw_stalls == 0 and flag_draws == 0,
+		"floor 0 built in %d ms: %d first_draw line after its floor_enter%s, %d stall in those frames; the flags since wrote %d first_draw" % [
+			build_ms, drawn.size(), "" if draw.is_empty() else " (after %s, frame_ms %d, next_ms %d, floor %d)" % [
+				String(draw.get("after", "?")), int(draw.get("frame_ms", -1)), int(draw.get("next_ms", -1)), int(draw.get("floor", -9))],
+			draw_stalls, flag_draws])
 	# a model read from disk in the middle of play is a hitch: it is written down with its name
 	Assets.reads.append({"file": "self_test_model.glb", "ms": 321})
 	await bot._frames(2)

@@ -138,6 +138,42 @@ DEATH_GUESS = [
     {"t": 702.0, "kind": "quit"},
 ]
 
+# A newer game writes the two frames after each place was built: the town, floor 0, then floor 1, whose frame after
+# its building frame is the session's longest (900 ms). The Rig Lab opened from the title has its own.
+FIRST_DRAW = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-07 10:00:00", "save": "ok"},
+    {"t": 0.5, "kind": "lab_enter"},
+    {"t": 0.6, "kind": "first_draw", "after": "lab_enter", "frame_ms": 300, "next_ms": 20, "floor": -1},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 3.6, "kind": "first_draw", "after": "town_enter", "frame_ms": 1600, "next_ms": 40, "floor": -1},
+    {"t": 62.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 62.9, "kind": "first_draw", "after": "floor_enter", "frame_ms": 850, "next_ms": 30, "floor": 0},
+    {"t": 122.0, "kind": "floor_enter", "floor": 1, "name": "The Emerald Mines", "build_ms": 12000, "load_ms": 11000, "files": []},
+    {"t": 135.0, "kind": "first_draw", "after": "floor_enter", "frame_ms": 12100, "next_ms": 900, "floor": 1},
+    {"t": 182.0, "kind": "quit"},
+]
+
+# A minute on floor 0; then the title, where a model is read, and the Rig Lab, where another is: neither is play.
+TITLE_READS = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-07 11:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 62.0, "kind": "title_enter"},
+    {"t": 63.0, "kind": "model_read", "file": "res://assets/chars/knight.glb", "ms": 90, "floor": -1},
+    {"t": 70.0, "kind": "lab_enter"},
+    {"t": 71.0, "kind": "model_read", "file": "res://assets/chars/rogue.glb", "ms": 80, "floor": -1},
+    {"t": 90.0, "kind": "quit"},
+]
+
+# One session with no quit line: the game was cut off, crashed, or is still running as the report is made.
+RUNNING = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-07 12:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 120.0, "kind": "hit_taken", "by": "Goblin Scout", "amount": 5.0, "floor": -1, "who": "knight"},
+]
+
 failed = 0
 ran = 0
 
@@ -290,6 +326,32 @@ def main():
     ok("death_guess", got["floor 0"] == 0.5 and len(guess) == 1 and "10.0" in guess[0] and "guess" in guess[0]
        and "second hero" in guess[0],
        "floor 0 %.1f; [%s]" % (got["floor 0"], guess[0].strip() if guess else "the ten minutes after the death are said nowhere"))
+
+    # the two frames after each place was built are shown beside how long it took to appear, and the longest frame
+    # after a building frame is named with its place; a log from an older game, without them, reads as before
+    text = report(FIRST_DRAW).stdout
+    loading = section(text, "Loading")
+    town = row(loading, "town")
+    deep = row(loading, "floor 1")
+    longest = [line for line in loading if "900 ms" in line and "floor 1" in line and not line.strip().startswith("floor 1")]
+    unread = [line for line in text.splitlines() if line.startswith("Lines of kinds")]
+    old = section(report(LOG).stdout, "Loading")
+    ok("first_draw", "1600 ms" in town and "40 ms" in town and "12100 ms" in deep and "900 ms" in deep and len(longest) == 1
+       and not unread and len(old) == 5 and not any("frame" in line for line in old),
+       "town [%s]; floor 1 [%s]; the longest [%s]; %s; an older log's Loading: %d lines, %d speak of frames" % (
+           town.strip(), deep.strip(), longest[0].strip() if longest else "not named", unread[0] if unread else "first_draw is read",
+           len(old), sum(1 for line in old if "frame" in line)))
+
+    # a model read on the title or in a lab is not play: not counted as read in the middle of play
+    reads = section(report(TITLE_READS).stdout, "Models read from disk")
+    away = [line for line in reads[1:] if "title" in line]
+    ok("title_reads", bool(reads) and reads[0].rstrip().endswith(": 0") and len(away) == 1 and "2" in away[0] and "not play" in away[0],
+       " | ".join(line.strip() for line in reads) if reads else "no such section")
+
+    # a session without a quit line may still be running when the report is made: it is not said to have ended
+    said = [line for line in report(RUNNING).stdout.splitlines() if "2026-12-07 12:00:00" in line]
+    ok("still_running", len(said) == 1 and "cut off" in said[0] and "crashed" in said[0] and "still running" in said[0],
+       said[0].strip() if said else "the session is not said")
 
     print("REPORT TEST all: %d run, %d failed -> %s" % (ran, failed, "ok" if failed == 0 else "FAILED"))
     return 1 if failed else 0

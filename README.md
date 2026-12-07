@@ -47,17 +47,20 @@ scene `perfrules` (six tests), which needs no renderer.
 The game writes down what happens while it is played: each life begun, each place entered and how long it took
 to appear, each return to the title and each visit to a lab, each blow taken and from whom, each death, each boss
 killed, every frame that took longer than a quarter of a second (but not those the game spends on its own work:
-building a place and drawing it the first time, waking the second hero, saving a flag's picture), and every model
-that had to be read from disk in the middle of play. Nothing else is
+the two frames after it builds a place or wakes the second hero, which are written on a line of their own as
+the place's first drawing, however long they took, and the frame in which it saves a flag's picture), and every
+model that had to be read from disk in the middle of play. Nothing else is
 recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause menu) saves a picture of
 the screen and marks the spot, for anything that looks or feels wrong.
 
 - On Windows, start the game with `play.bat`. When the game closes, the log and the flagged pictures are copied
   into `playlogs\` in the project folder. `python3 tools/playlog_report.py playlogs\ashroot_playlog.jsonl` prints
-  each session (when, which version, how long, and whether it ended without quitting), trouble with the saved
-  world, deaths by place, damage by source, minutes in each place (the title and the labs are no place; the
-  time after a death that seems the last hero's is put on a line of its own, marked as a guess), how long each place took to load (one over ten seconds is marked), stalls in play and
-  flags (each with its session and its place).
+  each session (when, which version, how long, and whether it has no quit line: the game was cut off or crashed,
+  or is still running), trouble with the saved world, deaths by place, damage by source, minutes in each place
+  (the title and the labs are no place; the time after a death that seems the last hero's is put on a line of
+  its own, marked as a guess), how long each place took to load (one over ten seconds is marked) with the frame
+  it was built in and the one after, models read from disk in play (those on the title or in a lab are said
+  apart, as not play), stalls in play and flags (each with its session and its place).
 - `perf_test.bat` lets the game walk through all seven places by itself and writes `perf_report.txt`: what each
   place asks of this PC's graphics card, and the frames a second it reached. Below the game's lines it adds its
   own, which begin with `perf_test.bat:`: the game's verdict (`PERF TEST all`) in plain words, the number of

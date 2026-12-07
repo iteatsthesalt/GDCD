@@ -110,6 +110,9 @@ mutant src/autoload/PlayLog.gd '/^\tmain\.post\.drop("blur")$/d' menu_sharp
 mutant src/autoload/PlayLog.gd 's/^const STALL_MS := 250\.0/const STALL_MS := 2500.0/' stall
 mutant src/autoload/PlayLog.gd 's/^\t\t_unwatched = 2 .*$/\t\tpass/' own_stall
 mutant src/autoload/PlayLog.gd '/^\t_unwatched = maxi(_unwatched, 1) .*$/d' flag_frame
+# the first drawing of a place: never written; written for a flag's frame too
+mutant src/autoload/PlayLog.gd '/^\t\t\t\tevent("first_draw", /{N;s/.*/\t\t\t\tpass/}' first_draw
+mutant src/autoload/PlayLog.gd 's/^const BUILT := \["floor_enter", /const BUILT := ["flag", "floor_enter", /' first_draw
 # two games writing to one log; a log that cannot be written; a read on the floor after the hero fell
 mutant src/autoload/PlayLog.gd '/^\t_file\.seek_end() .*$/d' two_writers
 mutant src/autoload/PlayLog.gd 's/^\treturn stored and _file\.get_length() .*$/\treturn stored/' unwritten
