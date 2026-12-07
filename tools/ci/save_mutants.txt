@@ -22,10 +22,13 @@ src/autoload/Save.gd|closing|s/what == NOTIFICATION_WM_CLOSE_REQUEST or //
 src/core/Main.gd|notice|s/^\tsave_notice()$/\tpass/
 src/core/Main.gd|notice|s/^\tSave\.load_status = "ok"$/\tpass/
 src/core/Main.gd|second_launch|s/^\tvar f: int = int(life\.get("floor", -1))$/\tvar f: int = -1/
-src/autoload/Save.gd|burn|s/^\tif _burning:$/\tif false:/
+src/autoload/Save.gd|burn|s/^\t\tif FileAccess\.file_exists(copy) and DirAccess\.remove_absolute(copy) != OK:$/\t\tif false:/
 src/autoload/Save.gd|launch_copy|s/^\tif _use_launch_copy(path):$/\tif false:/
-src/autoload/Save.gd|launch_copy_kept|s/^\tif json\.parse(text) != OK or typeof(json\.data) != TYPE_DICTIONARY or not json\.data\.has("world"):$/\tif false:/
-src/autoload/Save.gd|burn_launch|s/, save_path() + "\.launch"\]:$/]:/
-src/autoload/Save.gd|burn_after_failed_write|/^func wipe/,/^$/s/^\twrite()$/\twrite()\n\t_remove_burned_copies()/
+src/autoload/Save.gd|launch_copy_kept|s/^\tif _world_in(text) == null:$/\tif false:/
+src/autoload/Save.gd|launch_copy_stranded|s/\[path + "\.launch\.tmp", path + "\.launch"\]/[path + ".launch"]/
+src/autoload/Save.gd|told_later|s/^\t\t\t_untold\.append(line) .*$/\t\t\tpass/
+src/autoload/Save.gd|burn_launch|s/, save_path() + "\.launch", save_path() + "\.launch\.tmp"\]:$/]:/
+src/autoload/Save.gd|burn_after_failed_write|s/^\tif _burning:$/\tif false:/
+src/autoload/Save.gd|burn_after_failed_write|s/^\tif _burning:  *#.*$/\tif false:/
 src/autoload/Save.gd|tmp_beside_save|s/^\tvar parsed = _parse(path)$/\tvar parsed = _parse(path + ".tmp") if _parse(path + ".tmp") != null else _parse(path)/
 src/autoload/Save.gd|launch_made|s/^\t\tkeep_launch_copy(save_path())$/\t\tpass/

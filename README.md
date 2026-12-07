@@ -374,15 +374,19 @@ finds the new save whole in the `.tmp` file, goes on from it and says so on the 
 when the save cannot be read, since a whole save in `.tmp` is newer than the copy from before. Otherwise the
 copy from before is used when the save is missing or cannot be read, and the title screen says so; a save
 that cannot be read is set aside with "broken" and the date in its name, never overwritten. If that
-copy cannot be read either, a new world begins and both files are kept. If a damaged file cannot be moved aside
+copy cannot be read either, both files are kept, and the game goes on from the copy made at launch (below); only
+without one does a new world begin. If a damaged file cannot be moved aside
 (another program holding it open), the title screen says that instead, and the game saves nothing until it can
 move it. If the copy from before cannot be moved, the new save takes the old one's place without a copy. A save
 that cannot be written is tried again two seconds later; trouble with a save is noted in the play log as
 `save_trouble`.
 
 The copy from before changes at every save, about every two seconds in play, so a power cut can take it together
-with the save. So each start that reads a good save also keeps a copy of it as `ashroot_save.json.launch` (written
-beside it first, checked, then put in place; it is not written again until the next start). When the save, the
-`.tmp` file and the copy from before all give no world, the game goes on from that copy, as the world was when
-the game was last started, and the title screen says so. "Burn the save" removes the copy from before and the copy
-made at launch as well, once the new world has been saved.
+with the save. So each start that reads the save whole also keeps a copy of it as `ashroot_save.json.launch`
+(written beside it first as `ashroot_save.json.launch.tmp`, checked, then given its name; it is not written again
+until the next such start). When the save, the `.tmp` file and the copy from before all give no world, the game
+goes on from that copy (from the `.launch.tmp` file, if a start could not give the new copy its name), and the
+title screen says so: the world is as it was the last time the game started and read its save whole. Trouble
+making the copy is noted in the play log as `save_trouble`. "Burn the save" removes the copy from before and the
+copies made at launch as well: right after it saves the new world, and again once that save has gone through, if
+it failed at first.

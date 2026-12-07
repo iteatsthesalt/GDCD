@@ -331,7 +331,8 @@ func _files_read() -> Array:
 
 
 ## Tell the player, once, when the saved world was missing or could not be read at launch, or was found only in
-## the file a write that did not finish left behind, or only in the copy kept at launch (see Save.load_status).
+## the file a write that did not finish left behind, or only in the copy of the save kept the last time the game
+## started and read it whole (see Save.load_status).
 ## True when there was something to tell.
 func save_notice() -> bool:
 	var status: String = Save.load_status
@@ -346,7 +347,7 @@ func save_notice() -> bool:
 	elif status == "restored":
 		text += "The copy from just before it was restored, so at most the last moments of play are missing."
 	elif status == "from_launch":
-		text += "Neither could the copy from just before it be used, so the world goes on from the copy kept when the game was last started: it is as it was then."
+		text += "Neither could the copy from just before it be used, so the world goes on from the copy of the save kept the last time the game started and read it whole: it is as it was then."
 	else:
 		text += "Neither could the copy from just before it, so a new world has begun."
 	if not Save.left_in_place.is_empty():

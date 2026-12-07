@@ -15,7 +15,8 @@ var _path := ""
 ## copy from just before it was used), "unreadable" (neither could be read, the world is new), "stranded"
 ## (the save was missing or could not be read, but the newest one lay whole in <name>.tmp, where a write that did
 ## not finish left it; it was used) or "from_launch" (the save and the copy from before both gave no world; the
-## copy of the save kept when the game was last started, <name>.launch, was used).
+## copy kept at launch was used: the save as it lay the last time the game started and read it whole, in
+## <name>.launch, or in <name>.launch.tmp where a copy whose last steps failed left it).
 var load_status := "none"
 ## Where the last save that could not be read was put, so that nothing overwrites it. "" if none was.
 var last_set_aside := ""
@@ -26,8 +27,11 @@ var left_in_place: Array = []
 ## The steps at which a write failed since the last write that went through cleanly, each written once to the
 ## play log; emptied once a write goes through cleanly.
 var _trouble: Array = []
-## A burn (wipe) is waiting for its write to go through; then the copies of the burned world are removed.
+## A burn (wipe) is waiting for its write to go through; then the copies of the burned world are removed again.
 var _burning := false
+## The play log lines of failed steps that the log could not take when they failed (the copy at launch is made
+## before PlayLog has opened its file); each is written as soon as the log takes it.
+var _untold: Array = []
 
 
 func _ready() -> void:
@@ -36,6 +40,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _untold.is_empty():
+		_tell_untold()
 	if _dirty:
 		_timer += delta
 		if _timer > 2.0:
@@ -108,9 +114,9 @@ func load_game() -> void:
 ## the copy of the save from just before it (<name>.bak) is used; if either cannot be renamed it is named in
 ## left_in_place, and write() will not write over it. Whenever the save path gives no world (no save, or one that
 ## cannot be read), a whole save in <name>.tmp is the newest and is used before <name>.bak. When the save, .tmp
-## and .bak all give no world, the copy kept at launch (<name>.launch, see keep_launch_copy) is used if it is
-## whole; one that is not is left where it is. A save that can be read is always used, whatever lies in
-## <name>.tmp.
+## and .bak all give no world, the copy kept at launch is used if it is whole: <name>.launch.tmp first, then
+## <name>.launch (see keep_launch_copy); one that is not whole is left where it is. A save that can be read is
+## always used, whatever lies in <name>.tmp.
 func read_from(path: String) -> String:
 	data = fresh()
 	last_set_aside = ""
@@ -144,46 +150,55 @@ func read_from(path: String) -> String:
 	return "unreadable"
 
 
-## Use the copy of the save kept at launch (<name>.launch) when nothing newer gave a world. True if it was whole and
-## is now in `data`. A copy that cannot be read is passed over and left where it is: it is the game's own copy, and
-## the next launch that reads a good save replaces it.
+## Use the copy of the save kept at launch when nothing newer gave a world. True if one was whole and is now in
+## `data`. A whole <name>.launch.tmp is the newest copy (keep_launch_copy removed the old <name>.launch and could not
+## give the new one its name), so it comes first. A copy that cannot be read is passed over and left where it is:
+## it is the game's own copy, and the next launch that reads a good save replaces it.
 func _use_launch_copy(path: String) -> bool:
-	var launched = _parse(path + ".launch")
-	if launched == null:
-		return false
-	_merge(data, launched)
-	return true
+	for copy in [path + ".launch.tmp", path + ".launch"]:
+		var launched = _parse(copy)
+		if launched != null:
+			_merge(data, launched)
+			return true
+	return false
 
 
 ## Keep a copy of the save as it lies on disk, as <name>.launch; load_game makes it once a launch, after a save
-## that could be read. The copy from before (.bak) turns over at every write, about every two seconds in play, so a
-## power cut in the middle of one can take it together with the save; this copy is not written again until the
-## next launch. It is written beside the old one (<name>.launch.tmp), checked, and only then takes its place.
-## Every step is checked: when one fails the play log is told, false is returned, and the old copy stays as it
-## was (only if the last rename fails, after the old copy was removed, is the new one left whole in .launch.tmp
-## instead). A save that cannot be read is never copied (false, nothing told). Neither `data` nor the save changes.
+## that could be read: it is the save as it lay the last time the game started and read it whole. The copy from
+## before (.bak) turns over at every write, about every two seconds in play, so a power cut in the middle of one can
+## take it together with the save; this copy is not written again until the next launch. It is written beside the
+## old one (<name>.launch.tmp) and checked; then the old one is removed and the new one takes its name (a rename
+## goes only to a name that is free, see write). read_from reads <name>.launch.tmp too, so at every moment a whole
+## copy lies under a name the next launch reads. Every step is checked: when one fails the play log is told (later,
+## if it has no file yet), false is returned, and nothing more is done. A save that is no save is never copied
+## (false, nothing told). Neither `data` nor the save changes.
 func keep_launch_copy(path: String) -> bool:
 	var copy := path + ".launch"
 	var fresh_copy := copy + ".tmp"
-	var text: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
-	var json := JSON.new()
-	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY or not json.data.has("world"):
+	if not FileAccess.file_exists(path):
+		return false
+	var saved := FileAccess.open(path, FileAccess.READ)
+	if saved == null:
+		_write_failed("keep a copy of the save at launch: read the save (error %d)" % FileAccess.get_open_error())
+		return false
+	var text: String = saved.get_as_text()
+	saved.close()
+	if _world_in(text) == null:
 		return false
 	var f := FileAccess.open(fresh_copy, FileAccess.WRITE)
 	if f == null:
-		_write_failed("keep a copy of the save at launch")
+		_write_failed("keep a copy of the save at launch: open the new copy (error %d)" % FileAccess.get_open_error())
 		return false
 	var stored: bool = f.store_string(text)
 	f.close()
 	if not stored or _parse(fresh_copy) == null:
-		_write_failed("keep a copy of the save at launch")
+		_write_failed("keep a copy of the save at launch: write the new copy whole")
 		return false
-	# a rename goes to a name that is free (see write); the old copy goes only once the new one is whole beside it
 	if FileAccess.file_exists(copy) and DirAccess.remove_absolute(copy) != OK:
-		_write_failed("keep a copy of the save at launch")
+		_write_failed("keep a copy of the save at launch: remove the old copy")
 		return false
 	if DirAccess.rename_absolute(fresh_copy, copy) != OK:
-		_write_failed("keep a copy of the save at launch")
+		_write_failed("keep a copy of the save at launch: put the new copy in its place")
 		return false
 	return true
 
@@ -195,8 +210,13 @@ func _parse(path: String):
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return null
+	return _world_in(f.get_as_text())
+
+
+## The world in the text of a save file, or null when the text is cut short or not a save.
+func _world_in(text: String):
 	var json := JSON.new()
-	if json.parse(f.get_as_text()) != OK:
+	if json.parse(text) != OK:
 		return null
 	if typeof(json.data) == TYPE_DICTIONARY and json.data.has("world"):
 		return json.data
@@ -292,6 +312,7 @@ func write() -> void:
 	if not noted:
 		_trouble.clear()
 	if _burning:
+		_burning = false
 		_remove_burned_copies()
 
 
@@ -300,26 +321,38 @@ func write() -> void:
 func _write_failed(step: String) -> void:
 	if not _trouble.has(step):
 		_trouble.append(step)
-		PlayLog.event("save_trouble", {"status": "not_written", "step": step})
+		var line := {"status": "not_written", "step": step}
+		if not PlayLog.event("save_trouble", line):
+			_untold.append(line)      # the log has no file yet (or cannot be written): told as soon as it takes it
 
 
-## Burn the save: a new world, the settings kept. Burned is for good: once the new world's write goes through (now,
-## or at a later try if this one fails), write() removes the copy from before and the copy kept at launch, which
-## hold the burned world.
+## Write the lines the play log could not take when their steps failed; those it still cannot take wait.
+func _tell_untold() -> void:
+	var waiting: Array = []
+	for line in _untold:
+		if not PlayLog.event("save_trouble", line):
+			waiting.append(line)
+	_untold = waiting
+
+
+## Burn the save: a new world, the settings kept. Burned is for good: the copies that hold the burned world (the
+## copy from before and the copies kept at launch) are removed right after the write, whether or not it went
+## through, and again by write() once the new world's write goes through, at whichever try that is.
 func wipe() -> void:
 	var keep: Dictionary = data["settings"].duplicate(true)
 	data = fresh()
 	data["settings"] = keep
 	_burning = true
 	write()
+	if _burning:      # the write did not go through: the copies go now, and again when a later write goes through
+		_remove_burned_copies()
 	changed.emit()
 
 
-## After a burn's write has gone through: remove the copies of the burned world. One that cannot be removed (another
-## program may hold it) is told to the play log and left; it is not tried again, so nothing loops.
+## Remove the copies of the burned world. One that cannot be removed (another program may hold it) is told to the
+## play log and left; a burn tries at most twice (see wipe), so nothing loops.
 func _remove_burned_copies() -> void:
-	_burning = false
-	for copy in [save_path() + ".bak", save_path() + ".launch"]:
+	for copy in [save_path() + ".bak", save_path() + ".launch", save_path() + ".launch.tmp"]:
 		if FileAccess.file_exists(copy) and DirAccess.remove_absolute(copy) != OK:
 			_write_failed("remove the copies of the burned world")
 
