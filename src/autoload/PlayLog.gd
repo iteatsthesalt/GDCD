@@ -12,7 +12,8 @@ extends Node
 ##   companion_wake {being, load_ms, files}: Chaos chosen at the Ordeal Board; the second hero is read then
 ##   model_read {file, ms, floor}: a model read from disk in the middle of play (a hitch), with its name;
 ##       a place reads what it can need later before it is shown, so there should be none. Only play counts
-##       (a floor, the town, the Dive): the title and the labs read what they show, and that is not written
+##       (a floor, the town, the Dive, the moments after the hero falls included): the title and the labs read
+##       what they show, and that is not written
 ##   save_trouble: the saved world, two ways. At launch {status, kept}: it could not be read as it should
 ##       (status restored, unreadable or stranded: see Save.load_status; kept is the damaged file set aside, or
 ##       ""). Or {status: "not_written", step}: a step of a save failed (Save._write_failed), written once until
@@ -22,7 +23,7 @@ extends Node
 ##   quit
 ## A stall is one frame longer than STALL_MS in real time. The frame in which the game builds a place or wakes
 ## the companion, and the drawing of what it built, is its own work behind a loading screen or at a menu, and is
-## not counted (see BUILT).
+## not counted (see BUILT); nor is the frame in which a flag saves its picture.
 ## Floor -1 is the town. The file is user://ashroot_playlog.jsonl and grows by about 100 KB an hour of play;
 ## each line is added at the end of the file as it is then, so two games writing at once both keep their lines.
 ## The pictures go to user://flags/. tools/playlog_report.py turns the file into a short report.
@@ -79,15 +80,20 @@ func event(kind: String, data: Dictionary = {}) -> bool:
 		return false
 	var line := {"t": snappedf(float(Time.get_ticks_msec() - _launch_ms) / 1000.0, 0.01), "kind": kind}
 	line.merge(data)
+	var text: String = JSON.stringify(line, "", false)          # keys as given: the time and the kind first
 	_file.seek_end()          # the end as it is now: another game may have added lines since this one's last
-	var stored: bool = _file.store_line(JSON.stringify(line, "", false))          # keys as given: the time and the kind first
+	var before: int = _file.get_length()
+	var stored: bool = _file.store_line(text)
 	_file.flush()
-	return stored
+	# store_line only says the line went into the file's buffer, and flush says nothing: on a full disk the line is
+	# lost there. It was written when the file grew by it
+	return stored and _file.get_length() >= before + text.to_utf8_buffer().size() + 1
 
 
 ## Flag this moment: save a picture of the screen and write down where the hero stands.
 ## Returns the picture's path, or "" when there is no renderer to take one from.
 func flag(note: String = "") -> String:
+	_unwatched = maxi(_unwatched, 1)          # the frame the picture is saved in is the game's own work, not a stall
 	var png := ""
 	if DisplayServer.get_name() != "headless":
 		var img: Image = get_viewport().get_texture().get_image()
@@ -150,8 +156,12 @@ func hero_hit(actor, amount, source) -> void:
 	event("hit_taken", {"by": _name_of(source), "amount": snappedf(lost, 0.1), "floor": current_floor(), "who": who})
 
 
-## One frame took this long in real time.
+## One frame took this long in real time. A frame the game spent on its own work (a place built and first drawn,
+## the companion woken, a flag's picture saved: see _unwatched) is let pass unmeasured.
 func frame_took(ms: float) -> void:
+	if _unwatched > 0:
+		_unwatched -= 1
+		return
 	if ms > STALL_MS:
 		event("stall", {"ms": int(ms), "floor": current_floor()})
 
@@ -162,6 +172,14 @@ func current_floor() -> int:
 	if main == null or main.level == null or not is_instance_valid(main.level) or not (main.level is Dungeon):
 		return -1
 	return int((main.level as Dungeon).floor_index)
+
+
+## On a floor, in the town or in the Dive (the Dive's depths are floors too), whatever becomes of the hero there.
+func _in_a_place() -> bool:
+	var main = G.main
+	if main == null or main.level == null or not is_instance_valid(main.level):
+		return false
+	return main.level is Dungeon or main.level is Hub
 
 
 func _name_of(source) -> String:
@@ -178,15 +196,14 @@ func _name_of(source) -> String:
 
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_msec()
-	if _unwatched > 0:
-		_unwatched -= 1
-	elif _last_ms >= 0:
+	if _last_ms >= 0:
 		frame_took(float(now - _last_ms))
 	_last_ms = now
-	# a model read from disk in the middle of play: the hitch gets a name. The title and the labs read what they
-	# show, which is not play: those reads are let go unwritten
+	# a model read from disk in the middle of play: the hitch gets a name. Play is a place (a floor, the town, the
+	# Dive), with or without a living hero; the title and the labs read what they show, and those reads are let go
+	# unwritten
 	if not Assets.reads.is_empty():
-		if G.main != null and G.main.in_play():
+		if _in_a_place():
 			for r in Assets.reads:
 				event("model_read", {"file": String(r["file"]), "ms": int(r["ms"]), "floor": current_floor()})
 		Assets.reads.clear()

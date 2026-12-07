@@ -25,6 +25,44 @@ static func read_log() -> Array:
 	return out
 
 
+const FULL_MB_MAX := 8           # tools/ci/playlog_test.sh gives a disk of 1 MB; past this, it was no small disk
+
+
+## The scratch file on the small disk tools/ci/playlog_test.sh gives the game (PLAYLOG_FULL_DIR), or "".
+static func _full_path() -> String:
+	var dir := OS.get_environment("PLAYLOG_FULL_DIR")
+	return "" if dir == "" else dir.path_join("playlog_full_test.bin")
+
+
+## A file on a full disk: the small disk filled up, then the file opened again for one more line, which it will take
+## into its buffer and never write. Null without a small disk, or when it did not fill within FULL_MB_MAX.
+static func _full_file() -> FileAccess:
+	var path := _full_path()
+	if path == "":
+		return null
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return null
+	var chunk := PackedByteArray()
+	chunk.resize(1 << 20)
+	var full := false
+	for i in FULL_MB_MAX:
+		var before: int = f.get_length()
+		f.store_buffer(chunk)
+		f.flush()
+		if f.get_length() < before + chunk.size():
+			full = true
+			break
+	f = null          # closed: a fresh handle has an empty buffer that takes the next line
+	if not full:
+		DirAccess.remove_absolute(path)
+		return null
+	var again := FileAccess.open(path, FileAccess.READ_WRITE)
+	if again != null:
+		again.seek_end()
+	return again
+
+
 static func _of(events: Array, kind: String) -> Array:
 	var out: Array = []
 	for e in events:
@@ -144,6 +182,17 @@ static func all(bot) -> void:
 	_ok(bot, "stall", after_short == stalls and all_stalls.size() == stalls + 1 and int(last_stall.get("ms", 0)) == 300 and int(last_stall.get("floor", -9)) == 0,
 		"a frame of 100 ms wrote %d line, one of 300 ms wrote %d, with ms %d and floor %d" % [
 			after_short - stalls, all_stalls.size() - after_short, int(last_stall.get("ms", 0)), int(last_stall.get("floor", -9))])
+	# the frame a flag saves its picture in is the game's own work, not a stall; the frame after is watched again.
+	# Both frames are fed to the watch by hand as 300 ms long, as a slow disk would make them, so that this holds
+	# whatever saving a picture takes here (no time at all without a renderer)
+	var before_flag: int = _of(read_log(), "stall").size()
+	PlayLog.flag("own frame")
+	PlayLog.frame_took(300.0)
+	var flag_frame: int = _of(read_log(), "stall").size() - before_flag
+	PlayLog.frame_took(300.0)
+	var next_frame: int = _of(read_log(), "stall").size() - before_flag - flag_frame
+	_ok(bot, "flag_frame", flag_frame == 0 and next_frame == 1, "a flag's own frame of 300 ms wrote %d stall line; the frame after, also 300 ms, wrote %d" % [
+		flag_frame, next_frame])
 	# a model read from disk in the middle of play is a hitch: it is written down with its name
 	Assets.reads.append({"file": "self_test_model.glb", "ms": 321})
 	await bot._frames(2)
@@ -176,6 +225,28 @@ static func all(bot) -> void:
 		"a line added through a second handle is %s; this game's next line is %s; %d lines not readable" % [
 			"kept" if theirs >= 0 else ("lost" if opened else "not added (the log could not be opened twice)"),
 			"after it" if ours > theirs and theirs >= 0 else ("written" if ours >= 0 else "missing"), torn])
+	# a log that cannot be written (a full disk): F9 does not say the moment is in it. A full disk takes a line into
+	# the file's buffer and then refuses it; tools/ci/playlog_test.sh gives the game a small disk to fill (_full_file)
+	var real_log: FileAccess = PlayLog._file
+	var full: FileAccess = _full_file()
+	var full_ready: bool = full != null
+	var said := ""
+	if full != null:
+		PlayLog._file = full
+		var f9 := InputEventKey.new()
+		f9.physical_keycode = KEY_F9
+		f9.keycode = KEY_F9
+		f9.pressed = true
+		Input.parse_input_event(f9)
+		await bot._frames(3)
+		PlayLog._file = real_log
+		full = null
+		DirAccess.remove_absolute(_full_path())
+		var toasts: Array = main.hud._toasts
+		said = String(toasts[-1][0]) if not toasts.is_empty() else ""
+	_ok(bot, "unwritten", full_ready and said != "" and not said.contains("It is in the play log"),
+		"F9 pressed with a log that cannot be written: %s" % (("it said '%s'" % said) if said != "" else
+			("nothing was said" if full_ready else "no full disk to try it on (run it through tools/ci/playlog_test.sh, which gives one)")))
 	# the end of the life
 	var foe_name := String(foe.display_name)
 	var most: float = float(hero.max_hp)
@@ -186,6 +257,17 @@ static func all(bot) -> void:
 		hero.take_damage(1.0e6, foe)
 		await bot._frames(2)
 	await bot._frames(4)
+	# the floor plays on for a moment after the last hero has fallen: a model read then is still a hitch there
+	var dead_state: String = String(main.state)
+	var playing: bool = main.in_play()
+	Assets.reads.append({"file": "self_test_after_death.glb", "ms": 123})
+	await bot._frames(2)
+	var dead_read := false
+	for e in _of(read_log(), "model_read"):
+		if String(e.get("file", "")) == "self_test_after_death.glb" and int(e.get("floor", -9)) == 0:
+			dead_read = true
+	_ok(bot, "dead_read", not hero.alive and not playing and dead_read,
+		"a model read on the floor after the hero fell (the game's state: %s): %s" % [dead_state, "written" if dead_read else "not written"])
 	# what the log says
 	var events: Array = read_log()
 	var want := ["launch", "life_begin", "floor_enter", "hit_taken", "flag", "death"]

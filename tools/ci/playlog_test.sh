@@ -15,16 +15,23 @@ OUT="${CI_OUT:-$ASHROOT/.ci}"
 mkdir -p "$OUT/logs"
 cd "$ASHROOT" || exit 1
 ARGS=(--autotest --at-scene=playlog --at-time=300 --at-seed=77)
+# PLAY TEST unwritten needs a full disk: Godot is given a disk of its own of 1 MB at $PLAYLOG_FULL_DIR (a tmpfs in
+# a private mount namespace, seen by nothing else; needs unshare and mount, as root has them here), and fills it.
+export PLAYLOG_FULL_DIR="$OUT/full_disk"
+mkdir -p "$PLAYLOG_FULL_DIR"
+with_full_disk() {   # with_full_disk <command...>: run it with the small disk mounted
+  unshare -m --propagation private sh -c 'mount -t tmpfs -o size=1m tmpfs "$PLAYLOG_FULL_DIR" && exec "$@"' sh "$@"
+}
 
 run() {   # run <log file>, without a window
-  timeout 600 "$GODOT" --headless --path "$ASHROOT" -- "${ARGS[@]}" --at-speed=5 > "$1" 2>&1
+  with_full_disk timeout 600 "$GODOT" --headless --path "$ASHROOT" -- "${ARGS[@]}" --at-speed=5 > "$1" 2>&1
 }
 
 if [ "${1:-}" = "picture" ]; then
   LOG="$OUT/logs/playlog_picture.log"
   ICD=/usr/share/vulkan/icd.d/lvp_icd.json
   [ -f "$ICD" ] && export VK_ICD_FILENAMES="$ICD"
-  timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$ASHROOT" \
+  with_full_disk timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$ASHROOT" \
     --rendering-driver vulkan --audio-driver Dummy --resolution 1280x720 --fixed-fps 12 -- "${ARGS[@]}" > "$LOG" 2>&1
   RC=$?
 elif [ "${1:-}" != "mutants" ]; then
@@ -95,8 +102,11 @@ mutant src/ui/Screens.gd 's/func(): PlayLog\.flag_from_menu(m), 26, 560))$/func(
 mutant src/autoload/PlayLog.gd '/^\tmain\.post\.drop("blur")$/d' menu_sharp
 mutant src/autoload/PlayLog.gd 's/^const STALL_MS := 250\.0/const STALL_MS := 2500.0/' stall
 mutant src/autoload/PlayLog.gd 's/^\t\t_unwatched = 2 .*$/\t\tpass/' own_stall
-# two games writing to one log
+mutant src/autoload/PlayLog.gd '/^\t_unwatched = maxi(_unwatched, 1) .*$/d' flag_frame
+# two games writing to one log; a log that cannot be written; a read on the floor after the hero fell
 mutant src/autoload/PlayLog.gd '/^\t_file\.seek_end() .*$/d' two_writers
+mutant src/autoload/PlayLog.gd 's/^\treturn stored and _file\.get_length() .*$/\treturn stored/' unwritten
+mutant src/autoload/PlayLog.gd 's/^\treturn main\.level is Dungeon or main\.level is Hub$/\treturn main.in_play()/' dead_read
 mutant src/autoload/G.gd 's/^var VERSION: String = .*$/var VERSION: String = "1.0.0"/' version
 
 VERDICT=FAILED
