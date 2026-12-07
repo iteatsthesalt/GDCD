@@ -173,12 +173,18 @@ The numbers come from `tools/ci/perf_shots.sh` (the load probe, `src/core/PerfPr
 from that place's own seed once the place before is freed, with the HUD's line of controls turned off, and at
 the same frame count modulo 9. The engine's occlusion culling shifts its test by one of nine offsets, picked by
 the frame count modulo 9, and draws whatever passed the test once for nine frames more; until 7 December the
-probe entered a place at whatever frame count the places before had left, and the Mines read up to 310 thousand
-triangles more or less after other places than alone (a room behind walls drawn in other measured frames). So a
+probe entered a place at whatever frame count the places before had left, and the Mines read 307,764 triangles
+fewer after the town and the Fall than alone, and 2,628 more after the Fall alone (a room behind walls, 310,380
+triangles as drawn, was in other measured frames). So a
 place reads the same triangles, draws and video memory with and without stills, and the same triangles and draws
-alone as after other places. Its video memory in a run of all seven is that of the long session, since the
+alone as after other places: shown on 7 December for every floor, the Fall and the Mines by `repeat`, the
+Ossuary, the Nave, the Rootdeep and the Throne by runs of each alone compared with the run of all seven (the
+town is always visited first). Its video memory in a run of all seven is that of the long session, since the
 game's caches outlive a place (the Mines: 1,104 MB alone). `tools/ci/perf_shots.sh repeat` checks both: the
-places without and with stills and one place alone, three runs, about 80 minutes for all seven and the Mines.
+places without and with stills and one chosen place alone (the Mines unless another is named), three runs, its
+last line `PERF TEST repeat`; for all seven and the Mines about 65 minutes by the sum of its parts as measured on
+7 December (all seven took 23 minutes without stills and 37 with them); with its defaults it has not yet been
+run as one command.
 The triangles also depend on the measuring machine's processor: the engine sizes its occlusion buffer by the
 number of threads, and with the buffer of eight threads instead of this machine's two the Mines read about a
 million triangles fewer (shown by setting the buffer by hand, not on another machine). On the owner's card
