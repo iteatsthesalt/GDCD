@@ -270,6 +270,14 @@ Answers `phase1.md` findings 5, 6 and 1.
 Answers `phase1.md` findings 2 and 4. Finding 3 (the triangle cap is tighter than the scatter) is NOT decided
 here: report the new readings so the controller can rule.
 
+**Amended on 7 December (the controller's ruling, after this task's report).** The third run of step 3 did not
+agree: the Mines read alone gives other triangles and other video memory than the Mines read after the town and
+the Fall. Every history repeats exactly; the cause of the video memory was found (caches that outlive a place),
+the cause of the triangles was not, within this task and one more bounded look. What this task delivers is
+therefore: the frame rate judged on the views (finding 2), the same readings with and without stills (the part
+of finding 4 that was diagnosed), and V-Sync off. "A place read alone reads what it reads in a full run" is
+Task 9. The code and the documents must claim only what holds.
+
 **Files:**
 - Modify: `src/core/PerfProbe.gd`, `src/core/AutoBot.gd` (scene `perfrules` from Task 5), `tools/ci/perf_shots.sh`
 - Modify: `perf_test.bat` only to add `--disable-vsync` (finding M4 of `phase2.md`)
@@ -362,3 +370,36 @@ that one scene by waiting three frames before the bot quits.
   through `hush()`: `/home/claude/audit/lock_run.sh tools/ci/save_test.sh` (it starts the game twice in a row)
   and `/home/claude/audit/lock_run.sh tools/ci/playlog_test.sh` still end ok.
 - [ ] **Step 7: Documents, then commit.**
+
+### Task 9: What the place before leaves behind
+
+From Task 6 (7 December), not from the three reviews. After Task 6 every history of the load probe repeats
+exactly, with and without stills, but a place's reading depends on the places visited before it. Measured at
+High, software-rendered, as the Unwritten, seed 11:
+
+- **The Mines' view measurement** (the same camera spot; at the end of measuring the same 36 foes at the same
+  positions and the same groups of meshes with the same triangle totals): alone, and after the town only,
+  5,359,625 view / 10,424,187 shadow / 215 draws; after the Fall only 5,362,253 / 10,424,175 / 222; after the
+  town and the Fall 5,051,861 / 10,424,175 / 216. The Mines' arrival measurement is the same in triangles in
+  every history (2,680,106 / 7,764,844) and differs in draws (164 alone, 162 after the Fall).
+- **Video memory:** 1104 MB alone, 1223 MB after the town and the Fall. `Assets._tex_cache` is never emptied,
+  and the GearRig, Fx and FxParts statics outlive a place; with all of them emptied between places the Mines
+  reads 1099 MB.
+- Ruled out for the triangles, each by a run: the hero's carried health and flasks, elapsed time before the
+  entry, those caches, and where the camera and the hero stand and look on arrival.
+
+Task 6's report (`task-6-report.md` in the plan's workspace) has every reading and the runs behind them.
+
+**Part A: find the cause (a scratch working tree, temporary code, no commit).** What makes the Mines' view pass
+draw other triangles after the Fall than alone, and other again after the town and the Fall. One hypothesis at
+a time, each run chosen to split what is left (the readings of each measured frame instead of the heaviest
+only; the same histories as the Knight, who wears no set piece; kinds of things hidden one at a time). At most
+ten probe runs. The product is the cause with the run that proves it, or the list of what was ruled out and
+what is left.
+
+**Part B: only if Part A names a cause.** The fix where the cause lives, with a test that failed first (a
+headless one if the cause can be seen without a renderer), then the verification Task 6 could not pass:
+`tools/ci/perf_shots.sh 2 6 "" town,fall,mines` and `tools/ci/perf_shots.sh 2 6 "" mines` give the same Mines
+line in triangles and draws. Video memory: either the caches are emptied between places by the probe, or the
+documents say that a full run reads the long session and a single place does not. The files are named by
+Part A's finding; the controller writes Part B's brief from it.
