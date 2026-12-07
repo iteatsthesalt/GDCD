@@ -9,8 +9,9 @@ Prints: each session (when, which version, minutes, and whether it ended without
 saved world, deaths by place, damage taken by source, minutes in each place, how long each place took to appear
 behind its loading screen, models read from disk in the middle of play, stalls in play (frames longer than a
 quarter of a second) and the moments flagged with F9, each with its session and the place it was pressed in.
-Lines of kinds it does not read are counted by kind. Floor 0 is the first floor. Time on the title, in a lab and
-on the death and rise screens belongs to no place. The tests are tools/ci/report_test.py.
+Lines of kinds it does not read are counted by kind. Floor 0 is the first floor. Time on the title and in a lab
+belongs to no place; so does the time after a death that seems the last hero's (the death and rise screens),
+which is a guess and is printed on a line of its own under the minutes. The tests are tools/ci/report_test.py.
 """
 import json
 import os
@@ -109,16 +110,19 @@ def main(path):
     here = TOWN                     # the place the player is in
     since = 0.0                     # when they came there
     dead_at = None                  # when a hero died in this place, if nothing since shows play going on
+    after_death = 0.0               # seconds taken out of places as the death and rise screens (a guess)
     last_t = 0.0
 
     def leave(t):
         """The time in the place ends at t. After a death with no sign of play since (no blow taken, no boss
         killed, no place entered), it ended at the death: that was the last hero's, and the death and rise screens
-        that follow have no line of their own."""
-        nonlocal dead_at
+        that follow have no line of their own. That is a guess (a second hero may have played on unhit), so the
+        time after the death is added up apart, to be said as one."""
+        nonlocal dead_at, after_death
         if here != AWAY:
             end = t if dead_at is None else min(dead_at, t)
             on_floor[here] += max(end - since, 0.0)
+            after_death += max(t - end, 0.0)
         dead_at = None
 
     def where(e):
@@ -222,6 +226,10 @@ def main(path):
     print("Minutes in each place")
     for floor in sorted(on_floor):
         print("  %-8s %6.1f" % (place(floor), on_floor[floor] / 60.0))
+    if after_death > 0.0:
+        print("  after a death with no later blow, boss or place: %.1f minutes, taken as the death and rise screens"
+              " (a guess: if a second hero played on unhit, that time was theirs, in the place of the death)"
+              % (after_death / 60.0))
     print()
     print("Loading: how long each place took to appear behind its loading screen (the game stands still for it)")
     for floor in sorted(loading):

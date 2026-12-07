@@ -126,6 +126,18 @@ SAVE_WRITE = [
     {"t": 120.0, "kind": "quit"},
 ]
 
+# A hero dies on floor 0 and nothing after says play went on (no blow, boss or place) until the title ten minutes
+# later: the last hero's death and its screens, or a second hero who played on unhit. The log cannot tell which.
+DEATH_GUESS = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-03 17:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 62.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 92.0, "kind": "death", "killer": "Goblin Scout", "floor": 0, "lived_s": 90, "who": "Sable"},
+    {"t": 692.0, "kind": "title_enter"},
+    {"t": 702.0, "kind": "quit"},
+]
+
 failed = 0
 ran = 0
 
@@ -270,6 +282,14 @@ def main():
     ok("save_write", len(trouble) == 1 and "while saving" in trouble[0] and "keep the save from before" in trouble[0]
        and "could not be read" not in trouble[0] and "lost" not in trouble[0] and "not written" not in trouble[0].replace("_", " "),
        trouble[0].strip() if trouble else "not said")
+
+    # time taken out of a place because a death was guessed to be the last hero's is said, as a guess
+    text = report(DEATH_GUESS).stdout
+    got = minutes_of(text, ("floor 0",))
+    guess = [line for line in section(text, "Minutes in each place") if "after a death" in line]
+    ok("death_guess", got["floor 0"] == 0.5 and len(guess) == 1 and "10.0" in guess[0] and "guess" in guess[0]
+       and "second hero" in guess[0],
+       "floor 0 %.1f; [%s]" % (got["floor 0"], guess[0].strip() if guess else "the ten minutes after the death are said nowhere"))
 
     print("REPORT TEST all: %d run, %d failed -> %s" % (ran, failed, "ok" if failed == 0 else "FAILED"))
     return 1 if failed else 0
