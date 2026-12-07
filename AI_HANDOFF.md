@@ -36,7 +36,7 @@ run two at once, without anything being done twice or undone.
 
 | Line | Where | State |
 |---|---|---|
-| Cloud line | the repository `github.com/iteatsthesalt/GDCD` (public), branch `main`; the cloud workspace at `/home/claude/ashroot` | Since 6 December 2026 **`main` carries all of the cloud line's work**: phase 1, the play log, the bug hunt of 2 December and the Knight's new body (see "Log"). The owner asked for the repository to hold all of it. The phase 1 pictures are still unanswered ("Decisions waiting for the owner" 2). The baseline, the game exactly as packed on 16 November 2026, is commit `c2e7a45`; the tag `v1.1.0-baseline` exists only in the cloud workspace, because the session was not allowed to push tags. One branch is open: `claude/review-fixes` (see "In progress"). |
+| Cloud line | the repository `github.com/iteatsthesalt/GDCD` (public), branch `main`; the cloud workspace at `/home/claude/ashroot` | Since 6 December 2026 **`main` carries all of the cloud line's work**: phase 1, the play log, the bug hunt of 2 December, the Knight's new body and, since 7 December, the fixes for the three reviews of 6 December (see "Log"). The owner asked for the repository to hold all of it. The phase 1 pictures are still unanswered ("Decisions waiting for the owner" 2). The baseline, the game exactly as packed on 16 November 2026, is commit `c2e7a45`; the tag `v1.1.0-baseline` exists only in the cloud workspace, because the session was not allowed to push tags. One branch is open: `claude/review-fixes` (see "In progress"). |
 | PC line | the owner's PC, under its own git | Began from the same archive. Its HANDOFF document of 17 November 2026 reports 479 audit findings, 333 fixed and committed ("Baseline", then "Parallel fix round"), and an integration pass under way. Not in this repository yet. Nothing here has been checked against it. |
 
 The PC line's "Baseline" commit holds the same files as commit `c2e7a45` here, so the two lines can
@@ -59,7 +59,7 @@ be merged: push the PC history into this repository as its own branch, then merg
 | What | Command | Needs |
 |---|---|---|
 | Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71`. It must end with `LOAD TEST play: 0 models read from disk in the middle of play -> ok` and without a script error | nothing |
-| One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog`, `saverules`, `loadrules`, `hush`, `knightrules`, `perfrules` (it has no runner: its verdict is its printed line `PERF TEST rules`, not Godot's exit status) | nothing |
+| One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog` (only through `tools/ci/playlog_test.sh`: run alone, its test `unwritten` says FAILED by design), `saverules`, `loadrules`, `hush`, `knightrules`, `perfrules` (it has no runner: its verdict is its printed line `PERF TEST rules`, not Godot's exit status) | nothing |
 | What casts shadows | `tools/ci/shadow_rules.sh` (9 tests; ok only when all nine gave their line and the run had no script error), and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 13 of 13 must be killed) | nothing |
 | The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (17 of 17 must be killed) | nothing (for `PLAY TEST unwritten` it runs Godot with a 32 MB file size limit, `ulimit -f`, which needs no privilege); `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan; it leaves `unwritten` out (the renderer cannot run under the limit) and its summary says so |
 | The saved world | `tools/ci/save_test.sh` (19 tests, then the game started twice in a row), and `tools/ci/save_test.sh mutants` (23 of 23) | nothing; 2 minutes, the mutants 1 |
@@ -94,13 +94,8 @@ time: two ran it out of memory.
 
 ## In progress
 
-- **Claude, cloud session, since 6 December 2026 · branch `claude/review-fixes`**, begun from the Knight's
-  commit `79da4ea`. The fixes for the three reviews of 6 December, by `docs/plans_2026-12-06/review_fixes.md`:
-  seven tasks, one at a time, each read by a second reviewer before the next begins. Files it touches:
-  in `src/autoload/` `Save.gd`, `PlayLog.gd`, `Sfx.gd` and `Assets.gd`; in `src/core/` `Main.gd`, `AutoBot.gd`,
-  `SaveRules.gd`, `PlayLogRules.gd`, `LoadRules.gd`, `ShadowRules.gd` and `PerfProbe.gd`; `src/ui/Screens.gd`;
-  `tools/playlog_report.py`, `tools/tex_modes.py` and everything in `tools/ci/`; `play.bat` and `perf_test.bat`;
-  and the lines of `README.md`, `docs/DESIGN.md` and this file's tests table that describe those things.
+- Nothing is claimed. The branch `claude/review-fixes` was finished, tested and merged into `main` on
+  7 December 2026 (see the log).
 
 ## Next up
 
@@ -118,19 +113,32 @@ list is newer.
    branch `models`. Tags could not be pushed (see "State of the project").
 4. **Phase 1, what is left** (implementation plan, task 3): check a fresh copy (import,
    `python3 tools/tex_modes.py apply`, import again, `check`, then the load probe); change the packing scripts
-   `make_dist.py` and `accept.sh` to do that; build the new archive. Needs about 6 GB of free disk. Since
-   6 December a fresh copy is a clone of `main` plus `tools/get_models.sh`. **That has never been done with the
-   real repository and the full set of models**: `get_models.sh` was tried against a small stand-in
-   repository only, and `get_models.bat` has never run on Windows.
+   `make_dist.py` and `accept.sh` to do that, and to run `python3 tools/ci/bat_check.py` before they zip (the
+   `.bat` files must have Windows line endings in an archive); build the new archive. Needs about 6 GB of free
+   disk. Since 6 December a fresh copy is a clone of `main` plus `tools/get_models.sh`. **That has never been
+   done with the real repository and the full set of models**: `get_models.sh` was tried against a small
+   stand-in repository only, and `get_models.bat` has never run on Windows.
 5. **Phase 0, what is left** (task 1): ~~commit the 122 models~~ (on the branch `models` since 6 December); make
    the battery portable inside `tools/ci/` (with `shadow_rules.sh`, the texture check and a `perf` mode in it);
    run the restore drill; back up the raw Meshy downloads.
-6. **Phase 2** (task 4), the part on the owner's PC. The play log, the F9 key, `play.bat` and `perf_test.bat`
-   are built and tested in the cloud. Left: run `perf_test.bat` on the PC from a folder with a space in its
-   name and read `perf_report.txt` (frames a second on the real card); the owner plays 20 minutes with
-   `play.bat`; read `playlogs\` with `tools/playlog_report.py`. The two .bat files have never run on Windows,
-   and neither have their tests: run `tools\ci\bat_test.bat` there first.
-   The report's "Loading" section says how long each place took to appear on that PC.
+6. **Phase 2** (task 4), the part on the owner's PC. Nothing of it has run on Windows: the play log, the F9
+   key and the load probe are tested in the cloud, the three `.bat` files were only read (twice, line by line).
+   On the PC, in this order:
+   1. Copy the folder `%APPDATA%\Godot\app_userdata\ASHROOT` somewhere safe. The PC line's game keeps its save
+      there under the same name, and this line's game reads and rewrites it.
+   2. From a Command Prompt in the project folder: `tools\ci\bat_test.bat`. Eight cases, each one line ending
+      `-> ok` or `-> FAILED`. The first three test what the two files rest on in `cmd.exe`; the other five run
+      copies of the two files against a small stand-in for Godot, which the file compiles with the C# compiler
+      that Windows carries (without it those five say so).
+   3. Double-click `play.bat` from a folder whose path holds a space and brackets; play 20 minutes; close the
+      game. The last text must be the line about the play log, with no "Godot ended with code".
+   4. `perf_test.bat`, then read `perf_report.txt`: frames a second on the real card (120 frames a view), and
+      `PERF TEST all` at the end.
+   5. Read `playlogs\` with `tools/playlog_report.py`. Its "Loading" section says how long each place took to
+      appear on that PC; a `save_trouble` line says a step of a write failed (see the log of 7 December, "must
+      know" 8).
+   6. After the first import, `.godot\global_script_class_cache.cfg` must exist: the two files take it as the
+      sign that the project was imported.
 7. **Phase 3** (tasks 5 to 7). Loading (task 5): the hitches in the middle of play are gone since 2 December
    (see "Log"). What is left of it is reading in the background so that the loading screen keeps moving, and
    only if the owner's play log shows a place taking over ten seconds to appear. Then the Beastfolk and three
@@ -140,24 +148,29 @@ list is newer.
    the menus in 21:9 on 2 December, and were fine. Not looked at: the other screens (pause, the forge, the
    stars, the death screen), the HUD in 21:9, and the HUD in a fight. It needs a renderer and someone to look
    at the pictures (`--resolution WxH` with a picture scene of the bot, such as `--at-scene=title`).
-10. ~~Make the load probe read the same with and without stills~~ (see the log of 2 December, "must know").
-    Done on 6 December (review fixes, task 6): `PerfProbe.run` clears the place before, waits until it is
-    freed and one frame more, and only then sets the seed and enters the next. The frame rate is judged on the
-    views' frames only (`PERF TEST fps_views` in the scene `perfrules`), and `perf_test.bat` turns V-Sync off.
-11. **The fixes for the three reviews of 6 December**: `docs/plans_2026-12-06/review_fixes.md`, seven tasks.
-    See "In progress" for how far it is.
-12. **The Knight in the documents' pictures.** `docs/screenshots/` 03 to 12 were taken with his old body.
-    02, 15, 29 and 30 show the new one.
+10. ~~Make the load probe read the same with and without stills.~~ Done on 7 December (review fixes, tasks 6
+    and 9): a place reads the same triangles and draws with and without stills, alone or after other places.
+    `tools/ci/perf_shots.sh repeat` is the test (slow: it makes three software-rendered runs). Video memory
+    still depends on the places before: the game's caches outlive a place.
+11. ~~The fixes for the three reviews of 6 December.~~ Done and merged on 7 December: nine tasks, a review of
+    the whole branch, one wave of fixes. See the log.
+12. ~~The Knight in the documents' pictures.~~ Done on 6 December: the twelve pictures in `docs/screenshots/`
+    that showed his old body (03 to 07, 09, 10, 12, 19, 21, 25, 28) were photographed again.
 13. ~~Make the load probe measure the heaviest being.~~ Done on 6 December (review fixes, task 5): the scene
     `perf`, and so `tools/ci/perf_shots.sh` and `perf_test.bat`, measures as `PerfProbe.BEING`, the Unwritten,
     unless `--at-being=` names another, and its `PERF setup` line says which. `PERF TEST being` in the scene
-    `perfrules` counts each being's triangles as drawn and fails if that is not the heaviest. The readings of
-    the log of 6 December were taken before: its "As the Knight" column is what the gate read until then.
+    `perfrules` counts each being's triangles as drawn and fails if that is not the heaviest.
+14. **What the review fixes left.** `docs/reviews_2026-12-06/deferred.md` has every point the reviewers of the
+    fixes set aside, by task. First in line: a runner with a mutant list for the load probe's own rules (the
+    scene `perfrules`: six rules that no exit status covers); a line in the play log for the first drawing of
+    a place; a copy of the save at launch, against a power cut that takes the save and its copy together (bug
+    hunt 7); the guard against uncommitted source in the five runners that lack it. Then the findings of the
+    three reviews that no task took up (the log of 7 December names them).
 
 ## Decisions waiting for the owner
 
 1. Delete the leftover test copy in the cloud workspace (`/home/claude/accept`, 7.8 GB). It blocks "Next up"
-   4 and 5: the disk has 1.6 GB free.
+   4 and 5: the disk has 1.4 GB free.
 2. The phase 1 pictures: do the cheaper shadows and the GPU-format textures look right? (Sent in chat on
    29 November; the same views before and after.) They are on `main` now; one revert takes the shadows back.
 3. ~~Which repository on GitHub holds the project, and whether it is public.~~ Answered on 6 December:
@@ -175,8 +188,172 @@ list is newer.
    of the fit table).
 10. The foe called Claude Knight still stands in the Crimson Ossuary and now looks like the player's Knight.
     Keep him, rename him, or give that place another foe.
+11. How much room the load gate must keep under its triangle cap. The cap is 19,000,000 triangles a frame; the
+    heaviest place, the town as the heaviest being, reads 17,359,281 (8.6% under). The review of phase 1 asked
+    for a stated margin; none is set. Say a number, or leave the gate as it is.
 
 ## Log
+
+### 7 December 2026 · Claude, cloud session · `main` (the review fixes, merged)
+
+The owner's words of 6 December stood: "continue work with as many agents as you need". This entry is the
+second half of that work: the plan `docs/plans_2026-12-06/review_fixes.md` carried out to its end and merged.
+Nine tasks (seven planned, two found on the way), each built test-first by one agent and read by a second
+before the next began, then one review of the whole branch and one wave of fixes after it. Four restarts of
+the cloud machine on the way lost nothing.
+
+**Commits** on `main`, on top of `7510ec9`: `773b874` (the branch merged), `35369a2` (the last wave of fixes
+merged), `5f98354` (the rest of task 9 merged) and the commit that closes the merge with this entry. The
+branch's own commits, by
+task (`git log 4923934..main --no-merges` lists them):
+
+1. *A save cannot be lost at the edges* (`4147093`, `f2a0c83`, `ad2ef85`, and in the last wave `aeeb477`).
+   A save that could not be read is never written over: it is set aside or left in place, and the title says
+   which. A save left in `.tmp` by a write that was cut off is put in place by the next write, and read at the
+   next launch when the save itself gives no world. A copy from before that another program holds no longer
+   stops all saving. Every step of a write is checked, and a step that fails is written to the play log once.
+2. *The play log tells play from what is not play* (`6bbf68b`, `9baaf3f`, `a3b85d3`, `1b62930`). A model read
+   on the title or in a lab is no longer a hitch "in the middle of play"; F9 says the flag is in the log only
+   when the line was written; the frame in which a flag saves its picture is not a stall; `title_enter` and
+   `lab_enter` are new lines.
+3. *The play-log report reads what happened* (`9e20e0d`, `377287b`): time after a death it had to guess is
+   printed as a guess; a failed write is not called a failed read.
+4. *Leaving the game the way players leave it* (`09f220b`): Quit from the pause menu, which pauses the game,
+   is tested; every self-played run prints whether the sounds were silenced before the engine went down.
+5. *Gates that cannot say ok on nothing* (`0b2f18f`, `d274b2a`, `e20bc05`, `72a05b2`, `01aa99d`, `e064525`):
+   the shadow suite fails when a rule gave no line or the run had a script error; `tools/tex_modes.py check`
+   reads what was imported; the load probe fails on a model that is missing or drawn as a placeholder, checks
+   that each place came, and measures as the heaviest being (the Unwritten) unless told otherwise.
+6. *A load probe that judges the right frames* (`3667cec`): the frame rate is judged on the views, not on the
+   frames just after loading; V-Sync is off in `perf_test.bat`; a place reads the same with and without stills.
+7. *The two .bat files check what happened* (`891aa36`, `9cf6704`, and in the last wave `d883793`): a
+   folder named like the Godot .exe is not taken for Godot; a project that was never imported is said so;
+   Godot's exit code is read; no log, a report without its last line, a FAILED gate and script errors are
+   each said in plain words. `tools/ci/bat_test.bat` is their test for whoever has Windows.
+8. *The silence lasts its moment after a long frame* (`ea9ac60`), found while task 5 was built: see "must know" 1.
+9. *What the place before leaves behind* (`673a8ae`, `1f95b07`, `c55e009`), found by task 6: see "must know" 2.
+
+**Tested**, 7 December: the whole battery on the two merges (`35369a2`), 05:09 to 05:45, and every suite of
+`tools/ci/` once more, with the probe's rules and a self-played run, on the last merge (`5f98354`, 06:27 to
+06:29), which differs from this commit only in this file and in `docs/reviews_2026-12-06/deferred.md`.
+
+| What | Result |
+|---|---|
+| Every suite in `tools/ci/` | KNIGHT 7 of 7; SAVE 19 run, 0 failed, and the game started twice in a row; LOAD 16, and its 8 self-played runs with 0 models read in the middle of play; PLAY 15; EXIT 11; SHADOW 9 of 9; REPORT 14; DOCS 8 claims; TEX 363 textures; BAT 4 files. All ok |
+| Their mutants | the save 23 of 23, the play log 17 of 17, leaving 12 of 12, shadows 13 of 13, the Knight 9 of 9, loading 25 of 25. All killed, none failed to apply |
+| The load probe's own rules (`perfrules`) | 6 of 6, and no leak line at exit |
+| The whole battery (`workspace_scripts/`) | the armour rules as each of the three beings (12 run, 0 failed, each; the hub 5 of 5, each); the effects (their rules, the weather, the lab, the census of 202 effects); eight self-played runs with 0 script errors and 0 animation failures (three deaths: the Pit Warden twice, a Horned Skull once); the static audits, 0 findings; 27 claims of the documents, 0 not true; the armour mutants, 35 killed and 35 restored |
+| The source after the mutants | identical to the copy taken before them |
+
+The load probe, High, software-rendered, as the Unwritten, seed 11, every place entered at the same phase of
+the engine's occlusion cycle (the run without stills of 7 December, 04:06 to 04:29; `PERF TEST all: 7 places,
+0 over budget -> ok`):
+
+| Place | Triangles a frame (cap 19,000,000) | Video memory, MB (cap 2,048) |
+|---|---|---|
+| town | 17,359,281 | 1283 |
+| fall | 10,995,402 | 1134 |
+| mines | 15,783,812 | 1223 |
+| ossuary | 12,274,225 | 1389 |
+| nave | 14,638,394 | 1535 |
+| rootdeep | 10,604,088 | 1582 |
+| throne | 11,915,815 | 1382 |
+
+`tools/ci/perf_shots.sh` in its new modes, on runs of the same morning: all seven places with stills against
+without, on view, shadow, draws, video memory and texture memory: 0 differences. The Mines alone against the
+Mines of the seven-place run, on view, shadow and draws: 0 differences. And `repeat fall,mines mines` from
+end to end: `PERF TEST repeat: ... -> ok`. The other four floors, each read alone (05:51 to 06:05): 0
+differences against the seven-place run, each. So every floor reads alone what it reads in a full run.
+
+**Decisions made** (each with what it costs if wrong). The plan ran without the owner; these are the calls
+that were made on the owner's behalf.
+
+1. A whole save in `.tmp` is never preferred over a readable save. If wrong: while another program holds the
+   save file, everything since lies only in `.tmp` and is dropped at the next start. (When the save itself
+   gives no world, `.tmp` is read first: the final review's finding.)
+2. A copy from before (`.bak`) that cannot be cleared is left where it is and saving goes on without
+   rotating. If wrong: one generation of backup is older than it should be until the file is let go.
+3. The frame in which F9 saves its picture is skipped by the stall watch; no worker thread was built for the
+   picture. If wrong: a real stall in that one frame goes unrecorded.
+4. The play-log suite needs no privilege: the test of a log that cannot grow runs Godot under a 32 MB file
+   size limit. In picture mode that test is left out, and the runner says so with the true count.
+5. The load probe counts every model that could not be read, a missing piece of armour included, and the gate
+   asks for none. If wrong: one counter too many.
+6. The least reach of High's sun shadow, 30 m, is pinned by a test. If wrong: the test must be changed when
+   the reach is shortened on purpose (the owner has not yet judged the shadows).
+7. The probe's own rules (the scene `perfrules`, six of them) have no runner and no mutant list: each was seen
+   FAILED once, on record. If wrong: a rule that stops failing goes unnoticed. It is first on "Next up" 14.
+8. The three `.bat` files are accepted on reading alone: two reviewers walked every case through them line by
+   line. Nothing of them has run on Windows, and the stand-in for Godot that `bat_test.bat` compiles has never
+   been compiled. If wrong: a `.bat` that misbehaves on the owner's PC; `tools\\ci\\bat_test.bat` is how to
+   find out, and its first three cases test the three things about `cmd.exe` the files rest on.
+9. `perf_test.bat` also counts script errors and tells in plain words whether the gate said ok or FAILED
+   (beyond what the review asked). If wrong: a few lines of a file nobody here can run.
+10. The load probe enters every place at the same phase of the engine's nine-frame occlusion cycle (a wait of
+    0 to 8 frames) and with the HUD's line of controls off. If wrong: nothing for the owner's card, which
+    measures 120 frames a view; the software numbers are those of one phase of nine.
+11. The engine's occlusion jitter stays on (`project.godot` untouched). Turning it off would make the probe's
+    readings simpler and change what players' cards draw: that is the owner's to decide, and nothing asks for it.
+12. The triangle cap stays at 19,000,000 (phase 1, finding 3). The heaviest place, the town, reads 17,359,281
+    (8.6% under) and has no occluder, so its reading does not move with the cycle; the Mines moves by 2% with
+    it (15.48 to 15.79 million over the nine phases). The margin is the owner's word: "Decisions waiting" 11.
+13. The whole-branch review ran over tasks 1 to 8 while task 9's fix was being measured; task 9's fix was
+    read on its own. If wrong: nobody read task 9's fix against the rest; its diff is one function, a wait and
+    two modes of a runner.
+14. Of what the reviews deferred, the final review asked for five things before the merge and they were made;
+    the rest waits in `docs/reviews_2026-12-06/deferred.md`, listed by task, with the final review's sorting.
+
+**Not done, and why**
+
+- **Nothing of this has run on Windows or on a real graphics card.** Frame rates, the first drawing of a place,
+  what Windows does when a file is held open during a rename, and the three `.bat` files are all still
+  unmeasured. "Next up" 6 says what to run first.
+- **Findings of the three reviews that no task took up** (none was promised by the plan): phase 1 finding 3
+  beyond decision 12 above, and its six minors; phase 2 M3, first sentence (no test covers the `boss_dead`
+  hook, `quit`, or the stall wiring); bug hunt 6, 7 (a power cut can take the save and its copy together: the
+  engine flushes nothing), 9, 10 and 11. They are in `docs/reviews_2026-12-06/` as written.
+- **Video memory still depends on the places before.** The game's caches outlive a place
+  (`Assets._tex_cache` is never emptied; the GearRig, Fx and FxParts statics), so a full run reads the long
+  session (the Mines 1223 MB) and a place alone does not (1104 MB). Not a fault: a note for whoever reads a
+  single place's number.
+- **The first drawing of a place is recorded nowhere** since the play log stopped counting the two frames
+  after a place is built as stalls. A freeze right after a loading screen leaves no line.
+- **`tools/ci/perf_shots.sh repeat` with its defaults** (all seven places, about 65 minutes by the sum of its
+  parts) has not been run as one command: the machine restarted five times that night. It ran end to end on
+  two places, and all seven places ran with and without stills as two runs of their own.
+- **The Drive folder and the models branch.** The Drive folder is refreshed right after this commit (its
+  `START_HERE.md` names the commit it holds). The branch `models` is as it was: no model changed.
+
+**What the next AI must know**
+
+1. **A `SceneTreeTimer` made after a long frame is spent in that same frame.** The tree serves its timers
+   with the frame's step, and a frame's step is how long the frame before took. `Sfx.hush()` kept its 0.2 s by
+   such a timer, so a quit right after a hitch gave the mixer 4 ms and the music was left behind at exit.
+   It now waits on the real clock and for two frames. Do not time anything that must last by a timer made
+   after heavy work.
+2. **The engine's occlusion culling works on the count of frames drawn.** It shifts its test by one of nine
+   offsets (`Engine.get_frames_drawn() % 9`) and goes on drawing for nine frames whatever passed once. So the
+   same scene, frame for frame, is drawn with or without a room behind walls depending on how many frames the
+   program has drawn. That, and nothing in the game, is why the probe read the Mines differently after other
+   places (the log of 2 December says "and so does a place probed alone": that was wrong). The size of the
+   occlusion buffer comes from the machine's thread count, so triangle counts taken here are those of a
+   two-thread machine: with the buffer of eight threads, set by hand, the Mines' view read a million fewer.
+3. **Run the scene `playlog` only through `tools/ci/playlog_test.sh`.** Alone, its test `unwritten` says
+   FAILED by design (it needs the runner's file size limit).
+4. **Two older sentences of this file are no longer the state of things**: decision 7 of 2 December (the exit
+   suite's mutants "break the silence itself, not the ways out": two of them now break ways out), and "no
+   test proves the sounds were silenced" (every self-played run prints `EXIT TEST hushed`).
+5. **Before the first run of this line's game on the owner's PC, copy the folder
+   `%APPDATA%\\Godot\\app_userdata\\ASHROOT`.** The PC line's game keeps its save there under the same name, and
+   this line's game reads and rewrites it.
+6. **The scene `perf` never ends when a script fails to compile** (its time limit is lifted before the probe
+   starts). On the PC the window then stays open; closing it by hand makes `perf_test.bat` say the run was
+   cut short.
+7. **A software-rendered run that is killed leaves its display server behind, and that goes on holding the
+   lock that keeps two Godots apart** in this workspace (`pkill -f 'Xvfb .*1280x720x24'`).
+8. **A scanner or a backup program on the PC may hold the save for a moment at a quit.** The play log then
+   shows `save_trouble` with the step, and the next launch says "stranded" and reads the newest save. If that
+   shows in the owner's first log, it is this, not a lost save.
 
 ### 6 December 2026 · Claude, cloud session · `main`, and the open branch `claude/review-fixes`
 
