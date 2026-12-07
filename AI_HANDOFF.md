@@ -87,7 +87,7 @@ time: two ran it out of memory.
 | Reviews | `docs/reviews_2026-12-06/`: three reviews of the cloud line's three branches by second readers, word for word. |
 | Tests that travel with the project | `tools/ci/` and `tools/tex_modes.py` (see the table above). |
 | The cloud workspace's helper scripts | `workspace_scripts/`: the test battery, the packing scripts and the model pipeline, as they are. Not portable yet. |
-| Google Drive folder (owner's account, private) | "ASHROOT - Godot 4.7.2 third-person build": `START_HERE.md`, this file, the baseline's code and documents, the plans, and a zip of every file added or changed since the baseline. |
+| Google Drive folder (owner's account, private) | "ASHROOT - Godot 4.7.2 third-person build": `START_HERE.md`, this file, the baseline's code and documents, the plans, and a zip of the files added or changed since the baseline: no 3D models, and since 7 December without the 16 changed pictures under `docs/screenshots/`, which make it larger than one upload to that folder can be. |
 | PC line | Drive folder "Claude handoff - ASHROOT and Lumen Rig" holds its HANDOFF document. |
 | Raw Meshy downloads | cloud workspace only, `/home/claude/dl` (3.6 GB). Their download links have lapsed. Not backed up anywhere yet. |
 | Full-game archives of the baseline | four zip parts, 1.24 GB. Sent to the owner in chat on 16 November; on the PC according to its HANDOFF document. They do not hold phase 1. |
@@ -199,12 +199,14 @@ list is newer.
 The owner's words of 6 December stood: "continue work with as many agents as you need". This entry is the
 second half of that work: the plan `docs/plans_2026-12-06/review_fixes.md` carried out to its end and merged.
 Nine tasks (seven planned, two found on the way), each built test-first by one agent and read by a second
-before the next began, then one review of the whole branch and one wave of fixes after it. Four restarts of
+before the next began, then one review of the whole branch and one wave of fixes after it. Five restarts of
 the cloud machine on the way lost nothing.
 
 **Commits** on `main`, on top of `7510ec9`: `773b874` (the branch merged), `35369a2` (the last wave of fixes
-merged), `5f98354` (the rest of task 9 merged) and the commit that closes the merge with this entry. The
-branch's own commits, by
+merged), `5f98354` (the rest of task 9 merged) and `63d36e9`, which closed the merge with this entry. One
+commit after it corrects documents only: two paths in this entry that were written with doubled backslashes,
+the count of restarts above, the row about the Drive folder, and the size of the download in `README.md`
+(measured again: 86.6 MB for the game alone). The branch's own commits, by
 task (`git log 4923934..main --no-merges` lists them):
 
 1. *A save cannot be lost at the edges* (`4147093`, `f2a0c83`, `ad2ef85`, and in the last wave `aeeb477`).
@@ -285,7 +287,7 @@ that were made on the owner's behalf.
    FAILED once, on record. If wrong: a rule that stops failing goes unnoticed. It is first on "Next up" 14.
 8. The three `.bat` files are accepted on reading alone: two reviewers walked every case through them line by
    line. Nothing of them has run on Windows, and the stand-in for Godot that `bat_test.bat` compiles has never
-   been compiled. If wrong: a `.bat` that misbehaves on the owner's PC; `tools\\ci\\bat_test.bat` is how to
+   been compiled. If wrong: a `.bat` that misbehaves on the owner's PC; `tools\ci\bat_test.bat` is how to
    find out, and its first three cases test the three things about `cmd.exe` the files rest on.
 9. `perf_test.bat` also counts script errors and tells in plain words whether the gate said ok or FAILED
    (beyond what the review asked). If wrong: a few lines of a file nobody here can run.
@@ -321,8 +323,10 @@ that were made on the owner's behalf.
 - **`tools/ci/perf_shots.sh repeat` with its defaults** (all seven places, about 65 minutes by the sum of its
   parts) has not been run as one command: the machine restarted five times that night. It ran end to end on
   two places, and all seven places ran with and without stills as two runs of their own.
-- **The Drive folder and the models branch.** The Drive folder is refreshed right after this commit (its
-  `START_HERE.md` names the commit it holds). The branch `models` is as it was: no model changed.
+- **The Drive folder and the models branch.** The Drive folder is refreshed right after the last commit of
+  this entry (its `START_HERE.md` names the commit it holds). Its zip of changed files leaves out the 16
+  changed pictures under `docs/screenshots/` (4.5 MB): with them it is larger than one upload to that folder
+  can be. They are on GitHub. The branch `models` is as it was: no model changed.
 
 **What the next AI must know**
 
@@ -344,7 +348,7 @@ that were made on the owner's behalf.
    suite's mutants "break the silence itself, not the ways out": two of them now break ways out), and "no
    test proves the sounds were silenced" (every self-played run prints `EXIT TEST hushed`).
 5. **Before the first run of this line's game on the owner's PC, copy the folder
-   `%APPDATA%\\Godot\\app_userdata\\ASHROOT`.** The PC line's game keeps its save there under the same name, and
+   `%APPDATA%\Godot\app_userdata\ASHROOT`.** The PC line's game keeps its save there under the same name, and
    this line's game reads and rewrites it.
 6. **The scene `perf` never ends when a script fails to compile** (its time limit is lifted before the probe
    starts). On the PC the window then stays open; closing it by hand makes `perf_test.bat` say the run was
