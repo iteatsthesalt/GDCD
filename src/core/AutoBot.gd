@@ -163,8 +163,16 @@ func _run_scene() -> void:
 			# what each place asks of a graphics card, against a budget (see PerfProbe)
 			limit = 1.0e9          # the probe ends itself; on a slow card the 90 s test limit would cut it short
 			main.close_all()
-			main.life = Save.begin_life(being)
+			# as the heaviest being (PerfProbe.BEING), unless --at-being= names another
+			main.life = Save.begin_life(PerfProbe.being_for(OS.get_cmdline_user_args()))
 			await PerfProbe.run(self)
+		"perfrules":
+			# the load probe's own tests, without a renderer: the gate fails on placeholders, and the being it
+			# measures as is the heaviest, it knows when a place did not come, and it judges the frame rate on the
+			# views, not on the frames just after loading (see PerfProbe.rules)
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await PerfProbe.rules(self)
 		"shadowrules":
 			# what casts shadows at each graphics setting, in the town and on a floor (see ShadowRules)
 			main.close_all()
@@ -198,12 +206,47 @@ func _run_scene() -> void:
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 			await get_tree().create_timer(3.0, true, false, true).timeout
 			say("STILL RUNNING three seconds after the window was closed")
+		"quitpaused":
+			# the same moment, left the way a player gets to Quit: through the pause menu, which pauses the game
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await main.enter_floor(1)
+			await _wait(4.0)
+			main.push(Screens.pause(main))
+			if not get_tree().paused:
+				say("NOT PAUSED by the pause menu: this scene cannot test what it is for")
+			else:
+				say("quit from the menu, the game paused")
+				main.quit_game()
+				await get_tree().create_timer(3.0, true, false, true).timeout
+				say("STILL RUNNING three seconds after Quit was chosen in the pause menu")
+			main.close_all()        # unpaused, so that a way out held up by the pause can still end the game
 		"quitbot":
 			# the same moment, left the way every self-test ends: by the bot's own quit below
 			main.close_all()
 			main.life = Save.begin_life(being)
 			await main.enter_floor(1)
 			await _wait(4.0)
+		"quitlong":
+			# the same moment, but the bot quits right after a hitch: one frame made long on purpose, and in the
+			# frame after it the silence before quitting must still last its moment, in real time and in frames
+			# (see Sfx.hush). It is the bot's own way out that is measured, so that the engine's report at exit
+			# is about this silence too.
+			main.close_all()
+			main.life = Save.begin_life(being)
+			await main.enter_floor(1)
+			await _wait(4.0)
+			OS.delay_msec(400)
+			await _frames(1)
+			say("scene done")
+			var began: int = Time.get_ticks_msec()
+			var from_frame: int = Engine.get_process_frames()
+			await _quit()          # the silence, then the game is asked to quit: it ends with this frame
+			var took: int = Time.get_ticks_msec() - began
+			var frames: int = Engine.get_process_frames() - from_frame
+			say("EXIT TEST after_long_frame: in the frame after a frame of 400 ms the silence lasted %d ms and %d frames (%d ms and 2 frames asked for) -> %s" % [
+				took, frames, int(Sfx.HUSH_S * 1000.0), "ok" if took >= int(Sfx.HUSH_S * 1000.0) and frames >= 2 else "FAILED"])
+			return
 		"hush":
 			# the silence before quitting, by its own rules (see Sfx.hush)
 			main.close_all()
@@ -566,6 +609,7 @@ func _ready() -> void:
 			scene_floor = int(a.split("=")[1])
 	Save.settings["fullscreen"] = false
 	start_mode = int(Save.settings.get("mode", 0))
+	Sfx.tree_exiting.connect(_say_hushed)
 	print("[AT] autotest start limit=", limit, " shots=", shots_dir, " being=", being, " seed=", Save.world["seed"], " speed=", speed)
 
 
@@ -833,9 +877,9 @@ func _hush_test() -> void:
 	var after: int = _sounding()
 	say("EXIT TEST silence: %d players sounding before the hush (music, the cave, a blow, a slam), %d after -> %s" % [before, after,
 		"ok" if before >= 4 and after == 0 else "FAILED"])
-	# the timer counts whole frames, so it can fire up to a frame short of what was asked for
-	say("EXIT TEST moment: the mixer was given %d ms of real time to let go (%d asked for; at least half of that) -> %s" % [took,
-		int(Sfx.HUSH_S * 1000.0), "ok" if took >= int(Sfx.HUSH_S * 500.0) else "FAILED"])
+	# the silence is kept by the real clock, so all of what was asked for
+	say("EXIT TEST moment: the mixer was given %d ms of real time to let go (%d asked for, all of it) -> %s" % [took,
+		int(Sfx.HUSH_S * 1000.0), "ok" if took >= int(Sfx.HUSH_S * 1000.0) else "FAILED"])
 	Sfx.play("swing")
 	Sfx.play_at("hurt", at)
 	Sfx.music("mus_town")
@@ -854,6 +898,14 @@ func _quit() -> void:
 	set_physics_process(false)
 	await Sfx.hush()
 	get_tree().quit()
+
+
+## Every way out silences every sound before the engine takes the game down. Whether it did is read at the
+## moment Sfx leaves the tree, as the engine takes the game down and before its own report at exit (see
+## tools/ci/exit_test.sh). Every self-played run and scene prints this line.
+func _say_hushed() -> void:
+	say("EXIT TEST hushed: Sfx left the tree %s -> %s" % ["hushed" if Sfx._hushed else "NOT hushed",
+		"ok" if Sfx._hushed else "FAILED"])
 
 
 ## A foe the bot itself puts on a floor for one of its tests, awake. Reading its model is the test's doing

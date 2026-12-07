@@ -7,6 +7,13 @@ extends RefCounted
 
 const KINDS := ["off", "dual", "cube"]          # cheapest first
 const NAMES := ["Low", "Medium", "High"]
+## The tests all() runs: plans, kinds, the town and a floor at each of the three settings, the grown town. A test
+## that stops with an error prints no line, so "all" says ok only when every one of them printed its own.
+const TESTS := 9
+## The least reach of the sun's shadow wherever it casts one, in metres: the 30 m of the plan of 29 November
+## 2026 (docs/plans_2026-11-29/2_continuation_plan.txt). The stills showed no loss at 30 m; nothing shorter was
+## ever looked at, and a shadow that ends a few metres from the camera would pass every other test.
+const LEAST_REACH := 30.0
 
 static var failed := 0
 static var ran := 0
@@ -26,7 +33,8 @@ static func _is_kind(light: OmniLight3D, kind: String) -> bool:
 	return light.shadow_enabled and light.omni_shadow_mode == mode
 
 
-## The plans themselves: well formed, Low casts nothing, and no setting casts less than the one below it.
+## The plans themselves: well formed, Low casts nothing, no setting casts less than the one below it, High casts
+## the sun's, the lantern's and the lamps' shadows, and the sun's reaches at least LEAST_REACH wherever it casts.
 static func plans(bot) -> void:
 	var notes := PackedStringArray()
 	var wrong := PackedStringArray()
@@ -44,6 +52,10 @@ static func plans(bot) -> void:
 		elif q > 0 and (passes < int(before["sun_passes"]) or KINDS.find(lantern) < KINDS.find(String(before["lantern"]))
 				or KINDS.find(lamps) < KINDS.find(String(before["lamps"]))):
 			wrong.append("%s casts less than %s" % [NAMES[q], NAMES[q - 1]])
+		elif q == 2 and (passes == 0 or lantern == "off" or lamps == "off"):
+			wrong.append("High does not cast the sun's, the lantern's and the lamps' shadows")
+		if passes > 0 and reach < LEAST_REACH:
+			wrong.append("%s's sun shadow reaches %.1f m, less than %d" % [NAMES[q], reach, int(LEAST_REACH)])
 		notes.append("%s: sun in %d passes to %d m, lantern %s, lamps %s" % [NAMES[q], passes, int(reach), lantern, lamps])
 		before = p
 	if Level.shadow_plan(-5) != Level.shadow_plan(0) or Level.shadow_plan(9) != Level.shadow_plan(2):
@@ -137,4 +149,5 @@ static func all(bot) -> void:
 	place(bot, "town_grown", 2)
 	Save.world["hub_tier"] = tier_before
 	Save.settings["quality"] = keep
-	bot.say("SHADOW TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])
+	bot.say("SHADOW TEST all: %d of %d run, %d failed%s -> %s" % [ran, TESTS, failed,
+		"" if ran == TESTS else " (%d gave no line)" % (TESTS - ran), "ok" if failed == 0 and ran == TESTS else "FAILED"])

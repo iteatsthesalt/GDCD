@@ -34,7 +34,8 @@ LOG = [
 ]
 
 # Two heroes: one ends on floor 0 and the other fights on (no new life, so the player is still down there);
-# then the last one ends on floor 1 and, half a minute of ending later, a new life rises at the surface.
+# then the last one ends on floor 1 and, after half a minute of the death and rise screens, a new life rises at
+# the surface. Those screens are no place: half a minute on floor 1 was played.
 DEATHS = [
     {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-02 13:00:00", "save": "ok"},
     {"t": 1.0, "kind": "life_begin", "being": "knight"},
@@ -48,17 +49,110 @@ DEATHS = [
     {"t": 242.0, "kind": "quit"},
 ]
 
+# A flag in the town, then the Dive; a flag in the Dive, then floor 3. Each flag is where it was pressed.
+FLAG_PLACE = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-02 14:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 30.0, "kind": "flag", "floor": -1, "hp": 100.0, "x": 1.0, "z": 2.0, "png": ""},
+    {"t": 60.0, "kind": "dive_enter", "depth": 1, "biome": "mine", "build_ms": 600, "load_ms": 500, "files": []},
+    {"t": 90.0, "kind": "flag", "floor": -1, "hp": 80.0, "x": 3.0, "z": 4.0, "png": ""},
+    {"t": 120.0, "kind": "floor_enter", "floor": 3, "name": "Deep", "build_ms": 900, "load_ms": 800, "files": []},
+    {"t": 180.0, "kind": "quit"},
+]
+
+# Two sessions in one file. The first ends without a quit line (a crash): five minutes, its last line at 300 s.
+# The second, a newer version, is quit after seven minutes. Each has a flag at 300 s. The second writes a kind
+# the report does not sum up (the second hero woken).
+SESSIONS = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-03 10:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 300.0, "kind": "flag", "floor": -1, "hp": 100.0, "x": 1.0, "z": 2.0, "png": ""},
+    {"t": 0.0, "kind": "launch", "version": "1.2.0", "when": "2026-12-03 11:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 300.0, "kind": "flag", "floor": -1, "hp": 90.0, "x": 5.0, "z": 6.0, "png": ""},
+    {"t": 400.0, "kind": "companion_wake", "being": "knight", "load_ms": 300, "files": []},
+    {"t": 420.0, "kind": "quit"},
+]
+
+# A minute on floor 0, then ten at the title (where a long frame is written with floor -1, as in the town).
+TITLE = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-03 12:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 62.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 122.0, "kind": "title_enter"},
+    {"t": 300.0, "kind": "stall", "ms": 400, "floor": -1},
+    {"t": 722.0, "kind": "quit"},
+]
+
+# Written by an older game: the frame floor 0 was built in is written as a stall at the floor_enter's own time.
+# Later on that floor one frame really stalls.
+BUILD_FRAME = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-03 13:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 62.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 62.0, "kind": "stall", "ms": 812, "floor": 0},
+    {"t": 90.0, "kind": "stall", "ms": 300, "floor": 0},
+    {"t": 122.0, "kind": "quit"},
+]
+
+# A first session of 11.1 minutes cut off in the middle of its last line; the next launch is glued to it.
+# Then a second session of 11.1 minutes.
+CUT_FIRST = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-03 14:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 666.0, "kind": "hit_taken", "by": "Goblin Scout", "amount": 5.0, "floor": -1, "who": "knight"},
+]
+CUT_TORN = '{"t": 666.5, "kind": "stall", "ms'
+CUT_SECOND = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-03 15:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 666.0, "kind": "quit"},
+]
+
+# A save whose writing had trouble: the step named is the one where a copy of the save from before could not be
+# kept, which the game writes though the new save itself landed. Nothing says the save was lost.
+SAVE_WRITE = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-03 16:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 100.0, "kind": "save_trouble", "status": "not_written", "step": "keep the save from before"},
+    {"t": 120.0, "kind": "quit"},
+]
+
+# A hero dies on floor 0 and nothing after says play went on (no blow, boss or place) until the title ten minutes
+# later: the last hero's death and its screens, or a second hero who played on unhit. The log cannot tell which.
+DEATH_GUESS = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-03 17:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 62.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 92.0, "kind": "death", "killer": "Goblin Scout", "floor": 0, "lived_s": 90, "who": "Sable"},
+    {"t": 692.0, "kind": "title_enter"},
+    {"t": 702.0, "kind": "quit"},
+]
+
 failed = 0
 ran = 0
 
 
 def report(log):
     """Write the lines as a play log, run the report on it; returns the finished process."""
+    return report_text("".join(json.dumps(e) + "\n" for e in log))
+
+
+def report_text(text):
+    """Run the report on a play log written exactly as given (a torn line, say)."""
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "ashroot_playlog.jsonl")
         with open(path, "w", encoding="utf-8") as f:
-            for e in log:
-                f.write(json.dumps(e) + "\n")
+            f.write(text)
         return subprocess.run([sys.executable, REPORT, path], capture_output=True, text=True)
 
 
@@ -135,12 +229,67 @@ def main():
     ok("save_trouble", len(trouble) == 1 and "restored" in trouble[0] and "ashroot_save.broken_20261202_120000.json" in trouble[0],
        trouble[0].strip() if trouble else "not said")
 
-    # a death does not move the player (the other hero may fight on); a new life rises at the surface
+    # a death does not move the player (the other hero may fight on); a new life rises at the surface; the death
+    # and rise screens between the last hero's death and the new life are no place's time
     text = report(DEATHS).stdout
     got = minutes_of(text, ("town", "floor 0", "floor 1"))
     both = section(text, "Deaths")
-    ok("deaths", got == {"town": 2.0, "floor 0": 1.0, "floor 1": 1.0} and both and both[0].rstrip().endswith(": 2"),
-       "town %(town).1f, floor 0 %(floor 0).1f, floor 1 %(floor 1).1f (2, 1 and 1 were played)" % got + "; %s" % (both[0].strip() if both else "no deaths said"))
+    ok("deaths", got == {"town": 2.0, "floor 0": 1.0, "floor 1": 0.5} and both and both[0].rstrip().endswith(": 2"),
+       "town %(town).1f, floor 0 %(floor 0).1f, floor 1 %(floor 1).1f (2, 1 and 0.5 were played)" % got + "; %s" % (both[0].strip() if both else "no deaths said"))
+
+    # a flag is where it was pressed, not where the log ends up
+    rows = section(report(FLAG_PLACE).stdout, "Flags")[1:]
+    ok("flag_place", len(rows) == 2 and "town" in rows[0] and "Dive" not in rows[0] and "the Dive" in rows[1] and "floor 3" not in rows[1],
+       " | ".join(r.strip() for r in rows) or "no flag rows")
+
+    # each session is said, and how it ended; each flag says which session it is from
+    text = report(SESSIONS).stdout
+    first = [line for line in text.splitlines() if "2026-12-03 10:00:00" in line]
+    second = [line for line in text.splitlines() if "2026-12-03 11:00:00" in line]
+    rows = section(text, "Flags")[1:]
+    other = [line for line in text.splitlines() if "companion_wake" in line]
+    ok("sessions", len(first) == 1 and "1.1.0" in first[0] and "5.0 minutes" in first[0] and "without quit" in first[0]
+       and len(second) == 1 and "1.2.0" in second[0] and "7.0 minutes" in second[0] and "without quit" not in second[0]
+       and len(rows) == 2 and "session 1" in rows[0] and "session 2" in rows[1]
+       and len(other) == 1 and re.search(r"companion_wake\D*1\b", other[0]) is not None,
+       "first [%s]; second [%s]; flags [%s]; other kinds [%s]" % (
+           first[0].strip() if first else "", second[0].strip() if second else "",
+           " | ".join(r.strip() for r in rows), other[0].strip() if other else ""))
+
+    # the title is no floor: its time is not the last floor's, and a long frame there is not the town's
+    text = report(TITLE).stdout
+    got = minutes_of(text, ("floor 0",))
+    town_stall = row(section(text, "Stalls"), "town")
+    ok("title", got["floor 0"] == 1.0 and town_stall == "",
+       "floor 0 %.1f minutes (1 was played); a stall in the town [%s]" % (got["floor 0"], town_stall.strip()))
+
+    # the frame an older game built a place in is the game's own work, not a stall in play
+    stalls = section(report(BUILD_FRAME).stdout, "Stalls")
+    floor0 = row(stalls, "floor 0")
+    ok("build_frame", re.match(r"\s*floor 0\s+1, the longest 300 ms", floor0) is not None,
+       "floor 0 [%s] (one stall of 300 ms in play)" % floor0.strip())
+
+    # a session cut in its last line, then a new launch glued to it: two sessions
+    text = report_text("".join(json.dumps(e) + "\n" for e in CUT_FIRST) + CUT_TORN
+                       + "".join(json.dumps(e) + "\n" for e in CUT_SECOND)).stdout
+    count = re.search(r"sessions: (\d+)", text)
+    second = [line for line in text.splitlines() if "2026-12-03 15:00:00" in line]
+    ok("cut_then_launch", count is not None and count.group(1) == "2" and len(second) == 1 and "11.1 minutes" in second[0],
+       "sessions: %s; the second [%s]" % (count.group(1) if count else "?", second[0].strip() if second else ""))
+
+    # trouble while writing the save is said as that, with its step, and not as a save lost or unread at launch
+    trouble = [line for line in report(SAVE_WRITE).stdout.splitlines() if "save" in line.lower() and ("trouble" in line.lower() or "could not" in line.lower())]
+    ok("save_write", len(trouble) == 1 and "while saving" in trouble[0] and "keep the save from before" in trouble[0]
+       and "could not be read" not in trouble[0] and "lost" not in trouble[0] and "not written" not in trouble[0].replace("_", " "),
+       trouble[0].strip() if trouble else "not said")
+
+    # time taken out of a place because a death was guessed to be the last hero's is said, as a guess
+    text = report(DEATH_GUESS).stdout
+    got = minutes_of(text, ("floor 0",))
+    guess = [line for line in section(text, "Minutes in each place") if "after a death" in line]
+    ok("death_guess", got["floor 0"] == 0.5 and len(guess) == 1 and "10.0" in guess[0] and "guess" in guess[0]
+       and "second hero" in guess[0],
+       "floor 0 %.1f; [%s]" % (got["floor 0"], guess[0].strip() if guess else "the ten minutes after the death are said nowhere"))
 
     print("REPORT TEST all: %d run, %d failed -> %s" % (ran, failed, "ok" if failed == 0 else "FAILED"))
     return 1 if failed else 0

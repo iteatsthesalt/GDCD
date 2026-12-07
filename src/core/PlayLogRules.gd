@@ -7,6 +7,7 @@ extends RefCounted
 
 static var failed := 0
 static var ran := 0
+static var left_out: Array = []          # tests this run could not make, by name and why (see the summary line)
 
 
 static func _ok(bot, test: String, good: bool, detail: String) -> void:
@@ -16,6 +17,13 @@ static func _ok(bot, test: String, good: bool, detail: String) -> void:
 	bot.say("PLAY TEST %s: %s -> %s" % [test, detail, "ok" if good else "FAILED"])
 
 
+## A test this run was told it cannot make. It is neither ok nor FAILED, is not counted as run, and the summary
+## names it.
+static func _left_out(bot, test: String, why: String) -> void:
+	left_out.append("%s (%s)" % [test, why])
+	bot.say("PLAY TEST %s: left out, not run: %s" % [test, why])
+
+
 ## Every line of the log as written to disk, oldest first. A line that is not JSON comes back as {}.
 static func read_log() -> Array:
 	var out: Array = []
@@ -23,6 +31,66 @@ static func read_log() -> Array:
 		var d = JSON.parse_string(line)
 		out.append(d if d is Dictionary else {})
 	return out
+
+
+const FULL_PATH := "user://playlog_full_test.bin"
+const FULL_MB_MAX := 40          # tools/ci/playlog_test.sh limits a file to 32 MB; past this, there was no limit
+
+
+## A file as a full disk leaves it: filled up to the largest size a file may have here (tools/ci/playlog_test.sh
+## sets it with ulimit -f, and has a write past it fail instead of stopping the game), then opened again for one
+## more line, which it will take into its buffer and never write. Null when no limit was met within FULL_MB_MAX.
+static func _full_file() -> FileAccess:
+	var path := FULL_PATH
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return null
+	var chunk := PackedByteArray()
+	chunk.resize(1 << 20)
+	var full := false
+	for i in FULL_MB_MAX:
+		var before: int = f.get_length()
+		f.store_buffer(chunk)
+		f.flush()
+		if f.get_length() < before + chunk.size():
+			full = true
+			break
+	f = null          # closed: a fresh handle has an empty buffer that takes the next line
+	if not full:
+		DirAccess.remove_absolute(path)
+		return null
+	var again := FileAccess.open(path, FileAccess.READ_WRITE)
+	if again != null:
+		again.seek_end()
+	return again
+
+
+## PLAY TEST unwritten: F9 pressed while the log is a file on a full disk must not say the moment is in the log.
+## `how` is "limit" when the runner set a file size limit; anything else cannot make a full disk and fails.
+static func _unwritten(bot, main, how: String) -> void:
+	var full: FileAccess = _full_file() if how == "limit" else null
+	var full_ready: bool = full != null
+	var said := ""
+	if full_ready:
+		var real_log: FileAccess = PlayLog._file
+		PlayLog._file = full
+		var f9 := InputEventKey.new()
+		f9.physical_keycode = KEY_F9
+		f9.keycode = KEY_F9
+		f9.pressed = true
+		Input.parse_input_event(f9)
+		await bot._frames(3)
+		PlayLog._file = real_log
+		full = null
+		DirAccess.remove_absolute(FULL_PATH)
+		var toasts: Array = main.hud._toasts
+		said = String(toasts[-1][0]) if not toasts.is_empty() else ""
+	var why := "no file size limit was met (run it through tools/ci/playlog_test.sh, which sets one)"
+	if how != "limit":
+		why = "this run was not told how to make a full disk (run it through tools/ci/playlog_test.sh)"
+	_ok(bot, "unwritten", full_ready and said != "" and not said.contains("It is in the play log"),
+		"F9 pressed with a log that cannot be written: %s" % (("it said '%s'" % said) if said != "" else
+			("nothing was said" if full_ready else why)))
 
 
 static func _of(events: Array, kind: String) -> Array:
@@ -36,11 +104,19 @@ static func _of(events: Array, kind: String) -> Array:
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
+	left_out = []
 	var main = bot.main
 	main.close_all()
 	# a life, a floor, a foe
 	main.life = Save.begin_life(bot.being)
+	# the frame the floor is built in is the game's own doing behind the loading screen, not a stall in play
+	var stalls_before: int = _of(read_log(), "stall").size()
 	await main.enter_floor(0)
+	var built_stalls: Array = _of(read_log(), "stall").slice(stalls_before)
+	var entered: Array = _of(read_log(), "floor_enter")
+	var build_ms: int = int(entered[-1].get("build_ms", -1)) if not entered.is_empty() else -1
+	_ok(bot, "own_stall", built_stalls.is_empty(), "the first floor took %d ms to build; stall lines written while it was entered: %d%s" % [
+		build_ms, built_stalls.size(), "" if built_stalls.is_empty() else " (of %s ms)" % ", ".join(PackedStringArray(built_stalls.map(func(e): return str(int(e.get("ms", 0))))))])
 	await bot._frames(6)
 	var hero: Hero = main.hero
 	var foe: Enemy = null
@@ -102,6 +178,31 @@ static func all(bot) -> void:
 	_ok(bot, "menu", found and after_menu == after_key + 1 and main.modals.is_empty(),
 		"the pause menu %s; pressed: %d flag written, %d menu left open" % [
 			"has the button 'Flag this moment (F9)'" if found else "has no flag button", after_menu - after_key, main.modals.size()])
+	# ... and the picture is sharp: the pause blur is gone when it is taken, not still easing out
+	menu = main.push(Screens.pause(main))
+	for i in 240:
+		if main.post.value("blur") > 0.6:
+			break
+		await bot._frames(1)
+	var blur_pressed: float = main.post.value("blur")
+	button = null
+	for b in menu.find_children("*", "Button", true, false):
+		if String((b as Button).text).begins_with("Flag this moment"):
+			button = b
+	var blur_flagged := -1.0
+	if button != null:
+		var flags_before: int = _of(read_log(), "flag").size()
+		button.pressed.emit()
+		for i in 60:
+			await bot._frames(1)
+			if _of(read_log(), "flag").size() > flags_before:
+				blur_flagged = main.post.value("blur")
+				break
+	_ok(bot, "menu_sharp", blur_pressed > 0.6 and blur_flagged >= 0.0 and blur_flagged < 0.05,
+		"the pause blur was %.3f when 'Flag this moment' was pressed; when the flag line was written it was %s" % [
+			blur_pressed, "%.3f" % blur_flagged if blur_flagged >= 0.0 else "never written"])
+	await bot._frames(3)
+	main.close_all()          # had the menu stayed open, the tests below would run paused
 	# a long frame is a stall, a short one is not
 	var stalls: int = _of(read_log(), "stall").size()
 	PlayLog.frame_took(100.0)
@@ -112,6 +213,17 @@ static func all(bot) -> void:
 	_ok(bot, "stall", after_short == stalls and all_stalls.size() == stalls + 1 and int(last_stall.get("ms", 0)) == 300 and int(last_stall.get("floor", -9)) == 0,
 		"a frame of 100 ms wrote %d line, one of 300 ms wrote %d, with ms %d and floor %d" % [
 			after_short - stalls, all_stalls.size() - after_short, int(last_stall.get("ms", 0)), int(last_stall.get("floor", -9))])
+	# the frame a flag saves its picture in is the game's own work, not a stall; the frame after is watched again.
+	# Both frames are fed to the watch by hand as 300 ms long, as a slow disk would make them, so that this holds
+	# whatever saving a picture takes here (no time at all without a renderer)
+	var before_flag: int = _of(read_log(), "stall").size()
+	PlayLog.flag("own frame")
+	PlayLog.frame_took(300.0)
+	var flag_frame: int = _of(read_log(), "stall").size() - before_flag
+	PlayLog.frame_took(300.0)
+	var next_frame: int = _of(read_log(), "stall").size() - before_flag - flag_frame
+	_ok(bot, "flag_frame", flag_frame == 0 and next_frame == 1, "a flag's own frame of 300 ms wrote %d stall line; the frame after, also 300 ms, wrote %d" % [
+		flag_frame, next_frame])
 	# a model read from disk in the middle of play is a hitch: it is written down with its name
 	Assets.reads.append({"file": "self_test_model.glb", "ms": 321})
 	await bot._frames(2)
@@ -120,6 +232,38 @@ static func all(bot) -> void:
 		if String(e.get("file", "")) == "self_test_model.glb" and int(e.get("ms", 0)) == 321 and int(e.get("floor", -9)) == 0:
 			named = true
 	_ok(bot, "model_read", named and Assets.reads.is_empty(), "a model that took 321 ms to read in play: %s" % ("written with its name, its time and the floor" if named else "not written"))
+	# a second game writing to the same log at the same time: its line is kept, not written over by this game's next
+	var other := FileAccess.open(PlayLog.path, FileAccess.READ_WRITE)
+	var opened: bool = other != null
+	if opened:
+		other.seek_end()
+		other.store_line("{\"t\":0,\"kind\":\"other\"}")          # shorter than this game's next line
+		other.close()
+	PlayLog.event("self_test")
+	var theirs := -1
+	var ours := -1
+	var torn := 0
+	var lines: Array = read_log()
+	for i in lines.size():
+		var kind := String(lines[i].get("kind", ""))
+		if lines[i].is_empty():
+			torn += 1
+		elif kind == "other":
+			theirs = i
+		elif kind == "self_test":
+			ours = i
+	_ok(bot, "two_writers", opened and theirs >= 0 and ours > theirs and torn == 0,
+		"a line added through a second handle is %s; this game's next line is %s; %d lines not readable" % [
+			"kept" if theirs >= 0 else ("lost" if opened else "not added (the log could not be opened twice)"),
+			"after it" if ours > theirs and theirs >= 0 else ("written" if ours >= 0 else "missing"), torn])
+	# a log that cannot be written (a full disk): F9 does not say the moment is in it. A full disk takes a line into
+	# the file's buffer and then refuses it; tools/ci/playlog_test.sh says how this run can make one
+	# (PLAYLOG_FULL_DISK: "limit", a file size limit to fill a file up to; "none", the picture run, which has none)
+	var how := OS.get_environment("PLAYLOG_FULL_DISK")
+	if how == "none":
+		_left_out(bot, "unwritten", "it needs a full disk, made with a file size limit the software renderer cannot run under")
+	else:
+		await _unwritten(bot, main, how)
 	# the end of the life
 	var foe_name := String(foe.display_name)
 	var most: float = float(hero.max_hp)
@@ -130,6 +274,17 @@ static func all(bot) -> void:
 		hero.take_damage(1.0e6, foe)
 		await bot._frames(2)
 	await bot._frames(4)
+	# the floor plays on for a moment after the last hero has fallen: a model read then is still a hitch there
+	var dead_state: String = String(main.state)
+	var playing: bool = main.in_play()
+	Assets.reads.append({"file": "self_test_after_death.glb", "ms": 123})
+	await bot._frames(2)
+	var dead_read := false
+	for e in _of(read_log(), "model_read"):
+		if String(e.get("file", "")) == "self_test_after_death.glb" and int(e.get("floor", -9)) == 0:
+			dead_read = true
+	_ok(bot, "dead_read", not hero.alive and not playing and dead_read,
+		"a model read on the floor after the hero fell (the game's state: %s): %s" % [dead_state, "written" if dead_read else "not written"])
 	# what the log says
 	var events: Array = read_log()
 	var want := ["launch", "life_begin", "floor_enter", "hit_taken", "flag", "death"]
@@ -186,4 +341,5 @@ static func all(bot) -> void:
 			shown_v = words.substr(words.rfind(" v") + 2).strip_edges()
 	_ok(bot, "version", project_v != "" and logged_v == project_v and shown_v == project_v,
 		"the project is version %s; the launch line says %s; the title screen shows %s" % [project_v, logged_v, shown_v if shown_v != "" else "none"])
-	bot.say("PLAY TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])
+	var gaps := "" if left_out.is_empty() else ", %d left out: %s" % [left_out.size(), "; ".join(PackedStringArray(left_out))]
+	bot.say("PLAY TEST all: %d run, %d failed%s -> %s" % [ran, failed, gaps, "ok" if failed == 0 else "FAILED"])

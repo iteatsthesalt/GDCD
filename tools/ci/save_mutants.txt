@@ -2,11 +2,19 @@
 # One a line: file | the SAVE TEST that must then say FAILED | the sed expression that breaks the rule.
 src/autoload/Save.gd|no_save|s/^\t\treturn "none"$/\t\treturn "ok"/
 src/autoload/Save.gd|roundtrip|s/f\.store_string(JSON\.stringify(data, "\\t"))/f.store_string(JSON.stringify({"world": data["world"]}, "\\t"))/
-src/autoload/Save.gd|backup|s/^\t\tDirAccess\.rename_absolute(path, path + "\.bak")$/\t\tpass/
-src/autoload/Save.gd|damaged|s/^\t\t_set_aside(path)$/\t\tpass/
+src/autoload/Save.gd|roundtrip|s/^\t\tif base\.has(k) and typeof/\t\tif k == "seed":\n\t\t\tcontinue\n&/
+src/autoload/Save.gd|backup|s/^\t\tif not room or DirAccess\.rename_absolute(path, backup) != OK:$/\t\tif true:/
+src/autoload/Save.gd|damaged|s/^\tif FileAccess\.file_exists(path) and not _set_aside(path):$/\tif false:/
 src/autoload/Save.gd|damaged|s/^\tparsed = _parse(backup)$/\tparsed = null/
-src/autoload/Save.gd|heals|s/^\tDirAccess\.rename_absolute(fresh_copy, path)$/\tpass/
-src/autoload/Save.gd|unreadable|s/^\t\t_set_aside(backup)$/\t\tpass/
+src/autoload/Save.gd|heals|s/^\tif DirAccess\.rename_absolute(fresh_copy, path) != OK:$/\tif false:/
+src/autoload/Save.gd|unreadable|s/^\tif FileAccess\.file_exists(backup) and not _set_aside(backup):$/\tif false:/
+src/autoload/Save.gd|held|s/^\t\telif not _set_aside(held):$/\t\telif false:/
+src/autoload/Save.gd|held|s/^\t\tleft_in_place\.append(backup)$/\t\tpass/
+src/autoload/Save.gd|backup_held|s/^\t\t\t_write_failed("keep the save from before")$/\t\t\treturn/
+src/core/Main.gd|nothing_kept|s/^\telif Save\.last_set_aside != "":$/\telif true:/
+src/autoload/Save.gd|never_overwritten|s/^\tif FileAccess\.file_exists(path) and _parse(path) == null and not _set_aside(path):$/\tif false:/
+src/autoload/Save.gd|interrupted|s/^\t\tif stranded != null:$/\t\tif false:/
+src/autoload/Save.gd|write_fails|s/^\t_dirty = true  *# waiting/\t_dirty = false # waiting/
 src/autoload/Save.gd|closing|s/what == NOTIFICATION_WM_CLOSE_REQUEST or //
 src/core/Main.gd|notice|s/^\tsave_notice()$/\tpass/
 src/core/Main.gd|notice|s/^\tSave\.load_status = "ok"$/\tpass/

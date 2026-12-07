@@ -2,11 +2,18 @@
 # The play log's self-tests (src/core/PlayLogRules.gd, scene "playlog").
 #
 #   tools/ci/playlog_test.sh            without a window: everything but the flag's picture
-#   tools/ci/playlog_test.sh picture    under a software renderer (xvfb and Mesa's lavapipe): the picture too
+#   tools/ci/playlog_test.sh picture    under a software renderer (xvfb and Mesa's lavapipe): the picture too,
+#                                       but not PLAY TEST unwritten (see below); its summary says so
 #   tools/ci/playlog_test.sh mutants    take each hook away on purpose, one at a time, and check that the test
 #                                       meant to notice says FAILED; every file is put back afterwards
 #
-# Exits 0 when "PLAY TEST all" says ok. GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time.
+# PLAY TEST unwritten needs a full disk. Without a window, Godot runs with a file size limit of 32 MB (ulimit -f,
+# which any user may lower for itself) and with SIGXFSZ ignored, so a write past the limit fails instead of
+# stopping the game; the test fills a file up to the limit, which then refuses every line as a full disk does.
+# No privilege is needed. The software renderer cannot run under such a limit (it stops with a bus error below
+# 512 MB), so the picture run leaves that one test out: it is about a full disk, not about a picture.
+#
+# Exits 0 when "PLAY TEST all" says ok and the run had no script error. GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ASHROOT="${ASHROOT:-$(cd "$HERE/../.." && pwd)}"
@@ -16,25 +23,36 @@ mkdir -p "$OUT/logs"
 cd "$ASHROOT" || exit 1
 ARGS=(--autotest --at-scene=playlog --at-time=300 --at-seed=77)
 
-run() {   # run <log file>, without a window
-  timeout 600 "$GODOT" --headless --path "$ASHROOT" -- "${ARGS[@]}" --at-speed=5 > "$1" 2>&1
+run() {   # run <log file>, without a window, with the file size limit (PLAYLOG_FULL_DISK tells the test)
+  ( trap '' XFSZ
+    ulimit -f 32768 || exit 1
+    export PLAYLOG_FULL_DISK=limit
+    exec timeout 600 "$GODOT" --headless --path "$ASHROOT" -- "${ARGS[@]}" --at-speed=5 ) > "$1" 2>&1
 }
 
 if [ "${1:-}" = "picture" ]; then
   LOG="$OUT/logs/playlog_picture.log"
   ICD=/usr/share/vulkan/icd.d/lvp_icd.json
   [ -f "$ICD" ] && export VK_ICD_FILENAMES="$ICD"
-  timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$ASHROOT" \
+  PLAYLOG_FULL_DISK=none timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$ASHROOT" \
     --rendering-driver vulkan --audio-driver Dummy --resolution 1280x720 --fixed-fps 12 -- "${ARGS[@]}" > "$LOG" 2>&1
+  RC=$?
 elif [ "${1:-}" != "mutants" ]; then
   LOG="$OUT/logs/playlog.log"
   run "$LOG"
+  RC=$?
 fi
 if [ "${1:-}" != "mutants" ]; then
-  echo "exit=$? script_errors=$(grep -c 'SCRIPT ERROR' "$LOG") log=$LOG"
+  ERRS=$(grep -c 'SCRIPT ERROR' "$LOG")
+  echo "exit=$RC script_errors=$ERRS log=$LOG"
   grep -o 'PLAY TEST .*' "$LOG"
-  grep -q 'PLAY TEST all: .* -> ok' "$LOG"
-  exit $?
+  # a script error is a failure even when every line it let run said ok; without a window, nothing may be left out
+  grep -q 'PLAY TEST all: .* -> ok' "$LOG" && [ "$ERRS" = 0 ] || exit 1
+  if [ "${1:-}" != "picture" ] && grep -q 'PLAY TEST all: .*left out' "$LOG"; then
+    echo "a test was left out of a run without a window"
+    exit 1
+  fi
+  exit 0
 fi
 
 KEEP="$OUT/playlog_mutant_backup.keep"      # not .gd: Godot must never take the copy for a second script
@@ -87,8 +105,15 @@ mutant src/autoload/PlayLog.gd 's/^\t\tlost += minf(float(actor\.hp), 0\.0).*$/\
 mutant src/autoload/PlayLog.gd 's/^\tif lost <= 0\.0:$/\tif lost < 0.0:/' nothing
 # the key, the menu button, the stall watch
 mutant src/autoload/G.gd '/"flag": \[KEY_F9\]/d' key
-mutant src/ui/Screens.gd 's/^\t\tPlayLog\.flag_soon(), 26, 560))$/\t\tm.is_queued_for_deletion(), 26, 560))/' menu
+mutant src/ui/Screens.gd 's/func(): PlayLog\.flag_from_menu(m), 26, 560))$/func(): m.close(), 26, 560))/' menu
+mutant src/autoload/PlayLog.gd '/^\tmain\.post\.drop("blur")$/d' menu_sharp
 mutant src/autoload/PlayLog.gd 's/^const STALL_MS := 250\.0/const STALL_MS := 2500.0/' stall
+mutant src/autoload/PlayLog.gd 's/^\t\t_unwatched = 2 .*$/\t\tpass/' own_stall
+mutant src/autoload/PlayLog.gd '/^\t_unwatched = maxi(_unwatched, 1) .*$/d' flag_frame
+# two games writing to one log; a log that cannot be written; a read on the floor after the hero fell
+mutant src/autoload/PlayLog.gd '/^\t_file\.seek_end() .*$/d' two_writers
+mutant src/autoload/PlayLog.gd 's/^\treturn stored and _file\.get_length() .*$/\treturn stored/' unwritten
+mutant src/autoload/PlayLog.gd 's/^\treturn main\.level is Dungeon or main\.level is Hub$/\treturn main.in_play()/' dead_read
 mutant src/autoload/G.gd 's/^var VERSION: String = .*$/var VERSION: String = "1.0.0"/' version
 
 VERDICT=FAILED

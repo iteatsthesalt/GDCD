@@ -17,14 +17,17 @@ static func _ok(bot, test: String, good: bool, detail: String) -> void:
 
 
 ## Where two values differ, as text. A number is a number: 3 and 3.0 are the same, which is what a save file
-## makes of them. Returns "" when they are the same.
+## makes of them. A whole number must come back exactly (a world seed is one); a fraction to within what the
+## file keeps of it. Returns "" when they are the same.
 static func differ(a, b, at: String = "save") -> String:
 	var ta := typeof(a)
 	var tb := typeof(b)
 	var num_a: bool = ta == TYPE_INT or ta == TYPE_FLOAT
 	var num_b: bool = tb == TYPE_INT or tb == TYPE_FLOAT
 	if num_a and num_b:
-		return "" if is_equal_approx(float(a), float(b)) else "%s: %s became %s" % [at, str(a), str(b)]
+		var whole: bool = float(a) == floorf(float(a))
+		var same: bool = float(a) == float(b) if whole else is_equal_approx(float(a), float(b))
+		return "" if same else "%s: %s became %s" % [at, str(a), str(b)]
 	if ta != tb:
 		return "%s: a %s became a %s" % [at, type_string(ta), type_string(tb)]
 	if ta == TYPE_DICTIONARY:
@@ -66,6 +69,38 @@ static func _clean() -> void:
 	for name in dir.get_files():
 		if name.begins_with(stem):
 			dir.remove(name)
+
+
+## Put a directory on every name Save._set_aside could give the save or its backup in the next ten seconds, so
+## that it cannot move either: what another program holding the file open does on Windows. Returns them all.
+static func _block_set_aside(path: String) -> Array:
+	var out: Array = []
+	var now: int = int(Time.get_unix_time_from_system()) + int(Time.get_time_zone_from_system()["bias"]) * 60
+	for i in 10:
+		var stamp: String = Time.get_datetime_string_from_unix_time(now + i).replace(":", "-").replace("T", "_")
+		for stem in [path.get_basename(), path.get_basename() + ".bak"]:
+			var d: String = "%s.broken_%s.json" % [stem, stamp]
+			DirAccess.make_dir_absolute(d)
+			out.append(d)
+	return out
+
+
+## A whole save holding `embers`, as the text of a file.
+static func _save_text(embers: int) -> String:
+	var world: Dictionary = Save.fresh()
+	world["bank"]["embers"] = embers
+	return JSON.stringify(world, "\t")
+
+
+## The names of the self-test's files that are a save holding `embers`.
+static func _holding(embers: int) -> Array:
+	var out: Array = []
+	for name in DirAccess.open("user://").get_files():
+		if name.begins_with(Save.TEST_PATH.get_file().get_basename()):
+			var parsed = Save._parse("user://" + name)
+			if parsed != null and int(parsed["bank"]["embers"]) == embers:
+				out.append(name)
+	return out
 
 
 ## A world with something in every part of the save: a life in the town, a life on the third floor, a life
@@ -161,7 +196,82 @@ static func all(bot) -> void:
 	_ok(bot, "unreadable", status == "unreadable" and Save.data["lives"].is_empty() and kept >= 3,
 		"neither file readable: status '%s', a new world, %d damaged files kept aside" % [status, kept])
 
+	# a save that was never read is not written over, even by a write that comes before any read
+	_clean()
+	_put(path, "{ torn")
+	Save.write()
+	var still_torn := ""
+	for name in DirAccess.open("user://").get_files():
+		if name.begins_with(Save.TEST_PATH.get_file().get_basename()) and _text("user://" + name) == "{ torn":
+			still_torn = name
+	_ok(bot, "never_overwritten", still_torn != "",
+		"a file at the save path that is not a save, then a write: it is still there as %s" % (still_torn if still_torn != "" else "NOTHING"))
+
+	# a write stopped between its two renames: the new save sits whole in .tmp, the save path is empty
+	_clean()
+	Save.bank["embers"] = 111
+	Save.write()
+	Save.bank["embers"] = 222
+	Save.write()
+	DirAccess.rename_absolute(path, path + ".bak")
+	Save.bank["embers"] = 333
+	_put(path + ".tmp", JSON.stringify(Save.data, "\t"))
+	status = Save.read_from(path)
+	var stranded_embers: int = int(Save.bank["embers"])
+	_ok(bot, "interrupted", stranded_embers == 333 and status != "restored",
+		"no save, the one before it holds 222, a whole one holding 333 in .tmp: status '%s', %d embers" % [status, stranded_embers])
+
+	# a write that cannot be made keeps the change waiting, to be tried again
+	_clean()
+	DirAccess.make_dir_absolute(path + ".tmp")
+	Save.mark()
+	Save.write()
+	var still_waiting: bool = Save._dirty
+	DirAccess.remove_absolute(path + ".tmp")
+	Save.write()
+	_ok(bot, "write_fails", still_waiting, "the new save cannot be opened: the change is still waiting to be written: %s" % ("yes" if still_waiting else "NO"))
+
+	# both files damaged and held at launch, then mended (or let go) before the writes: neither is written over
+	_clean()
+	_put(path, "{ held")
+	_put(path + ".bak", "{ held too")
+	var blocks: Array = _block_set_aside(path)
+	status = Save.read_from(path)
+	for b in blocks:
+		DirAccess.remove_absolute(b)
+	_put(path, _save_text(777))
+	_put(path + ".bak", _save_text(888))
+	Save.write()
+	Save.write()
+	var held_save: Array = _holding(777)
+	var held_copy: Array = _holding(888)
+	_ok(bot, "held", status == "unreadable" and not held_save.is_empty() and not held_copy.is_empty(),
+		"neither file could be moved at launch (status '%s'), both read again by the time of two writes: the save is in %s, the copy before it in %s" % [
+			status, ", ".join(held_save) if not held_save.is_empty() else "NOTHING", ", ".join(held_copy) if not held_copy.is_empty() else "NOTHING"])
+
+	# a copy from before that cannot be cleared does not stop the save
+	_clean()
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 444
+	Save.write()
+	DirAccess.make_dir_absolute(path + ".bak")
+	Save.bank["embers"] = 999
+	Save.mark()
+	Save.write()
+	var landed = Save._parse(path)
+	var landed_embers: int = int(landed["bank"]["embers"]) if landed != null else -1
+	var unsaved: bool = Save._dirty
+	DirAccess.remove_absolute(path + ".bak")
+	Save.write()
+	_ok(bot, "backup_held", landed_embers == 999 and not unsaved,
+		"the copy from before cannot be moved, 999 embers written: the save holds %d, still waiting: %s" % [landed_embers, "YES" if unsaved else "no"])
+
 	# the player is told, once, when the save could not be read
+	# everything save_notice() reads is set here, for a damaged save that was set aside, and put back at the end
+	var was_set_aside: String = Save.last_set_aside
+	var was_left: Array = Save.left_in_place.duplicate()
+	Save.last_set_aside = path.get_basename() + ".broken_notice.json"
+	Save.left_in_place = []
 	Save.load_status = "restored"
 	main.show_title()
 	await bot._frames(3)
@@ -179,6 +289,32 @@ static func all(bot) -> void:
 		"after a restored save the title says so: %s; it says it once: %s; a good save says nothing: %s" % [
 			"yes" if told else "NO", "yes" if not again_told else "NO", "yes" if quiet else "NO"])
 	main.close_all()
+	Save.last_set_aside = was_set_aside
+	Save.left_in_place = was_left
+
+	# a save that was missing, not damaged: the title does not speak of a damaged file kept aside
+	_clean()
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 111
+	Save.write()
+	Save.bank["embers"] = 222
+	Save.write()
+	DirAccess.remove_absolute(path)
+	Save.load_status = Save.read_from(path)
+	status = Save.load_status
+	main.show_title()
+	await bot._frames(3)
+	var says := ""
+	top = main.modals[main.modals.size() - 1] if not main.modals.is_empty() else null
+	if top != null:
+		for l in top.find_children("*", "Label", true, false):
+			says += String((l as Label).text) + " "
+	main.close_all()
+	var shown: bool = says.contains("THE SAVED WORLD")
+	var false_claim: bool = says.contains("broken") or says.contains("could not be read")
+	_ok(bot, "nothing_kept", status == "restored" and shown and not false_claim,
+		"no save file, the copy before it whole: status '%s', the title %s" % [status,
+			"says nothing" if not shown else ("speaks of a damaged file" if false_claim else "tells it truly")])
 
 	# closing the window does not lose the last moments: what is not written yet is written then
 	_clean()

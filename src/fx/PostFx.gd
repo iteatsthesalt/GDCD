@@ -177,6 +177,15 @@ func hold(what: String, value: float) -> void:
 		_hold[what] = value
 
 
+## Let go of an effect at once, without easing out (a flag's picture taken from a menu must not be blurred).
+func drop(what: String) -> void:
+	_hold.erase(what)
+	_pulse.erase(what)
+	_now[what] = 0.0
+	if mat != null:
+		mat.set_shader_parameter(what, 0.0)
+
+
 func flash(color: Color, strength: float = 0.5, length: float = 0.18) -> void:
 	counts["flash"] = int(counts.get("flash", 0)) + 1
 	var k := strength

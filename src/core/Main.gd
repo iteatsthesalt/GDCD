@@ -306,6 +306,7 @@ func show_title() -> void:
 	close_all()
 	_clear_level()
 	state = "title"
+	PlayLog.event("title_enter")          # not play: the time from here on is not the last place's
 	diving = false
 	hud.fade = 0.0
 	Sfx.music("mus_title")
@@ -329,19 +330,30 @@ func _files_read() -> Array:
 	return out
 
 
-## Tell the player, once, when the saved world could not be read at launch (see Save.load_status).
+## Tell the player, once, when the saved world was missing or could not be read at launch, or was found only in
+## the file a write that did not finish left behind (see Save.load_status).
 ## True when there was something to tell.
 func save_notice() -> bool:
 	var status: String = Save.load_status
-	if status != "restored" and status != "unreadable":
+	if status != "restored" and status != "unreadable" and status != "stranded":
 		return false
 	Save.load_status = "ok"
-	var text := "The saved world could not be read. "
-	if status == "restored":
+	# a damaged file was found if one was set aside or had to be left in place; otherwise the save was just missing
+	var damaged: bool = Save.last_set_aside != "" or not Save.left_in_place.is_empty()
+	var text := "The saved world could not be read. " if damaged else "The save file was missing. "
+	if status == "stranded":
+		text = "The game stopped in the middle of saving, before the new save was in its place. It had been written whole, so the world goes on from it."
+	elif status == "restored":
 		text += "The copy from just before it was restored, so at most the last moments of play are missing."
 	else:
 		text += "Neither could the copy from just before it, so a new world has begun."
-	text += "\n\nNothing was thrown away. The damaged file was kept, with \"broken\" in its name, in the game's data folder:\n%s" % OS.get_user_data_dir()
+	if not Save.left_in_place.is_empty():
+		var where := PackedStringArray()
+		for held in Save.left_in_place:
+			where.append(ProjectSettings.globalize_path(held))
+		text += "\n\nWhat could not be read could not be moved aside either (another program may have it open), so it is still where it was:\n%s\nThe game will not save over it: it tries to move it aside before every save, and saves nothing until it can." % "\n".join(where)
+	elif Save.last_set_aside != "":
+		text += "\n\nNothing was thrown away. The damaged file was kept, with \"broken\" in its name, in the game's data folder:\n%s" % OS.get_user_data_dir()
 	push(Screens.notice("THE SAVED WORLD", text))
 	PlayLog.event("save_trouble", {"status": status, "kept": Save.last_set_aside.get_file()})
 	return true
@@ -750,6 +762,7 @@ func open_rig_lab(effects: bool = false) -> void:
 	add_child(lab)
 	lab.setup_lab()
 	state = "lab"
+	PlayLog.event("lab_enter")          # not play either; written in the frame the lab was built in
 	if effects:
 		lab.set_fx_mode(true)
 		var fx_panel := FxLabPanel.new()
@@ -863,7 +876,8 @@ func _mix() -> void:
 	Sfx.muffle = maxf(low, 0.55 if veiled and get_tree().paused else 0.0)
 	Sfx.tension = fight
 	if post:
-		post.hold("blur", 0.7 if veiled and get_tree().paused else 0.0)
+		# hidden menus (a flag's picture taken from the pause menu) veil nothing
+		post.hold("blur", 0.7 if veiled and get_tree().paused and modal_root.visible else 0.0)
 
 
 func _process(_delta: float) -> void:

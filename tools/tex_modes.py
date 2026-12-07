@@ -7,11 +7,17 @@ lossless: every one went to the graphics card uncompressed (3.7 GB of video memo
 29 November 2026; 1.2 GB with GPU formats).
 
   python3 tools/tex_modes.py apply [--prune-cache]
-      Set every model texture's import settings: GPU format, mipmaps, normal maps marked as normal maps.
+      Set every model texture's import settings: GPU format, mipmaps, normal maps marked as normal maps, no size
+      limit.
       With --prune-cache, also remove the old imported copies of the textures it changed, so the import
       cache does not keep both. Then run a Godot import:  godot --headless --path . --import
   python3 tools/tex_modes.py check
       Prints  TEX TEST modes: <n> model textures, <k> not in a GPU format -> ok|FAILED  and exits 0 or 1.
+      It reads the settings and what Godot imported: a listed name must be imported in the better format and
+      every other name in the plain one, so after `apply` it says FAILED until the second import is done. It
+      cannot tell a normal map imported as a colour map from the .import file; tools/ci/tex_quality.gd reads the
+      imported textures themselves and does.
+      Its own test: python3 tools/ci/tex_modes_test.py
 
 project.godot carries the same settings as import defaults ([importer_defaults] texture), so a fresh copy of
 the project already imports GPU formats. On a fresh copy `apply` only has to mark the normal maps, and the
@@ -63,7 +69,15 @@ def wanted(path, hq):
         ("compress/normal_map", (lambda v: v == "1") if normal else (lambda v: v in ("0", "2")), "1" if normal else "0"),
         ("compress/high_quality", (lambda v: v == "true") if os.path.basename(path) in hq else (lambda v: v == "false"),
          "true" if os.path.basename(path) in hq else "false"),
+        # 0 = the size the model was made with; any other number cuts the texture down
+        ("process/size_limit", lambda v: v == "0", "0"),
     ]
+
+
+def gpu_format(path, hq):
+    """The imported file a model texture must have, by the key Godot writes for it in the .import file: the better
+    format (BPTC) for a name listed in data/tex_high_quality.json, the plain one (S3TC) for every other."""
+    return "bptc" if os.path.basename(path) in hq else "s3tc"
 
 
 def read_settings(text):
@@ -122,10 +136,15 @@ def check():
         if wrong:
             bad.append((tex, "settings: " + ", ".join(wrong)))
             continue
-        gpu = re.findall(r'^path\.(?:s3tc|bptc)="res://([^"]+)"', text, re.M)
-        if not gpu:
+        # What Godot imported, not what the settings ask for: after `apply` the settings are right at once, but
+        # the imported files stay the old ones until the next import.
+        imported = dict(re.findall(r'^path\.(s3tc|bptc)="res://([^"]+)"', text, re.M))
+        want = gpu_format(tex, hq)
+        if not imported:
             bad.append((tex, "not imported in a GPU format yet"))
-        elif not all(os.path.exists(os.path.join(ROOT, g)) for g in gpu):
+        elif set(imported) != {want}:
+            bad.append((tex, "imported as %s, asks for %s: import again" % ("+".join(sorted(imported)), want)))
+        elif not os.path.exists(os.path.join(ROOT, imported[want])):
             bad.append((tex, "its imported file is missing"))
     for tex, why in bad[:5]:
         print("  %s: %s" % (os.path.relpath(tex, ROOT), why))

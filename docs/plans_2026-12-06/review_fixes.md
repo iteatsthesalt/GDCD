@@ -35,8 +35,8 @@ names the findings it answers; the finding's own text (what is wrong, the scenar
   `|` and `\|` inside a grep pattern all count), heredocs and inline scripts (`python3 -c`). Write scripts with
   the Write tool into `/home/claude/tmp/fix_<task number>/` and run them from there.
 - Commit with `git -C /home/claude/fix_tree add <the files you changed, by name>` and `git commit -F <message
-  file>`. Never `git add -A` or `git add .`. Never push. Every commit message ends with these two lines:
-  `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>` and
+  file>`. Never `git add -A` or `git add .`. Never push. Every commit message ends with the two attribution
+  lines your own session's instructions give you: the `Co-Authored-By:` line that names the model you are, and
   `Claude-Session: https://claude.ai/code/session_01UxT4cyN7GE5cLs6tAUUruh`
 - Follow the file you are in: tabs in `.gd`, typed variables, comments in plain words that say what and why.
 - Where a sentence in `README.md`, `docs/DESIGN.md` or the tests table of `AI_HANDOFF.md` stops being true,
@@ -230,7 +230,8 @@ Answers `phase1.md` findings 5, 6 and 1.
   `PerfProbe.BUDGET`.
 - Produces: `Assets.placeholders` (a count of placeholders made since the game started); a probe line
   `PERF TEST models: <n> placeholders -> ok|FAILED` that is part of the gate; the scene `perfrules`; the Python
-  test `tools/ci/tex_modes_test.py` printing `TEX TEST ...` lines.
+  test `tools/ci/tex_modes_test.py` printing `TEX TEST ...` lines; `PerfProbe.BEING` (the being the probe
+  measures as when no `--at-being=` is given) and the test `PERF TEST being` in the scene `perfrules`.
 
 - [ ] **Step 1 (finding 5): the shadow suite.** Tests first: two new mutants in `shadow_rules.sh`, `[all]` (a
   rule made to stop with an error: the suite must then fail, today it says ok) and `[plans]` (High with the
@@ -244,6 +245,19 @@ Answers `phase1.md` findings 5, 6 and 1.
   `PERF TEST models` says `FAILED` when a placeholder was made (ask `Assets.character` for an id that is not in
   the registry) and ok when none was. Then: `Assets` counts placeholders; `PerfProbe.run` prints the line and
   fails the gate on any; after each entry it asserts that the level and the hero it asked for are there.
+- [ ] **Step 3b (found on 6 December, after the Knight's body changed): the probe measures the heaviest
+  being.** The scene `perf` begins its life as the self-test's default being, the Knight. As drawn in play he
+  is now 79 thousand triangles (his own model, the sword and the shield); the Nightfox is 840 thousand and the
+  Unwritten 848 thousand (the body and six pieces), and every shadow pass draws the hero again. Measured on
+  6 December at High: as the Knight the seven places ask for 5.8 to 11.5 million triangles a frame, as the
+  Unwritten for 10.6 to 17.4 million. So the gate, as `tools/ci/perf_shots.sh` and `perf_test.bat` run it,
+  reads the lightest case. Test first, in the scene `perfrules`: `PERF TEST being` counts the triangles of
+  each being of `G.BEING_ORDER` as drawn in play (the body's model, and every row of `GearRig.fits(being)`,
+  a cut row as the part it keeps) and says ok only when the being the probe begins as, with no `--at-being=`
+  given, is the one with the most. On the code as it is that being is the Knight: `FAILED`. Then:
+  `PerfProbe.BEING` names the being the probe measures as; the scene `perf` uses it unless `--at-being=`
+  names another; the `PERF setup` line says which being it is. `AI_HANDOFF.md` "Next up" 13 and the note
+  about the probe under the log of 6 December then stop being true: change them.
 - [ ] **Step 4: Verify.** `/home/claude/audit/lock_run.sh tools/ci/shadow_rules.sh` ok and its `mutants` mode
   kills all 12; `python3 tools/ci/tex_modes_test.py` ok; the scene `perfrules` ok
   (`/home/claude/audit/lock_run.sh /home/claude/tools/godot_bin --headless --path /home/claude/fix_tree --
@@ -255,6 +269,14 @@ Answers `phase1.md` findings 5, 6 and 1.
 
 Answers `phase1.md` findings 2 and 4. Finding 3 (the triangle cap is tighter than the scatter) is NOT decided
 here: report the new readings so the controller can rule.
+
+**Amended on 7 December (the controller's ruling, after this task's report).** The third run of step 3 did not
+agree: the Mines read alone gives other triangles and other video memory than the Mines read after the town and
+the Fall. Every history repeats exactly; the cause of the video memory was found (caches that outlive a place),
+the cause of the triangles was not, within this task and one more bounded look. What this task delivers is
+therefore: the frame rate judged on the views (finding 2), the same readings with and without stills (the part
+of finding 4 that was diagnosed), and V-Sync off. "A place read alone reads what it reads in a full run" is
+Task 9. The code and the documents must claim only what holds.
 
 **Files:**
 - Modify: `src/core/PerfProbe.gd`, `src/core/AutoBot.gd` (scene `perfrules` from Task 5), `tools/ci/perf_shots.sh`
@@ -302,3 +324,143 @@ Answers `phase2.md` I5, I6 and M2. They cannot be run here: this task is careful
   (`.gitattributes`); `python3 tools/ci/bat_check.py` ok.
 - [ ] **Step 5: Documents (say plainly that the .bat files and `bat_test.bat` have still never run on
   Windows), then commit.**
+
+### Task 8: The silence lasts its moment after a long frame
+
+Not from the three reviews: found on 6 December while Task 5 was built and reviewed. Every way out of the game
+silences the sounds first (`Sfx.hush()`), so that the engine has nothing to report as left behind at exit. The
+silence is meant to last `Sfx.HUSH_S` (0.2 s), kept by a scene-tree timer. A timer made right after a long frame
+spends all of its time on its first tick: measured in the scene `perfrules`, whose rules read three beings'
+models in one frame and then quit, the silence lasted 1 frame and 1 ms where it otherwise lasts 28 frames and
+192 ms, the music was left behind, and the engine's log ended with "ObjectDB instances were leaked at exit" and
+"resources still in use at exit". A player who quits in the moment after a hitch gets the same. Task 5 hid it in
+that one scene by waiting three frames before the bot quits.
+
+**Files:**
+- Modify: `src/autoload/Sfx.gd` (only `hush()`)
+- Modify: `src/core/AutoBot.gd` (a new scene `quitlong` beside the other `quit` scenes; in the arm `perfrules`,
+  take out the frames that are waited before the bot quits)
+- Modify: `tools/ci/exit_test.sh`
+- Modify: `AI_HANDOFF.md` tests table (the row "Leaving the game"); `README.md` only if it counts this suite
+
+**Interfaces:**
+- Consumes: `Sfx.hush()`, `Sfx.HUSH_S`, `Sfx._hushed`, `AutoBot._quit()`, the scenes `quit`, `quitclose`,
+  `quitbot`, `quitpaused`, `hush`, the line `EXIT TEST hushed`, the scene `perfrules`.
+- Produces: the scene `quitlong`; a test line `EXIT TEST after_long_frame`.
+
+- [ ] **Step 1: Write the failing check.** Scene `quitlong`: as `quitbot`, but the bot first makes one frame
+  long on purpose (`OS.delay_msec(400)`), and in the frame after it measures its own `await Sfx.hush()` with the
+  real clock (`Time.get_ticks_msec()`) and the frame counter (`Engine.get_process_frames()`), prints
+  `EXIT TEST after_long_frame: ...` and then leaves by `_quit()`. The line says ok only when the await returned
+  no sooner than `HUSH_S` of real time and no sooner than two frames after it began. `exit_test.sh` runs the
+  scene, counts the line, and also requires that this run's log ends without the engine's two leak lines.
+- [ ] **Step 2: Run `/home/claude/audit/lock_run.sh tools/ci/exit_test.sh`** and see the new line say `FAILED`
+  on the game as it is (about 1 ms and 1 frame), with the leak lines in that log.
+- [ ] **Step 3: Fix `Sfx.hush()`.** The silence lasts `HUSH_S` of real time and at least two frames, whatever
+  the frame before it took. It must still end while the tree is paused (the scene `quitpaused` of Task 4 stays
+  ok) and still be for good (the scene `hush` stays ok).
+- [ ] **Step 4: Take the waited frames out of the arm `perfrules`** and see its log still end clean
+  (`/home/claude/audit/lock_run.sh /home/claude/tools/godot_bin --headless --path /home/claude/fix_tree --
+  --autotest --at-scene=perfrules --at-time=300 --at-speed=5 --at-seed=77`): no line with "leaked at exit" or
+  "still in use at exit".
+- [ ] **Step 5: A mutant** in `exit_test.sh` for the new check: the timer line of today put back in `hush()`;
+  `EXIT TEST after_long_frame` must then say `FAILED`.
+- [ ] **Step 6: Verify.** `/home/claude/audit/lock_run.sh tools/ci/exit_test.sh` ends ok with the new scene and
+  line in its count, and its `mutants` mode kills every line; then, because every way out of every run goes
+  through `hush()`: `/home/claude/audit/lock_run.sh tools/ci/save_test.sh` (it starts the game twice in a row)
+  and `/home/claude/audit/lock_run.sh tools/ci/playlog_test.sh` still end ok.
+- [ ] **Step 7: Documents, then commit.**
+
+### Task 9: What the place before leaves behind
+
+From Task 6 (7 December), not from the three reviews. After Task 6 every history of the load probe repeats
+exactly, with and without stills, but a place's reading depends on the places visited before it. Measured at
+High, software-rendered, as the Unwritten, seed 11:
+
+- **The Mines' view measurement** (the same camera spot; at the end of measuring the same 36 foes at the same
+  positions and the same groups of meshes with the same triangle totals): alone, and after the town only,
+  5,359,625 view / 10,424,187 shadow / 215 draws; after the Fall only 5,362,253 / 10,424,175 / 222; after the
+  town and the Fall 5,051,861 / 10,424,175 / 216. The Mines' arrival measurement is the same in triangles in
+  every history (2,680,106 / 7,764,844) and differs in draws (164 alone, 162 after the Fall).
+- **Video memory:** 1104 MB alone, 1223 MB after the town and the Fall. `Assets._tex_cache` is never emptied,
+  and the GearRig, Fx and FxParts statics outlive a place; with all of them emptied between places the Mines
+  reads 1099 MB.
+- Ruled out for the triangles, each by a run: the hero's carried health and flasks, elapsed time before the
+  entry, those caches, and where the camera and the hero stand and look on arrival.
+
+Task 6's report (`task-6-report.md` in the plan's workspace) has every reading and the runs behind them.
+
+**Part A: find the cause (a scratch working tree, temporary code, no commit).** What makes the Mines' view pass
+draw other triangles after the Fall than alone, and other again after the town and the Fall. One hypothesis at
+a time, each run chosen to split what is left (the readings of each measured frame instead of the heaviest
+only; the same histories as the Knight, who wears no set piece; kinds of things hidden one at a time). At most
+ten probe runs. The product is the cause with the run that proves it, or the list of what was ruled out and
+what is left.
+
+**Part A's finding (7 December; `task-9a-report.md` in the plan's workspace; nothing committed).** Two causes,
+both in how the probe measures, neither a fault of the game:
+
+1. The engine's occlusion culling (on in `project.godot`; every floor gives it its walls as an occluder, the
+   town has none) shifts its test by one of nine offsets chosen by `Engine.get_frames_drawn() % 9`, and goes
+   on drawing for nine frames whatever passed the test once. The probe entered a place at whatever frame count
+   the places before had left, so the same scene, frame for frame, was drawn with a room behind walls (seven
+   objects, 310,380 triangles) in other measured frames. With the frame count brought to a fixed value modulo
+   9 before each entry (tried as a switch), the Mines after the Fall, and after the town and the Fall, read
+   what the Mines read alone: 5,359,625 / 10,424,187 / 215.
+2. The HUD's line of controls (`main.hud.show_help`) is on screen in the arrival frames of whatever floor is
+   visited first and off afterwards (the bot's `_goto` turns it off at the first view): two canvas draws.
+
+Found on the way: the size of the engine's occlusion buffer comes from the machine's number of threads, so the
+triangles read here are those of a two-thread machine (with the buffer of eight threads, set by hand, the
+Mines' view read 1.02 million triangles fewer).
+
+**Part B: the fix (in the fix tree).**
+
+**Files:**
+- Modify: `src/core/PerfProbe.gd` (`run`, two constants, one pure function, two rules; its header),
+  `tools/ci/perf_shots.sh` (modes `compare` and `repeat`; its header)
+- Modify: `README.md`, `docs/DESIGN.md`, `AI_HANDOFF.md` (the tests table; the probe's method and its numbers)
+
+**Interfaces:**
+- Consumes: `PerfProbe.run`, `rules`, `RULES` (4 today), the scene `perfrules`, `main.hud.show_help`,
+  `Engine.get_frames_drawn()`, the lines `PERF <place> q=... view=... shadow=... draws=... vmem=... tex=...`.
+- Produces: `const JITTER_CYCLE := 9`, `const ENTRY_PHASE := 6`, `static func frames_to_phase(drawn: int) -> int`;
+  `PERF TEST phase` and `PERF TEST hint` (`RULES := 6`); `tools/ci/perf_shots.sh compare <log a> <log b>
+  <fields>` and `tools/ci/perf_shots.sh repeat [places] [place alone]`, each ending in one line
+  `PERF TEST repeat: ... -> ok|FAILED`.
+
+- [ ] **Step 1: test first, headless, in `perfrules`: `PERF TEST phase`.** For every frame count n from 0 to
+  26: n plus `frames_to_phase(n)` is `ENTRY_PHASE` modulo `JITTER_CYCLE`, and the wait is 0 to 8. Written
+  against a function that returns 0, which is what the probe does today, it says FAILED.
+- [ ] **Step 2: test first, headless: `PERF TEST hint`.** With `main.hud.show_help` set to 12.0: what the probe
+  does before an entry, then the Fall entered as the rule `arrival` enters it, then the 20 frames the probe
+  waits: `main.hud.show_help` is 0. Today it is above 10: FAILED.
+- [ ] **Step 3: the fix in `run`,** between freeing the place before and setting the seed:
+  `main.hud.show_help = 0.0`, then wait `frames_to_phase(Engine.get_frames_drawn())` frames, counted (never a
+  `while` on the engine's counter: without a renderer it stands at 0). `ENTRY_PHASE := 6` puts every seed at
+  a count of 7 modulo 9, which keeps today's reading of whatever is visited first. The comment there says why
+  (the engine's nine offsets and its nine frames of grace), and that the 9 is the engine's (4.7.2) and no
+  interface gives it.
+- [ ] **Step 4: `tools/ci/perf_shots.sh compare <log a> <log b> <fields>`.** For every place whose
+  `PERF <place> q=` line is in both logs, the named fields (of `view shadow draws vmem tex`) are equal; it
+  prints each difference and one line `PERF TEST repeat: ... -> ok|FAILED`, and it fails when the two logs
+  share no place. See it FAILED on Task 6's saved logs (`/home/claude/tmp/fix_6/run1_plain.log` against
+  `run3_mines.log`, fields `view shadow draws`: the Mines' view 5051861 against 5359625) and ok on
+  `run1_plain.log` against `run2_stills.log` with all five fields.
+- [ ] **Step 5: `tools/ci/perf_shots.sh repeat [places] [place alone]`** (default: all seven places, and
+  `mines`). Three probe runs one after another: the places without stills; the same with stills, into a
+  scratch folder it empties afterwards; the one place alone. Then `compare` twice: with against without
+  stills on all five fields; the place alone against the places on `view shadow draws` (video memory is left
+  out there and the mode says why: the game's caches outlive a place, so a full run reads the long session).
+  It ends with one `PERF TEST repeat` line and exits 0 only on ok. It never runs two Godots at once.
+- [ ] **Step 6: verify, software-rendered** (about 80 minutes; in the background; nothing else with Godot
+  meanwhile): `/home/claude/audit/lock_run.sh tools/ci/perf_shots.sh repeat`. It must end
+  `PERF TEST repeat: ... -> ok`, and in each of its three runs every place's `PERF TEST` line and the last
+  line (`PERF TEST all`, or `PERF TEST part` for the place alone) must say ok. All lines go into the report.
+- [ ] **Step 7: documents, then commit.** The method (the frame count brought to a fixed phase before each
+  place, and why; what `repeat` checks and how long it takes; that the triangles read here are those of this
+  machine's two threads, by the engine's sizing of its occlusion buffer, shown by setting the buffer by hand
+  and not on another machine; that the owner's card measures 120 frames a view, more than the engine's cycle
+  of nine). The seven places' numbers from step 6's run without stills, wherever the documents give the
+  probe's numbers as current (entries under a date stay as they are). The tests table: six rules, and the
+  `repeat` mode.

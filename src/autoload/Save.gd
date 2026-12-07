@@ -11,11 +11,19 @@ var data: Dictionary = {}
 var _dirty := false
 var _timer := 0.0
 var _path := ""
-## What load_game found: "none" (no save yet), "ok", "restored" (the save could not be read, the copy from
-## just before it was used) or "unreadable" (neither could be read, the world is new).
+## What load_game found: "none" (no save yet), "ok", "restored" (the save was missing or could not be read, the
+## copy from just before it was used), "unreadable" (neither could be read, the world is new) or "stranded"
+## (there was no save, but the newest one lay whole in <name>.tmp, where a write that did not finish left it; it
+## was used).
 var load_status := "none"
 ## Where the last save that could not be read was put, so that nothing overwrites it. "" if none was.
 var last_set_aside := ""
+## The saves that could not be read and could not be set aside either (another program may hold them open):
+## they stay where they are, and write() sets them aside first, whether they read by then or not, and saves
+## nothing until it can.
+var left_in_place: Array = []
+## The step at which the last write failed, written once to the play log; "" once a write goes through cleanly.
+var _trouble := ""
 
 
 func _ready() -> void:
@@ -89,27 +97,34 @@ func load_game() -> void:
 	load_status = read_from(save_path())
 
 
-## Read a save into `data` and say how it went: "none", "ok", "restored" or "unreadable" (see load_status).
-## A save that cannot be read is never left where the next write would overwrite it: it is renamed to
-## <name>.broken_<date>_<time>.json, and the copy of the save from just before it (<name>.bak) is used.
+## Read a save into `data` and say how it went: "none", "ok", "restored", "unreadable" or "stranded" (see
+## load_status). A save that cannot be read is renamed to <name>.broken_<date>_<time>.json, and the copy of the
+## save from just before it (<name>.bak) is used; if either cannot be renamed it is named in left_in_place, and
+## write() will not write over it. With no save but a whole one in <name>.tmp, that one is the newest.
 func read_from(path: String) -> String:
 	data = fresh()
 	last_set_aside = ""
+	left_in_place = []
 	var backup := path + ".bak"
+	if not FileAccess.file_exists(path):
+		var stranded = _parse(path + ".tmp")
+		if stranded != null:
+			_merge(data, stranded)
+			return "stranded"
 	if not FileAccess.file_exists(path) and not FileAccess.file_exists(backup):
 		return "none"
 	var parsed = _parse(path)
 	if parsed != null:
 		_merge(data, parsed)
 		return "ok"
-	if FileAccess.file_exists(path):
-		_set_aside(path)
+	if FileAccess.file_exists(path) and not _set_aside(path):
+		left_in_place.append(path)
 	parsed = _parse(backup)
 	if parsed != null:
 		_merge(data, parsed)
 		return "restored"
-	if FileAccess.file_exists(backup):
-		_set_aside(backup)
+	if FileAccess.file_exists(backup) and not _set_aside(backup):
+		left_in_place.append(backup)
 	return "unreadable"
 
 
@@ -128,7 +143,8 @@ func _parse(path: String):
 	return null
 
 
-func _set_aside(path: String) -> void:
+## Rename a save that cannot be read out of the way, to <name>.broken_<date>_<time>.json. True if it moved.
+func _set_aside(path: String) -> bool:
 	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var stem: String = path.get_basename() if not path.ends_with(".bak") else path.trim_suffix(".bak").get_basename() + ".bak"
 	var to := "%s.broken_%s.json" % [stem, stamp]
@@ -136,8 +152,11 @@ func _set_aside(path: String) -> void:
 	while FileAccess.file_exists(to):
 		to = "%s.broken_%s_%d.json" % [stem, stamp, n]
 		n += 1
-	if DirAccess.rename_absolute(path, to) == OK:
-		last_set_aside = to
+	if DirAccess.rename_absolute(path, to) != OK:
+		return false
+	last_set_aside = to
+	left_in_place.erase(path)
+	return true
 
 
 func _merge(base: Dictionary, incoming: Dictionary) -> void:
@@ -154,23 +173,71 @@ func mark() -> void:
 	changed.emit()
 
 
-## Write the save. The new save is written beside the old one and checked before it takes its place, so a
-## crash or a full disk in the middle cannot leave half a save; the save it replaces is kept as <name>.bak.
+## Write the save. The new save is written beside the old one (<name>.tmp) and checked before it takes its place,
+## so a crash or a full disk in the middle cannot leave half a save; the save it replaces is kept as <name>.bak.
+## Before anything is written, what must not be written over is moved: the saves read_from could not move
+## (left_in_place), a newest save left in .tmp by a write that did not finish (put in its place), and a file at
+## the save path that is not a save. Every rename goes to a name that is free, so that the order of steps does
+## not rest on how a system renames onto a file. Every step is checked: when one fails nothing more is done, the
+## change stays waiting and is tried again two seconds later, and the play log says so. Only a copy from before
+## that cannot be moved does not stop the save: it is left as it is, and the new save replaces the old one.
 func write() -> void:
-	_dirty = false
+	_dirty = true       # waiting until it is on disk: a write that fails is tried again
 	_timer = 0.0
 	var path := save_path()
 	var fresh_copy := path + ".tmp"
+	var backup := path + ".bak"
+	for held in left_in_place.duplicate():
+		if not FileAccess.file_exists(held):
+			left_in_place.erase(held)
+		elif not _set_aside(held):
+			_write_failed("set aside a save that could not be read at launch")
+			return
+	if not FileAccess.file_exists(path) and _parse(fresh_copy) != null:
+		if DirAccess.rename_absolute(fresh_copy, path) != OK:
+			_write_failed("put the save left in .tmp in its place")
+			return
+	if FileAccess.file_exists(path) and _parse(path) == null and not _set_aside(path):
+		_write_failed("set aside the save that could not be read")
+		return
 	var f := FileAccess.open(fresh_copy, FileAccess.WRITE)
 	if f == null:
+		_write_failed("open the new save (error %d)" % FileAccess.get_open_error())
 		return
-	f.store_string(JSON.stringify(data, "\t"))
+	var stored: bool = f.store_string(JSON.stringify(data, "\t"))
 	f.close()
-	if _parse(fresh_copy) == null:
-		return      # it did not arrive whole: the save on disk stays as it is
+	if not stored or _parse(fresh_copy) == null:
+		_write_failed("write the new save whole")      # the save on disk stays as it is
+		return
+	var noted := false
 	if _parse(path) != null:
-		DirAccess.rename_absolute(path, path + ".bak")
-	DirAccess.rename_absolute(fresh_copy, path)
+		# the copy from before makes room for this one; a copy that cannot be read is set aside, not removed
+		var room := true
+		if FileAccess.file_exists(backup):
+			if _parse(backup) != null:
+				room = DirAccess.remove_absolute(backup) == OK
+			else:
+				room = _set_aside(backup)
+		if not room or DirAccess.rename_absolute(path, backup) != OK:
+			# the copy from before cannot go: it is left as it is, and the new save replaces the old one without it
+			_write_failed("keep the save from before")
+			noted = true
+			if DirAccess.remove_absolute(path) != OK:
+				_write_failed("make room for the new save")
+				return
+	if DirAccess.rename_absolute(fresh_copy, path) != OK:
+		_write_failed("put the new save in its place")
+		return
+	_dirty = false
+	if not noted:
+		_trouble = ""
+
+
+## A step of a write went wrong: the play log is told once, not again until a write goes through cleanly.
+func _write_failed(step: String) -> void:
+	if step != _trouble:
+		_trouble = step
+		PlayLog.event("save_trouble", {"status": "not_written", "step": step})
 
 
 func wipe() -> void:

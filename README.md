@@ -22,32 +22,54 @@ not on its code or its rules.
 4. Run `python3 tools/tex_modes.py apply`, then import once more (reopen the project, or
    `godot --headless --path . --import`). That marks the normal maps and gives the 89 colour maps listed in
    `data/tex_high_quality.json` the better GPU format. This second import took 20 minutes on two processor
-   cores. `python3 tools/tex_modes.py check` must then end `-> ok`. The game runs without this step, with
-   slightly coarser textures.
+   cores. `python3 tools/tex_modes.py check` must then end `-> ok`; it reads what was imported, so before the
+   second import it says FAILED. It cannot see a normal map imported as a colour map:
+   `godot --headless --path . -s tools/ci/tex_quality.gd` reads each imported texture's format and must end
+   with two lines saying `-> ok`. The game runs without this step, with slightly coarser textures.
 5. Press **F5**.
 
 It needs a real GPU (Forward+ renderer). If it runs slowly, set **Settings → Graphics** to Medium or Low. Medium
 drops volumetric fog and the shadows of the lantern and the lamps; Low also drops ambient occlusion and the sun's
 shadows. The models themselves are never reduced. `Level.shadow_plan` says what casts shadows at each setting
 (`tools/ci/shadow_rules.sh` checks that the lights follow it), and `tools/ci/perf_shots.sh` measures what each
-place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphics" in `docs/DESIGN.md`).
+place asks of a graphics card against a budget (`src/core/PerfProbe.gd`; "Graphics" in `docs/DESIGN.md`). The
+probe measures as the heaviest being, the Unwritten, unless `--at-being=` names another, and fails when a model
+is missing (drawn as a placeholder, or, for a piece of armour, not drawn at all) and when a place did not come
+up as asked. A place reads the same with and without stills; the frame rate
+is judged on a real card only, over the frames of its views, not those just after loading. Its own tests are the
+scene `perfrules` (four tests), which needs no renderer.
 
 ### The play log, and F9
 
 The game writes down what happens while it is played: each life begun, each place entered and how long it took
-to appear, each blow taken and from whom, each death, each boss killed, every frame that took longer than a
-quarter of a second, and every model that had to be read from disk in the middle of play. Nothing else is
+to appear, each return to the title and each visit to a lab, each blow taken and from whom, each death, each boss
+killed, every frame that took longer than a quarter of a second (but not those the game spends on its own work:
+building a place and drawing it the first time, waking the second hero, saving a flag's picture), and every model
+that had to be read from disk in the middle of play. Nothing else is
 recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause menu) saves a picture of
 the screen and marks the spot, for anything that looks or feels wrong.
 
 - On Windows, start the game with `play.bat`. When the game closes, the log and the flagged pictures are copied
   into `playlogs\` in the project folder. `python3 tools/playlog_report.py playlogs\ashroot_playlog.jsonl` prints
-  deaths by place, damage by source, minutes in each place, how long each place took to load (one over ten
-  seconds is marked), stalls and flags.
+  each session (when, which version, how long, and whether it ended without quitting), trouble with the saved
+  world, deaths by place, damage by source, minutes in each place (the title and the labs are no place; the
+  time after a death that seems the last hero's is put on a line of its own, marked as a guess), how long each place took to load (one over ten seconds is marked), stalls in play and
+  flags (each with its session and its place).
 - `perf_test.bat` lets the game walk through all seven places by itself and writes `perf_report.txt`: what each
-  place asks of this PC's graphics card, and the frames a second it reached.
+  place asks of this PC's graphics card, and the frames a second it reached. Below the game's lines it adds its
+  own, which begin with `perf_test.bat:`: the game's verdict (`PERF TEST all`) in plain words, the number of
+  script errors in the run (the whole log is `perf_report_full.txt`), and last `ok` or `FAILED` for the run.
 - Both look for Godot 4.7.2 in this order: an .exe dragged onto the file, `Godot_v4.7.2-stable_win64.exe` in or
-  beside the project folder, `godot` on the PATH. They have not been run on Windows yet.
+  beside the project folder, `godot` on the PATH. A folder of that name, as Windows' "Extract All" makes of the
+  Godot zip, is looked into for the .exe. Instead of their success text they say what went wrong: Godot not
+  found, a copy never imported (no `.godot\global_script_class_cache.cfg`), no log written, Godot ending with
+  an error code, and for `perf_test.bat` a run without its verdict line or with script errors.
+- **None of this has been run on Windows yet**: not `play.bat`, not `perf_test.bat`, and not their tests,
+  `tools\ci\bat_test.bat` (eight cases: three premises of cmd.exe that the two files rest on, then five cases
+  run with a stand-in for Godot that it compiles with the C# compiler Windows carries; best run from a Command
+  Prompt). What can be checked without Windows is
+  checked by `python3 tools/ci/bat_check.py`: every line of the three files ends in CR LF, and none is longer
+  than cmd.exe allows.
 - The log itself is `ashroot_playlog.jsonl` in Godot's user folder for the project
   (`%APPDATA%\Godot\app_userdata\ASHROOT\` on Windows). `src/autoload/PlayLog.gd` lists the kinds of line.
 
@@ -325,9 +347,13 @@ tools/ci/load_test.sh       LOAD TEST: once a place is on screen, nothing that h
 tools/ci/playlog_test.sh    PLAY TEST: the play log and the F9 flag
 tools/ci/exit_test.sh       EXIT TEST: every way out of the game silences its sounds first, so the engine has
                             nothing to report as left behind
-tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics setting
+tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics setting; ok only when all nine tests
+                            gave their line and the run had no script error
 python3 tools/ci/report_test.py     the play-log report
+python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
+python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF) and line lengths
+tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, eight cases; Windows only, never run yet
 ```
 
 Each of the six scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
@@ -338,8 +364,14 @@ models read from disk in the middle of play, which must be 0 (each one is a mome
 
 `user://ashroot_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\ASHROOT`). Settings → "Burn the save" wipes it.
 
-The save is written to a new file first and only then put in place, and the save from before is kept beside it
-as `ashroot_save.json.bak`. It is also written when the window is closed. If the save cannot be read when the
-game starts, it is set aside with "broken" and the date in its name, never overwritten; the copy from before is
-used instead and the title screen says so. If that copy cannot be read either, a new world begins and both files
-are kept. "Burn the save" removes the copy from before as well.
+The save is written to a new file first (`ashroot_save.json.tmp`) and only then put in place, and the save from
+before is kept beside it as `ashroot_save.json.bak`. It is also written when the window is closed. If the game
+stops after the old save has been moved out of the way and before the new one is in its place, the next start
+finds the new save whole in the `.tmp` file, goes on from it and says so on the title screen. If the save is
+missing or cannot be read when the game starts, the copy from before is used instead and the title screen says
+so; a save that cannot be read is set aside with "broken" and the date in its name, never overwritten. If that
+copy cannot be read either, a new world begins and both files are kept. If a damaged file cannot be moved aside
+(another program holding it open), the title screen says that instead, and the game saves nothing until it can
+move it. If the copy from before cannot be moved, the new save takes the old one's place without a copy. A save
+that cannot be written is tried again two seconds later; trouble with a save is noted in the play log as
+`save_trouble`. "Burn the save" removes the copy from before as well.
