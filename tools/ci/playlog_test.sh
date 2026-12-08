@@ -13,7 +13,10 @@
 # No privilege is needed. The software renderer cannot run under such a limit (it stops with a bus error below
 # 512 MB), so the picture run leaves that one test out: it is about a full disk, not about a picture.
 #
-# Exits 0 when "PLAY TEST all" says ok and the run had no script error. GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time.
+# PLAY TEST quit is this runner's own: once Godot has ended, the last line of the play log must be its quit line
+# (written as the game leaves the tree). The scene prints where the log is; the runner reads it there.
+#
+# Exits 0 when "PLAY TEST all" and "PLAY TEST quit" say ok and the run had no script error. GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ASHROOT="${ASHROOT:-$(cd "$HERE/../.." && pwd)}"
@@ -30,6 +33,18 @@ run() {   # run <log file>, without a window, with the file size limit (PLAYLOG_
     exec timeout 600 "$GODOT" --headless --path "$ASHROOT" -- "${ARGS[@]}" --at-speed=5 ) > "$1" 2>&1
 }
 
+quit_check() {   # quit_check <log file>: PLAY TEST quit, from the play log's last line once Godot has ended
+  # the scene prints where the log is ("PLAY LOG file: <absolute path>"): this runner does not know Godot's user folder
+  local file kind
+  file=$(sed -n 's/.*PLAY LOG file: //p' "$1" | tail -1)
+  kind="no log file named"
+  if [ -n "$file" ]; then
+    kind=$(tail -n 1 "$file" 2>/dev/null | sed -n 's/^{"t":[^,]*,"kind":"\([^"]*\)".*$/\1/p')
+  fi
+  # added to the run's log, where the lines of the scene's tests are read from
+  echo "PLAY TEST quit: the last line of the log is '$kind' -> $([ "$kind" = quit ] && echo ok || echo FAILED)" >> "$1"
+}
+
 if [ "${1:-}" = "picture" ]; then
   LOG="$OUT/logs/playlog_picture.log"
   ICD=/usr/share/vulkan/icd.d/lvp_icd.json
@@ -43,11 +58,12 @@ elif [ "${1:-}" != "mutants" ]; then
   RC=$?
 fi
 if [ "${1:-}" != "mutants" ]; then
+  quit_check "$LOG"
   ERRS=$(grep -c 'SCRIPT ERROR' "$LOG")
   echo "exit=$RC script_errors=$ERRS log=$LOG"
   grep -o 'PLAY TEST .*' "$LOG"
   # a script error is a failure even when every line it let run said ok; without a window, nothing may be left out
-  grep -q 'PLAY TEST all: .* -> ok' "$LOG" && [ "$ERRS" = 0 ] || exit 1
+  grep -q 'PLAY TEST all: .* -> ok' "$LOG" && grep -q 'PLAY TEST quit: .* -> ok' "$LOG" && [ "$ERRS" = 0 ] || exit 1
   if [ "${1:-}" != "picture" ] && grep -q 'PLAY TEST all: .*left out' "$LOG"; then
     echo "a test was left out of a run without a window"
     exit 1
@@ -81,6 +97,7 @@ mutant() {   # mutant <file> <sed expression> <test that must fail>
     return
   fi
   run "$log"
+  quit_check "$log"          # the runner's own test, read from the log like the scene's
   put_back
   cmp -s "$f" "$KEEP" || echo "[$t] NOT PUT BACK: $f"
   line=$(grep -o "PLAY TEST $t: .*" "$log" | tail -1)
@@ -117,6 +134,12 @@ mutant src/autoload/PlayLog.gd 's/^const BUILT := \["floor_enter", /const BUILT 
 mutant src/autoload/PlayLog.gd '/^\t_flagged = true .*$/d' first_draw
 mutant src/autoload/PlayLog.gd '/^\t_flagged = false$/d' first_draw
 mutant src/autoload/PlayLog.gd '/^\t\t_drawing_ms\.clear()$/d' first_draw
+# a flag in the frames of a first drawing cut short by a second line of BUILT: the second's line says it
+mutant src/autoload/PlayLog.gd '/^\t\t_drawing_flag = false$/d' flag_once
+# the three hooks of the game's own: a long frame measured in _process, the boss's death, the quit line
+mutant src/autoload/PlayLog.gd 's/^\t\tframe_took(float(now - _last_ms))$/\t\tpass/' wired
+mutant src/world/Dungeon.gd '/^\t\tPlayLog\.event("boss_dead", {"boss": boss_id})$/d' boss_dead
+mutant src/autoload/PlayLog.gd 's/^\tevent("quit")$/\tpass/' quit
 # two games writing to one log; a log that cannot be written; a read on the floor after the hero fell
 mutant src/autoload/PlayLog.gd '/^\t_file\.seek_end() .*$/d' two_writers
 mutant src/autoload/PlayLog.gd 's/^\treturn stored and _file\.get_length() .*$/\treturn stored/' unwritten
