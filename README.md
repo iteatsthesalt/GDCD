@@ -369,11 +369,12 @@ tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the setti
                             for a person to look at (needs xvfb and Mesa's software Vulkan)
 python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check and apply, on textures it makes up in a
-                                    temporary folder (apply fails on a texture never imported; --prune-cache
-                                    reads Windows paths)
+                                    temporary folder (apply fails on a texture never imported and on a project
+                                    without models; --prune-cache reads Windows paths; six tests)
 tools/ci/perf_shots_test.sh         PERFSHOTS TEST: the load probe's runner without Godot, on logs it makes up: a
-                                    quality other than 0, 1 or 2 starts no run, the log of seed 12 is named so,
-                                    heaviest picks each place's largest reading, compare (six tests)
+                                    quality other than 0, 1 or 2 or a seed that is not a whole number starts no
+                                    run, the log of seed 12 is named so, heaviest picks each place's largest
+                                    reading, compare (seven tests)
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
 python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF), line lengths and bytes (ASCII, no BOM);
                                     the copy of the play log checked, an earlier report that stays stops

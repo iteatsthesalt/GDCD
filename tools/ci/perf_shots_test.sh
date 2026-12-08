@@ -7,6 +7,7 @@
 # Prints one "PERFSHOTS TEST <case>: ... -> ok|FAILED" line a case, then
 # "PERFSHOTS TEST all: <n> run, <k> failed -> ok|FAILED", and exits 0 when that says ok. The cases:
 #   quality_word     a quality that is not 0, 1 or 2 ("High") starts no run, writes no log and says FAILED
+#   seed_word        a seed that is not a whole number ("twelve") starts no run, writes no log and says FAILED
 #   heaviest_picks   over three logs of two places, each place's line names its largest triangle count and video
 #                    memory and the log each came from
 #   heaviest_over    a log with a place over the triangle cap: the verdict is FAILED, exit 1
@@ -61,6 +62,15 @@ LOGS="$(find "$CI_OUT" -name '*.log' 2>/dev/null | wc -l)"
 GOOD=1
 [ "$LAST" = "PERF TEST all: quality 'High' is not 0, 1 or 2 -> FAILED" ] && [ "$CODE" = 1 ] && [ "$LOGS" = 0 ] && GOOD=0
 case_line quality_word $GOOD "perf_shots.sh High: exit $CODE, $LOGS logs written, last line '$LAST'"
+
+# seed_word: a seed that is a word would reach Godot as a seed nobody asked for, under a log named after the word
+OUT_S="$(bash "$RUNNER" 2 6 "" "" twelve 2>&1)"
+CODE=$?
+LAST="$(printf '%s\n' "$OUT_S" | tail -n 1)"
+LOGS="$(find "$CI_OUT" -name '*.log' 2>/dev/null | wc -l)"
+GOOD=1
+[ "$LAST" = "PERF TEST all: seed 'twelve' is not a whole number -> FAILED" ] && [ "$CODE" = 1 ] && [ "$LOGS" = 0 ] && GOOD=0
+case_line seed_word $GOOD "perf_shots.sh 2 6 \"\" \"\" twelve: exit $CODE, $LOGS logs written, last line '$LAST'"
 
 # heaviest_picks: three logs of the town and the mines; the largest town count is in b, the largest town memory in
 # c, the largest mines count and memory both in a

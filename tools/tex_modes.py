@@ -13,7 +13,8 @@ lossless: every one went to the graphics card uncompressed (3.7 GB of video memo
       cache does not keep both (only files in .godot/imported itself, on Windows too). Then run a Godot import:
       godot --headless --path . --import
       Ends with  TEX set: <n> changed... -> ok|FAILED : FAILED, exit 1, when a model texture has no .import file
-      (the project was not imported yet: there is nothing of it to set).
+      (the project was not imported yet: there is nothing of it to set), and when there is no model texture at all
+      (the models are not there).
   python3 tools/tex_modes.py check
       Prints  TEX TEST modes: <n> model textures, <k> not in a GPU format -> ok|FAILED  and exits 0 or 1.
       It reads the settings and what Godot imported: a listed name must be imported in the better format and
@@ -109,8 +110,14 @@ def may_prune(path, root, pathmod=os.path):
 
 def apply(prune):
     hq = high_quality_names()
+    texs = model_textures()
+    if not texs:
+        # no model was fetched (tools/get_models.sh): there is nothing to set, and the step is not done
+        print("TEX set: no model textures in %s (the models are not there: fetch them, then import) -> FAILED"
+              % " or ".join(FOLDERS))
+        return 1
     changed = pruned = missing = 0
-    for tex in model_textures():
+    for tex in texs:
         imp = tex + ".import"
         if not os.path.exists(imp):
             missing += 1

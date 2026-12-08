@@ -142,7 +142,19 @@ last = out.strip().splitlines()[-1] if out.strip() else "nothing"
 case("apply_unimported", code == 1 and last.endswith("-> FAILED"),
      "three textures without an .import file: apply exits %d, says '%s'" % (code, last))
 
-# 5. --prune-cache on Windows: the paths in an .import file use "/", the project's path "\". The function that
+# 5. no model texture at all (the models were never fetched): `apply` has nothing to set and must say so: exit 1,
+#    its last line ending "-> FAILED" and saying there are no model textures.
+root = tempfile.mkdtemp(prefix="tex_modes_test_")
+try:
+    build(root, [])
+    out, code = run_coded(root, "apply")
+finally:
+    shutil.rmtree(root)
+last = out.strip().splitlines()[-1] if out.strip() else "nothing"
+case("apply_no_models", code == 1 and last.endswith("-> FAILED") and "no model textures" in last,
+     "a project without models: apply exits %d, says '%s'" % (code, last))
+
+# 6. --prune-cache on Windows: the paths in an .import file use "/", the project's path "\". The function that
 #    decides whether a file may be pruned, with ntpath in place of os.path, must say yes for an imported file and
 #    no for a file outside .godot/imported.
 win_root = "C:\\Games\\ashroot"
