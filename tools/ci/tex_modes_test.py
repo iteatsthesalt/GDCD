@@ -9,7 +9,9 @@ temporary folder (the script itself, data/tex_high_quality.json, a few textures 
 imported files they point at), runs the script there and reads its "TEX TEST modes" line. Prints one
 "TEX TEST <case>: ... -> ok|FAILED" line per case, then "TEX TEST all", and exits 0 when that says ok.
 """
+import importlib.util
 import json
+import ntpath
 import os
 import re
 import shutil
@@ -54,8 +56,9 @@ detect_3d/compress_to=0
 results = []
 
 
-def build(root, textures):
-    """A copy of the project in `root`: textures is [(name, imported format, high_quality, normal_map, size_limit)]."""
+def build(root, textures, imported=True):
+    """A copy of the project in `root`: textures is [(name, imported format, high_quality, normal_map, size_limit)].
+    Without `imported` the textures are there but nothing was imported yet: no .import file, no imported file."""
     os.makedirs(os.path.join(root, "tools"))
     os.makedirs(os.path.join(root, "data"))
     os.makedirs(os.path.join(root, "assets", "props"))
@@ -66,6 +69,8 @@ def build(root, textures):
     for n, (name, fmt, hq, normal, size) in enumerate(textures):
         with open(os.path.join(root, "assets", "props", name), "wb") as f:
             f.write(b"\xff\xd8 not a picture: the script only reads the .import files")
+        if not imported:
+            continue
         with open(os.path.join(root, "assets", "props", name + ".import"), "w") as f:
             f.write(IMPORT.format(n=n, name=name, fmt=fmt, hq=hq, normal=normal, size=size))
         with open(os.path.join(root, ".godot", "imported", "%s-0123456789abcdef.%s.ctex" % (name, fmt)), "wb") as f:
@@ -73,9 +78,14 @@ def build(root, textures):
 
 
 def run(root, cmd):
-    out = subprocess.run([sys.executable, os.path.join(root, "tools", "tex_modes.py"), cmd],
-                         capture_output=True, text=True).stdout
-    return out
+    return run_coded(root, cmd)[0]
+
+
+def run_coded(root, cmd):
+    """What the copy's script printed for `cmd`, and its exit status."""
+    done = subprocess.run([sys.executable, os.path.join(root, "tools", "tex_modes.py"), cmd],
+                          capture_output=True, text=True)
+    return done.stdout, done.returncode
 
 
 def verdict(out):
@@ -119,6 +129,36 @@ case("stale", verdict(before) == "FAILED" and verdict(after) == "FAILED",
 small = [(LISTED, "bptc", "true", "0", "0"), (PLAIN, "s3tc", "false", "0", "1024"), (NORMAL, "s3tc", "false", "1", "0")]
 said = verdict(in_copy(small, ["check"])[0])
 case("size_limit", said == "FAILED", "one texture with process/size_limit=1024: check says %s" % said)
+
+# 4. nothing imported yet: the textures are there, no .import file beside them. `apply` can set nothing, so it must
+#    not end as if it had: exit 1, its last line ending "-> FAILED".
+root = tempfile.mkdtemp(prefix="tex_modes_test_")
+try:
+    build(root, good, imported=False)
+    out, code = run_coded(root, "apply")
+finally:
+    shutil.rmtree(root)
+last = out.strip().splitlines()[-1] if out.strip() else "nothing"
+case("apply_unimported", code == 1 and last.endswith("-> FAILED"),
+     "three textures without an .import file: apply exits %d, says '%s'" % (code, last))
+
+# 5. --prune-cache on Windows: the paths in an .import file use "/", the project's path "\". The function that
+#    decides whether a file may be pruned, with ntpath in place of os.path, must say yes for an imported file and
+#    no for a file outside .godot/imported.
+win_root = "C:\\Games\\ashroot"
+inside = ntpath.join(win_root, ".godot/imported/crate_Image_0.jpg-0123456789abcdef.s3tc.ctex")
+outside = ntpath.join(win_root, "assets/props/crate_Image_0.jpg")
+try:
+    spec = importlib.util.spec_from_file_location("tex_modes_under_test", SCRIPT)
+    tex_modes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tex_modes)
+    said_in = tex_modes.may_prune(inside, win_root, ntpath)
+    said_out = tex_modes.may_prune(outside, win_root, ntpath)
+    detail = "may_prune says %s for %s and %s for %s" % (said_in, inside, said_out, outside)
+except Exception as e:  # the function missing or failing is this case's FAILED, not the end of the test
+    said_in = said_out = None
+    detail = "may_prune could not be asked: %s: %s" % (type(e).__name__, e)
+case("prune_mixed", said_in is True and said_out is False, detail)
 
 failed = results.count(False)
 print("TEX TEST all: %d run, %d failed -> %s" % (len(results), failed, "ok" if failed == 0 else "FAILED"))

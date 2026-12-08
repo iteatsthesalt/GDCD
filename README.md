@@ -368,7 +368,12 @@ tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the setti
                             itself) and the Memorial's scroll bar. `pictures <dir>` also makes one picture each,
                             for a person to look at (needs xvfb and Mesa's software Vulkan)
 python3 tools/ci/report_test.py     the play-log report
-python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
+python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check and apply, on textures it makes up in a
+                                    temporary folder (apply fails on a texture never imported; --prune-cache
+                                    reads Windows paths)
+tools/ci/perf_shots_test.sh         PERFSHOTS TEST: the load probe's runner without Godot, on logs it makes up: a
+                                    quality other than 0, 1 or 2 starts no run, the log of seed 12 is named so,
+                                    heaviest picks each place's largest reading, compare (six tests)
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
 python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF), line lengths and bytes (ASCII, no BOM);
                                     the copy of the play log checked, an earlier report that stays stops
@@ -376,9 +381,10 @@ python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF),
 tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, ten cases; Windows only, never run yet
 ```
 
-Each of the seven scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
-test meant to notice says FAILED. Every self-played run also ends with a `LOAD TEST play` line: the number of
-models read from disk in the middle of play, which must be 0 (each one is a moment the game stands still).
+Each of the seven scripts from `knight_test.sh` to `screens_test.sh` takes `mutants`: it breaks every rule on
+purpose, one at a time, and checks that the test meant to notice says FAILED. Every self-played run also ends
+with a `LOAD TEST play` line: the number of models read from disk in the middle of play, which must be 0 (each
+one is a moment the game stands still).
 
 ## Save file
 

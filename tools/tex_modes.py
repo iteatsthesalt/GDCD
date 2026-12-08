@@ -10,7 +10,10 @@ lossless: every one went to the graphics card uncompressed (3.7 GB of video memo
       Set every model texture's import settings: GPU format, mipmaps, normal maps marked as normal maps, no size
       limit.
       With --prune-cache, also remove the old imported copies of the textures it changed, so the import
-      cache does not keep both. Then run a Godot import:  godot --headless --path . --import
+      cache does not keep both (only files in .godot/imported itself, on Windows too). Then run a Godot import:
+      godot --headless --path . --import
+      Ends with  TEX set: <n> changed... -> ok|FAILED : FAILED, exit 1, when a model texture has no .import file
+      (the project was not imported yet: there is nothing of it to set).
   python3 tools/tex_modes.py check
       Prints  TEX TEST modes: <n> model textures, <k> not in a GPU format -> ok|FAILED  and exits 0 or 1.
       It reads the settings and what Godot imported: a listed name must be imported in the better format and
@@ -95,6 +98,15 @@ def cache_files(text):
     return out
 
 
+def may_prune(path, root, pathmod=os.path):
+    """Whether `path` is an imported file of the project in `root`, so that --prune-cache may remove it: it must lie
+    in <root>/.godot/imported itself. The paths an .import file names use "/", and on Windows the project's path
+    uses "\\", so both sides are normalised before they are compared (`pathmod` is os.path; the test passes ntpath)."""
+    def norm(p):
+        return pathmod.normcase(pathmod.normpath(p))
+    return norm(pathmod.dirname(pathmod.normpath(path))) == norm(pathmod.join(root, ".godot", "imported"))
+
+
 def apply(prune):
     hq = high_quality_names()
     changed = pruned = missing = 0
@@ -112,13 +124,16 @@ def apply(prune):
         if new != text:
             if prune:
                 for f in cache_files(text):
-                    if os.path.exists(f) and os.path.dirname(f) == os.path.join(ROOT, ".godot", "imported"):
+                    if os.path.exists(f) and may_prune(f, ROOT):
                         os.remove(f)
                         pruned += 1
             open(imp, "w").write(new)
             changed += 1
-    print("TEX set: %d changed%s%s" % (changed, ", %d old imported files removed" % pruned if prune else "",
-                                        ", %d textures without an .import file (import the project first)" % missing if missing else ""))
+    # a texture without an .import file was never imported: there is nothing of it to set, so the step is not done
+    print("TEX set: %d changed%s%s -> %s" % (changed, ", %d old imported files removed" % pruned if prune else "",
+                                              ", %d textures without an .import file (import the project first)" % missing if missing else "",
+                                              "FAILED" if missing else "ok"))
+    return 1 if missing else 0
 
 
 def check():
@@ -158,7 +173,7 @@ def check():
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "apply":
-        apply("--prune-cache" in sys.argv[2:])
+        sys.exit(apply("--prune-cache" in sys.argv[2:]))
     elif cmd == "check":
         sys.exit(check())
     else:
