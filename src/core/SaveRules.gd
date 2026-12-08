@@ -62,13 +62,18 @@ static func _text(path: String) -> String:
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 
 
-## Remove the self-test's save, its backup and every copy set aside, so that each test starts from nothing.
+## Remove the self-test's save, its backup and every copy set aside, so that each test starts from nothing. The
+## empty directories a test puts on those names (to stand for a file another program holds) go too: a run that
+## dies between making one and removing it leaves it, and the next run would meet it where it puts a file.
 static func _clean() -> void:
 	var dir := DirAccess.open("user://")
 	var stem: String = Save.TEST_PATH.get_file().get_basename()
 	for name in dir.get_files():
 		if name.begins_with(stem):
 			dir.remove(name)
+	for name in dir.get_directories():
+		if name.begins_with(stem):
+			dir.remove(name)      # only an empty one can be removed: a directory with something in it is not the tests'
 
 
 ## Put a directory on every name Save._set_aside could give the save or its backup in the next ten seconds, so
@@ -636,24 +641,30 @@ static func all(bot) -> void:
 	Save.write()
 	# ... and a burn whose write fails at its last rename: the new world lies whole in .tmp, nothing at the save path
 	# (a directory there, which the new save cannot take the name of), the burned world in the copies; the next
-	# launch still begins a new world
+	# launch still begins a new world, and takes it up from .tmp with the settings the player had
 	_clean()
 	_put(path + ".bak", _save_text(111))
 	_put(path + ".launch", _save_text(111))
 	Save.data = Save.fresh()
 	Save.bank["embers"] = 111
+	Save.settings["master"] = 0.31                   # not the defaults (0.85 and 1.0)
+	Save.settings["look"] = 1.7
 	DirAccess.make_dir_absolute(path)
 	Save.wipe()
 	var stopped_last: bool = Save._dirty
 	DirAccess.remove_absolute(path)
 	var last_status: String = Save.read_from(path)
 	var last_embers: int = int(Save.bank["embers"])
+	var last_master: float = float(Save.settings["master"])
+	var last_look: float = float(Save.settings["look"])
 	Save.write()
 	_ok(bot, "burn_after_failed_write", still_burned.is_empty() and held_status == "restored" and next_embers != 111
-		and tmp_status == "stranded" and tmp_next_embers != 111 and stopped_last and last_embers != 111,
-		"a world with 111 embers burned while its write fails, then written at the next try: the burned world is in %s; burned with the save held (status '%s') and the game ended before any write: the next launch says '%s', %d embers; the same with the burned world whole in .tmp (status '%s'): '%s', %d embers; burned with the last rename failing (%s): '%s', %d embers" % [
+		and tmp_status == "stranded" and tmp_next_embers != 111 and stopped_last and last_status == "stranded"
+		and last_embers != 111 and is_equal_approx(last_master, 0.31) and is_equal_approx(last_look, 1.7),
+		"a world with 111 embers burned while its write fails, then written at the next try: the burned world is in %s; burned with the save held (status '%s') and the game ended before any write: the next launch says '%s', %d embers; the same with the burned world whole in .tmp (status '%s'): '%s', %d embers; burned with the last rename failing (%s) and master 0.31, look 1.7: '%s', %d embers, master %.2f, look %.2f" % [
 			"no file the game reads" if still_burned.is_empty() else ", ".join(still_burned), held_status, next_status, next_embers,
-			tmp_status, tmp_next_status, tmp_next_embers, "it failed" if stopped_last else "it DID NOT FAIL", last_status, last_embers])
+			tmp_status, tmp_next_status, tmp_next_embers, "it failed" if stopped_last else "it DID NOT FAIL", last_status, last_embers,
+			last_master, last_look])
 
 	# a whole save and a whole .tmp beside it: the save is read, the .tmp is a write that did not finish
 	_clean()
