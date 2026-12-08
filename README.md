@@ -344,9 +344,9 @@ python3 tools/make_armour_doc.py                                            writ
 Both take `--at-being=`; `gearrules` takes `--at-only=rules,gifts,words,forge,soak,breaks,rig,temper,play,demon,cast,brawl`
 (`brawl` alone runs about 150 game seconds, hence the longer `--at-time`).
 
-The saved world, loading, the play log, leaving the game, the shadows, the Knight's body and the screens in windows
-of other shapes have theirs, each run by a script in `tools/ci/` that ends with a line saying `-> ok` or
-`-> FAILED` (set `GODOT` to the Godot 4.7.2 binary first):
+The saved world, loading, the play log, leaving the game, the shadows, the Knight's body, the screens in windows
+of other shapes and the load probe's own rules have theirs, each run by a script in `tools/ci/` that ends with a
+line saying `-> ok` or `-> FAILED` (set `GODOT` to the Godot 4.7.2 binary first):
 
 ```
 tools/ci/knight_test.sh     KNIGHT TEST: the Knight is one of the owner's own knights, all of the model, 1.85 m
@@ -367,6 +367,9 @@ tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the setti
                             seen: the Orrery's map (it draws its own strings and takes presses on its stars
                             itself) and the Memorial's scroll bar. `pictures <dir>` also makes one picture each,
                             for a person to look at (needs xvfb and Mesa's software Vulkan)
+tools/ci/perf_rules.sh      PERF TEST: the load probe's own six rules (the scene perfrules), without a renderer; ok
+                            only when "PERF TEST rules" says ok, with no script error, nothing left behind at exit
+                            and Godot's exit status 0
 python3 tools/ci/report_test.py     the play-log report
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check, on textures it makes up in a temporary folder
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
@@ -376,7 +379,7 @@ python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF),
 tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, ten cases; Windows only, never run yet
 ```
 
-Each of the seven scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
+Each of the eight scripts takes `mutants`: it breaks every rule on purpose, one at a time, and checks that the
 test meant to notice says FAILED. Every self-played run also ends with a `LOAD TEST play` line: the number of
 models read from disk in the middle of play, which must be 0 (each one is a moment the game stands still).
 
