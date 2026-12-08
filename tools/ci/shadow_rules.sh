@@ -85,6 +85,8 @@ mutant src/world/Level.gd 's/^\tsun\.shadow_enabled = .*$/\tsun.shadow_enabled =
 mutant src/world/Level.gd 's/^\tsun\.directional_shadow_max_distance = .*$/\tsun.directional_shadow_max_distance = 60.0/' town_medium
 mutant src/world/Level.gd 's/if int(plan\["sun_passes"\]) >= 4 else/if int(plan["sun_passes"]) >= 2 else/' floor_high
 mutant src/world/Level.gd 's/^\tfill\.shadow_enabled = false$/\tfill.shadow_enabled = true/' floor_low
+# a floor's shaft of light made to cast
+mutant src/world/Dungeon.gd 's/^\tshaft\.shadow_enabled = false$/\tshaft.shadow_enabled = true/' floor_low
 # the lantern
 mutant src/actors/Hero.gd 's/^\tLevel\.apply_omni_shadow(lantern, .*$/\tLevel.apply_omni_shadow(lantern, "dual")/' floor_medium
 # the lamps: one that did not ask must not cast, in the town or on a floor

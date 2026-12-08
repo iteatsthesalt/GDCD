@@ -95,6 +95,11 @@ static func place(bot, where: String, q: int) -> void:
 	for d in level.find_children("*", "DirectionalLight3D", true, false):
 		if d != sun and (d as DirectionalLight3D).shadow_enabled:
 			wrong.append("a second light from the sky casts a shadow")
+	# spot lights (a floor's shaft of light where you land) cast no shadow at any setting
+	var spots: Array = level.find_children("*", "SpotLight3D", true, false)
+	for s in spots:
+		if (s as SpotLight3D).shadow_enabled:
+			wrong.append("a spot light casts a shadow")
 	# every hero's lantern
 	var lanterns: Array = []
 	for h in level.heroes:
@@ -119,9 +124,10 @@ static func place(bot, where: String, q: int) -> void:
 	if casting != want:
 		wrong.append("%d lamps cast a shadow, not %d" % [casting, want])
 	_ok(bot, "%s_%s" % [where, NAMES[q].to_lower()], wrong.is_empty(),
-		"sun %s, %d lantern(s) %s, %d of the %d lamps that ask cast one%s" % [
+		"sun %s, %d lantern(s) %s, %d of the %d lamps that ask cast one%s%s" % [
 			"in %d passes to %d m" % [passes, int(plan["sun_reach"])] if passes > 0 else "off", lanterns.size(), plan["lantern"],
-			casting, asking, "" if wrong.is_empty() else " (" + ", ".join(wrong) + ")"])
+			casting, asking, "" if spots.is_empty() else ", %d spot light(s) casting none" % spots.size(),
+			"" if wrong.is_empty() else " (" + ", ".join(wrong) + ")"])
 
 
 ## The plans, a lamp of each kind, the town and a floor at Low, Medium and High, then the grown town at High.
