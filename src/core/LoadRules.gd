@@ -249,8 +249,9 @@ static func later(bot, where: String) -> void:
 	for id in must:
 		if not ids.has(id) and not unnamed.has(id):
 			unnamed.append(String(id))
-	_ok(bot, "%s_named" % where, must.size() > 0 and unnamed.is_empty(), "%d models it must name (%d of them carried by %s); not named: %s" % [
-		must.size(), for_armour, _list(carried), _list(unnamed)])
+	_ok(bot, "%s_named" % where, must.size() > 0 and unnamed.is_empty(), "%d models it must name (%d of them %s %s); not named: %s" % [
+		must.size(), for_armour, "carried by, or shown on the forge's stand for," if level is Hub else "carried by", _list(carried),
+		_list(unnamed)])
 
 
 ## The things that happen in play, done one after another on a place that is on screen. None may read a
@@ -473,21 +474,52 @@ static func _assets(rows: Array) -> Array:
 ## does something (Hub.forge_changed), and a being in plate of its own (the Knight) shows on it a set listed apart
 ## from what it wears (GearRig.stand_rows). The town built as the other being with that one beside it (Chaos); the
 ## heroes swapped (Tab); a worn piece of the hero now played mended as the forge's Mend does: the stand is built in
-## that hero's set, and nothing may be read from disk.
+## that hero's set, and nothing may be read from disk. The stand shows the next form of every piece, so what the
+## skins of those forms are made with (GearRig.skin: three textures of a piece's own for its second form, the
+## being's clad texture for its third) must be read too, for both heroes, while the town is built: Assets.texture is
+## not counted among the reads of models, so, as skin_ready does, this looks in its cache. The test begins a life in
+## the scene's save when the being it builds the town as has none; it puts back main.life and the save's last life.
 static func stand_ready(bot) -> void:
 	var main = bot.main
 	var was: int = Save.mode()
 	var was_life: Dictionary = main.life
+	var had_last: bool = Save.meta.has("last_life")
+	var was_last = Save.meta.get("last_life")
 	var shown := ""                                      # the being whose stand shows pieces it does not wear
 	for b in [String(bot.being), String(main._partner_of(String(bot.being)))]:
 		if Gear.has_set(b) and _assets(GearRig.stand_rows(b)) != _assets(GearRig.fits(b)):
 			shown = b
 	var built_as: String = String(main._partner_of(shown)) if shown != "" else String(bot.being)
+	# being -> every texture the stand can come to show for it, written down here from the fit table and GearRig.CLAD
+	var want := {}
+	var absent: Array = []                               # named here, but no texture of the game
+	for b in [shown, built_as]:
+		var ids: Array = []
+		if b != "":
+			for row in GearRig.stand_rows(b):
+				if Gear.SLOTS.has(String(row["slot"])):
+					for part in ["albedo", "orm", "normal"]:
+						var id := "skin_%s_t2_%s" % [String(row["asset"]), part]
+						if not ids.has(id):
+							ids.append(id)
+			if GearRig.CLAD.has(b):
+				ids.append(String(GearRig.CLAD[b]["tex"]))
+		for id in ids:
+			if not Assets.textures.has(id) and not absent.has(id):
+				absent.append(String(id))
+			Assets._tex_cache.erase(id)                  # read again by the town, or not before the press
+		want[b] = ids
 	main.life = Save.living_of(built_as) if Save.living_of(built_as) != null else Save.begin_life(built_as)
 	Save.settings["mode"] = G.Mode.CHAOS
 	await main.enter_hub(false)
 	await bot._frames(4)
 	var beside: String = String(main.companion.being) if main.companion != null and is_instance_valid(main.companion) else "nobody"
+	var unread: Array = []
+	for b in want:
+		for id in want[b]:
+			if not Assets._tex_cache.has(id) and not unread.has(id):
+				unread.append(String(id))
+	var counted: bool = shown != "" and (want[shown] as Array).size() > 0 and (want[built_as] as Array).size() > 0
 	_mark()
 	main._swap()
 	var played: String = String(main.life.get("being", ""))
@@ -501,14 +533,19 @@ static func stand_ready(bot) -> void:
 	await bot._wait(1.0)
 	var read: Array = _read_since()
 	var n: int = Assets.loads - _loads_mark
-	_ok(bot, "stand_ready", shown != "" and played == shown and mended and n == 0,
-		"the town built as %s with %s beside it; after the swap the one played is %s, and the forge's Mend %s: %d models read from disk (%s)" % [
-		built_as, beside, played, "builds the stand again in its set" if mended else "HAD NOTHING TO MEND", n, _list(read)])
+	_ok(bot, "stand_ready", shown != "" and played == shown and mended and n == 0 and counted and absent.is_empty() and unread.is_empty(),
+		"the town built as %s with %s beside it; after the swap the one played is %s, and the forge's Mend %s: %d models read from disk (%s); the stand can show %d textures for %s and %d for %s (not textures of the game: %s); not read before the press: %s" % [
+		built_as, beside, played, "builds the stand again in its set" if mended else "HAD NOTHING TO MEND", n, _list(read),
+		(want[shown] as Array).size(), shown if shown != "" else "nobody", (want[built_as] as Array).size(), built_as, _list(absent), _list(unread)])
 	if played == shown:
 		main._swap()
 	Save.settings["mode"] = was
 	main.mode_changed()
 	main.life = was_life
+	if had_last:
+		Save.meta["last_life"] = was_last
+	else:
+		Save.meta.erase("last_life")
 
 
 ## A broken piece is not drawn on the way into a place, so the skin of its form is not made. Patched at an Ember

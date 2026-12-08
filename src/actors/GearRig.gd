@@ -104,6 +104,26 @@ static func stand_rows(being_id: String) -> Array:
 	return _stands.get(being_id, worn)
 
 
+## The ids of the textures the Armourer's stand can come to show for a being, each once. The stand shows the next
+## form of every piece of its set (Hub.forge_changed), and the skin of a form is made with textures read the first
+## time it is needed (skin): three of the piece's own for a second form, the being's clad texture for a third. Those
+## the game has none of are left out.
+static func stand_textures(being_id: String) -> Array:
+	var out: Array = []
+	for row in stand_rows(being_id):
+		if not Gear.SLOTS.has(String(row["slot"])):    # what a being carries is not on the stand
+			continue
+		for part in ["albedo", "orm", "normal"]:
+			var id := "skin_%s_t2_%s" % [String(row["asset"]), part]
+			if Assets.textures.has(id) and not out.has(id):
+				out.append(id)
+	if CLAD.has(being_id):
+		var clad := String(CLAD[being_id]["tex"])
+		if Assets.textures.has(clad) and not out.has(clad):
+			out.append(clad)
+	return out
+
+
 static func reload_fits() -> void:
 	_fits_loaded = false
 	_fits = {}

@@ -465,7 +465,8 @@ func hit_breakables(pos: Vector3, radius: float, dmg: float, by = null, dir: Vec
 ##   stand can show, Hub.later_ids); and, where there is danger,
 ##   what falls to the ground, the models effects are made of, what the foes here can bring into a fight and
 ##   what the breakables here can loose, with what that can bring in turn.
-## What the place is built with is not in the list: that was read when it was built.
+## What the place is built with is not in the list: that was read when it was built. Textures that can first be
+## needed later are listed apart (later_textures).
 func later_ids() -> Array:
 	var ids: Array = []
 	for h in heroes:
@@ -491,6 +492,13 @@ func later_ids() -> Array:
 		if not out.has(id):
 			out.append(id)
 	return out
+
+
+## Every texture that can first be needed after this place is built, by id: read with the models of later_ids
+## behind the loading screen (Main.read_later), for the same reason. A place of its own has none; the town has what
+## its forge's stand can show (Hub.later_textures).
+func later_textures() -> Array:
+	return []
 
 
 ## These kinds of foe and every kind each of them can bring in turn (Enemy.brings), each once: a kind loosed by
