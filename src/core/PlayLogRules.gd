@@ -93,6 +93,50 @@ static func _unwritten(bot, main, how: String) -> void:
 			("nothing was said" if full_ready else why)))
 
 
+## PLAY TEST boss_dead: the boss of floor 0 ended as a fight ends a foe (blows through its own take_damage, from
+## the hero) writes one boss_dead line, naming the dungeon's boss. He is in the level from the moment the floor is
+## built, asleep in his room. What his death marks in the saved world and in the life (the boss marked dead, a boss
+## kill, a deed, triumphs, the hoard) is put back afterwards, so the rest of the scene plays on the world it had.
+static func _boss_dead(bot, main) -> void:
+	var dungeon: Dungeon = main.level
+	var boss: Enemy = dungeon.boss
+	var here := "in the level" if boss != null and is_instance_valid(boss) and boss.alive and boss.is_boss else "not in the level"
+	var key: String = dungeon.boss_id + "_c%d" % int(Save.world.get("cycle", 0))
+	var life: Dictionary = main.life
+	var kept := {"boss_kills": life.get("boss_kills", null), "deeds": (life["deeds"] as Array).duplicate(),
+		"triumphs": (Save.meta["triumphs"] as Dictionary).duplicate(), "hoard": (Save.world.get("boss_hoard", {}) as Dictionary).duplicate(),
+		"had_hoard": Save.world.has("boss_hoard"), "marked": Save.world["boss_dead"].has(key)}
+	var before: int = _of(read_log(), "boss_dead").size()
+	if here == "in the level":
+		for i in 8:
+			if not boss.alive:
+				break
+			boss.invulnerable = 0.0
+			boss.take_damage(1.0e6, main.hero)
+			await bot._frames(2)
+	await bot._frames(2)
+	var lines: Array = _of(read_log(), "boss_dead").slice(before)
+	var named := String(lines[0].get("boss", "")) if lines.size() == 1 else ""
+	_ok(bot, "boss_dead", here == "in the level" and lines.size() == 1 and named == dungeon.boss_id and named != "",
+		"the boss of floor 0 (%s) was %s and is %s: %d boss_dead line%s" % [dungeon.boss_id, here,
+			"dead" if boss != null and is_instance_valid(boss) and not boss.alive else "alive", lines.size(),
+			"" if lines.is_empty() else ", naming '%s'" % String(lines[0].get("boss", ""))])
+	# put back what the death marked
+	if not kept["marked"]:
+		Save.world["boss_dead"].erase(key)
+	if kept["boss_kills"] == null:
+		life.erase("boss_kills")
+	else:
+		life["boss_kills"] = kept["boss_kills"]
+	life["deeds"] = kept["deeds"]
+	Save.meta["triumphs"] = kept["triumphs"]
+	if kept["had_hoard"]:
+		Save.world["boss_hoard"] = kept["hoard"]
+	else:
+		Save.world.erase("boss_hoard")
+	Save.mark()
+
+
 static func _of(events: Array, kind: String) -> Array:
 	var out: Array = []
 	for e in events:
@@ -118,6 +162,9 @@ static func all(bot) -> void:
 	left_out = []
 	var main = bot.main
 	main.close_all()
+	# where the log is on disk, in a line of its own: tools/ci/playlog_test.sh reads the log's last line there after
+	# the game has ended (PLAY TEST quit)
+	bot.say("PLAY LOG file: %s" % ProjectSettings.globalize_path(PlayLog.path))
 	# a life, a floor, a foe
 	main.life = Save.begin_life(bot.being)
 	# the frame the floor is built in is the game's own doing behind the loading screen, not a stall in play
@@ -292,6 +339,40 @@ static func all(bot) -> void:
 				String(draw.get("after", "?")), int(draw.get("frame_ms", -1)), int(draw.get("next_ms", -1)), int(draw.get("floor", -9)),
 				", flag" if draw.has("flag") else ""],
 			draw_stalls, flag_draws, _said(flagged), _said(again)])
+	# a flag inside the two frames of one line of BUILT, then a second line of BUILT before those frames have passed:
+	# the flag was the first one's, and the second's first_draw (the only one written) does not carry it
+	by_hand = _of(read_log(), "first_draw").size()
+	PlayLog.event("lab_enter")
+	PlayLog.flag("inside the first of two")
+	PlayLog.frame_took(100.0)          # the frame that takes the flag (PlayLog._flagged) into the first one's measuring
+	PlayLog.event("companion_wake", {"being": "self_test", "load_ms": 0, "files": []})
+	PlayLog.frame_took(120.0)
+	PlayLog.frame_took(130.0)
+	var once: Array = _of(read_log(), "first_draw").slice(by_hand)
+	var once_draw: Dictionary = once[0] if once.size() == 1 else {}
+	_ok(bot, "flag_once", once.size() == 1 and String(once_draw.get("after", "")) == "companion_wake"
+		and int(once_draw.get("frame_ms", -1)) == 120 and int(once_draw.get("next_ms", -1)) == 130 and not once_draw.has("flag"),
+		"a place built again (companion_wake) inside the two frames of the first (lab_enter) takes the measuring over, and a flag saved in the first one's frame must leave no mark on its line: %s" % _said(once))
+	# a long frame of the game's own becomes a stall through PlayLog._process, with no frame fed by hand. The frames
+	# after a line of BUILT are no stalls, so the test waits until none is pending; the game then stands still for
+	# 400 ms of real time inside one frame. This coroutine is resumed by the tree's process_frame signal, which Godot
+	# emits before it calls the nodes' _process in the same frame: the stand-still falls between PlayLog's measure of
+	# the frame before and its measure of this one, so the first stall written after the count is this frame's. Only
+	# that one is judged; the machine's own stalls in the frames after it do not matter
+	for i in 60:
+		if PlayLog._unwatched == 0:
+			break
+		await bot._frames(1)
+	var pending: int = PlayLog._unwatched
+	var stalls_wired: int = _of(read_log(), "stall").size()
+	OS.delay_msec(400)
+	await bot._frames(3)
+	var made: Array = _of(read_log(), "stall").slice(stalls_wired, stalls_wired + 1)
+	var made_stall: Dictionary = made[0] if made.size() == 1 else {}
+	_ok(bot, "wired", pending == 0 and int(made_stall.get("ms", 0)) >= 400 and int(made_stall.get("floor", -9)) == PlayLog.current_floor(),
+		"frames of a first drawing pending: %d; the game stood still 400 ms inside one frame on floor %d: the next stall line %s" % [
+			pending, PlayLog.current_floor(), "is none" if made_stall.is_empty() else "says %d ms on floor %d" % [
+				int(made_stall.get("ms", 0)), int(made_stall.get("floor", -9))]])
 	# a model read from disk in the middle of play is a hitch: it is written down with its name
 	Assets.reads.append({"file": "self_test_model.glb", "ms": 321})
 	await bot._frames(2)
@@ -332,6 +413,7 @@ static func all(bot) -> void:
 		_left_out(bot, "unwritten", "it needs a full disk, made with a file size limit the software renderer cannot run under")
 	else:
 		await _unwritten(bot, main, how)
+	await _boss_dead(bot, main)
 	# the end of the life
 	var foe_name := String(foe.display_name)
 	var most: float = float(hero.max_hp)
