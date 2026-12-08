@@ -355,7 +355,10 @@ static func all(bot) -> void:
 		"a place built again (companion_wake) inside the two frames of the first (lab_enter) takes the measuring over, and a flag saved in the first one's frame must leave no mark on its line: %s" % _said(once))
 	# a long frame of the game's own becomes a stall through PlayLog._process, with no frame fed by hand. The frames
 	# after a line of BUILT are no stalls, so the test waits until none is pending; the game then stands still for
-	# 400 ms of real time inside one frame. Stalls of the machine's own in those frames do not matter
+	# 400 ms of real time inside one frame. This coroutine is resumed by the tree's process_frame signal, which Godot
+	# emits before it calls the nodes' _process in the same frame: the stand-still falls between PlayLog's measure of
+	# the frame before and its measure of this one, so the first stall written after the count is this frame's. Only
+	# that one is judged; the machine's own stalls in the frames after it do not matter
 	for i in 60:
 		if PlayLog._unwatched == 0:
 			break
@@ -364,12 +367,12 @@ static func all(bot) -> void:
 	var stalls_wired: int = _of(read_log(), "stall").size()
 	OS.delay_msec(400)
 	await bot._frames(3)
-	var long_ones: Array = _of(read_log(), "stall").slice(stalls_wired).filter(
-		func(e): return int(e.get("ms", 0)) >= 400 and int(e.get("floor", -9)) == PlayLog.current_floor())
-	_ok(bot, "wired", pending == 0 and not long_ones.is_empty(),
-		"frames of a first drawing pending: %d; the game stood still 400 ms inside one frame on floor %d: %d stall line of 400 ms or more there%s" % [
-			pending, PlayLog.current_floor(), long_ones.size(),
-			"" if long_ones.is_empty() else " (%d ms)" % int(long_ones[0].get("ms", 0))])
+	var made: Array = _of(read_log(), "stall").slice(stalls_wired, stalls_wired + 1)
+	var made_stall: Dictionary = made[0] if made.size() == 1 else {}
+	_ok(bot, "wired", pending == 0 and int(made_stall.get("ms", 0)) >= 400 and int(made_stall.get("floor", -9)) == PlayLog.current_floor(),
+		"frames of a first drawing pending: %d; the game stood still 400 ms inside one frame on floor %d: the next stall line %s" % [
+			pending, PlayLog.current_floor(), "is none" if made_stall.is_empty() else "says %d ms on floor %d" % [
+				int(made_stall.get("ms", 0)), int(made_stall.get("floor", -9))]])
 	# a model read from disk in the middle of play is a hitch: it is written down with its name
 	Assets.reads.append({"file": "self_test_model.glb", "ms": 321})
 	await bot._frames(2)
