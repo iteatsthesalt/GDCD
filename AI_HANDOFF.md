@@ -6,8 +6,8 @@ run two at once, without anything being done twice or undone.
 
 ## How every AI uses this file
 
-1. **Read it first.** Then `README.md`. The plans are in `docs/plans_2026-11-29/`, `docs/plans_2026-12-06/` and
-   `docs/plans_2026-12-07/`.
+1. **Read it first.** Then `README.md`. The plans are in `docs/plans_2026-11-29/`, `docs/plans_2026-12-06/`,
+   `docs/plans_2026-12-07/` and `docs/plans_2026-12-08/`.
 2. **Claim before you change anything.** Add an entry under "In progress": which AI you are, the date, your
    branch, and the files or areas you will touch.
 3. **Work on your own branch**, named `<ai>/<short-task>`, for example `claude/phase-1-fit-graphics-card`.
@@ -85,7 +85,7 @@ time: two ran it out of memory.
 | What | Where |
 |---|---|
 | The game | this repository, branch `main`. The 121 models in `assets/chars` and `assets/props` (1.5 GB, the largest 67 MB) are on the branch `models` instead; `.gitignore` keeps them out of `main`, and `tools/get_models.sh` or `.bat` fetches them. They are also in the cloud workspace. The four archive parts hold the baseline's 122. |
-| Plans | `docs/plans_2026-11-29/`: the audit of 29 November and the continuation, implementation and improvement plans. Each begins with a correction about the PC line. `docs/plans_2026-12-06/review_fixes.md`: the plan that answers the three reviews. `docs/plans_2026-12-07/after_reviews.md`: the plan for what those fixes left, in six tasks. |
+| Plans | `docs/plans_2026-11-29/`: the audit of 29 November and the continuation, implementation and improvement plans. Each begins with a correction about the PC line. `docs/plans_2026-12-06/review_fixes.md`: the plan that answers the three reviews. `docs/plans_2026-12-07/after_reviews.md`: the plan for what those fixes left, in six tasks. `docs/plans_2026-12-08/lists_game_side.md`: the plan for what the two lists of deferred points left on the game's side, in five tasks. |
 | Reviews | `docs/reviews_2026-12-06/`: three reviews of the cloud line's three branches by second readers, word for word, and `deferred.md`, what the reviewers of the fixes set aside. `docs/reviews_2026-12-07/deferred.md`: what the reviewers of the plan after it set aside. Both lists say what became of each point. |
 | Tests that travel with the project | `tools/ci/` and `tools/tex_modes.py` (see the table above). |
 | The cloud workspace's helper scripts | `workspace_scripts/`: the test battery, the packing scripts and the model pipeline, as they are. Not portable yet. |
@@ -96,8 +96,15 @@ time: two ran it out of memory.
 
 ## In progress
 
-- Nothing is claimed. The branches `claude/review-fixes` and `claude/after-reviews` were finished, tested and
-  merged into `main` on 7 December 2026 (see the log).
+- **Claude, cloud session, 8 December 2026.** Branch `claude/lists-game-side`, with two branches beside it for
+  tasks built at the same time (`claude/lists-game-side-log`, `claude/lists-game-side-shadow`). The plan is
+  `docs/plans_2026-12-08/lists_game_side.md`: five tasks from "Next up" 14. Files: `src/autoload/Save.gd`
+  (`wipe`), `src/core/SaveRules.gd`, `src/core/LoadRules.gd`, `src/actors/GearRig.gd`, `src/world/Level.gd`,
+  `src/world/Hub.gd`, `src/core/Main.gd` (`read_later`), `src/core/PlayLogRules.gd`, `src/core/ShadowRules.gd`,
+  `src/core/AutoBot.gd` (the exit scenes), the runners and mutant lists of those suites in `tools/ci/`,
+  `tools/ci/report_test.py`, and the sentences of `README.md` and `docs/DESIGN.md` on them.
+- The branches `claude/review-fixes` and `claude/after-reviews` were finished, tested and merged into `main` on
+  7 December 2026 (see the log).
 
 ## Next up
 
