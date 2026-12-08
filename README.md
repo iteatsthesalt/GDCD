@@ -358,7 +358,7 @@ tools/ci/load_test.sh       LOAD TEST: once a place is on screen, nothing that h
 tools/ci/playlog_test.sh    PLAY TEST: the play log and the F9 flag
 tools/ci/exit_test.sh       EXIT TEST: every way out of the game silences its sounds first, so the engine has
                             nothing to report as left behind
-tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics setting; ok only when all nine tests
+tools/ci/shadow_rules.sh    SHADOW TEST: what casts shadows at each graphics setting; ok only when all ten tests
                             gave their line and the run had no script error
 tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the settings, the beings, the Memorial, the
                             stars, the forge, the death screen, the HUD in the town and in a fight) in a 4:3, a

@@ -75,8 +75,9 @@ mutant() {   # mutant <file> <sed expression> <test that must fail>
 mutant src/world/Level.gd 's/"sun_passes": 0, \(.*\)"lantern": "off"/"sun_passes": 0, \1"lantern": "dual"/' plans
 # High with the lantern dark: every light still follows the plan, so only the plan itself can notice
 mutant src/world/Level.gd 's/^\treturn {"sun_passes": 2, \(.*\)"lantern": "dual", "lamps": "dual"}$/\treturn {"sun_passes": 2, \1"lantern": "off", "lamps": "dual"}/' plans
-# High's sun shadow cut to half a metre: the lights follow the plan, so again only the plan can notice
-mutant src/world/Level.gd 's/^\treturn {"sun_passes": 2, "sun_reach": 30\.0, \("lantern": "dual", "lamps": "dual"}\)$/\treturn {"sun_passes": 2, "sun_reach": 0.5, \1/' plans
+# High's sun shadow cut to 16 m (still twice its first pass): the lights follow the plan, so again only the plan
+# can notice
+mutant src/world/Level.gd 's/^\treturn {"sun_passes": 2, "sun_reach": 30\.0, \("sun_near": 8\.0, "lantern": "dual", "lamps": "dual"}\)$/\treturn {"sun_passes": 2, "sun_reach": 16.0, \1/' plans
 # a rule that stops with an error prints no line: the suite must not say ok without it
 mutant src/core/ShadowRules.gd 's/^\tvar level: Level = bot\.main\.level$/\tvar level: Level = null/' all
 mutant src/world/Level.gd 's/^\tlight\.shadow_enabled = kind != "off"$/\tlight.shadow_enabled = true/' kinds
@@ -85,6 +86,11 @@ mutant src/world/Level.gd 's/^\tsun\.shadow_enabled = .*$/\tsun.shadow_enabled =
 mutant src/world/Level.gd 's/^\tsun\.directional_shadow_max_distance = .*$/\tsun.directional_shadow_max_distance = 60.0/' town_medium
 mutant src/world/Level.gd 's/if int(plan\["sun_passes"\]) >= 4 else/if int(plan["sun_passes"]) >= 2 else/' floor_high
 mutant src/world/Level.gd 's/^\tfill\.shadow_enabled = false$/\tfill.shadow_enabled = true/' floor_low
+# the sun's first pass: planned in front of the hero, or left at the engine's own split (3 m)
+mutant src/world/Level.gd 's/"sun_near": 8\.0/"sun_near": 2.0/g' hero_pass
+mutant src/world/Level.gd '/^\tsun\.directional_shadow_split_1 = /d' hero_pass
+# a floor's shaft of light made to cast
+mutant src/world/Dungeon.gd 's/^\tshaft\.shadow_enabled = false$/\tshaft.shadow_enabled = true/' floor_low
 # the lantern
 mutant src/actors/Hero.gd 's/^\tLevel\.apply_omni_shadow(lantern, .*$/\tLevel.apply_omni_shadow(lantern, "dual")/' floor_medium
 # the lamps: one that did not ask must not cast, in the town or on a floor

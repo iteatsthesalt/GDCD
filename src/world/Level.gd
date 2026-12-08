@@ -87,6 +87,9 @@ func apply_bloom() -> void:
 ## the sun below, the lamps of add_light and Hub._lamp, and the hero's lantern all read it.
 ##   sun_passes  0: the sun casts no shadow. 2 or 4: in how many passes its shadow is drawn.
 ##   sun_reach   how far from the camera the sun's shadow is drawn, in metres.
+##   sun_near    how far from the camera its first, sharpest pass goes, in metres. The camera stands 4 m behind
+##               the hero (CameraRig.DIST), so this must reach past him: the engine's own split ends that pass
+##               at a tenth of the reach, 3 m, and drew his shadow in the coarse pass.
 ##   lantern     the hero's lantern: "off", "dual" (two half-spheres) or "cube" (six sides).
 ##   lamps       lamps that ask for a shadow: "off", "dual" or "cube".
 ## Shadows redraw every model they touch, so they were four fifths of all triangles in a frame. Until
@@ -95,10 +98,10 @@ func apply_bloom() -> void:
 static func shadow_plan(quality: int) -> Dictionary:
 	match clampi(quality, 0, 2):
 		0:
-			return {"sun_passes": 0, "sun_reach": 30.0, "lantern": "off", "lamps": "off"}
+			return {"sun_passes": 0, "sun_reach": 30.0, "sun_near": 8.0, "lantern": "off", "lamps": "off"}
 		1:
-			return {"sun_passes": 2, "sun_reach": 30.0, "lantern": "off", "lamps": "off"}
-	return {"sun_passes": 2, "sun_reach": 30.0, "lantern": "dual", "lamps": "dual"}
+			return {"sun_passes": 2, "sun_reach": 30.0, "sun_near": 8.0, "lantern": "off", "lamps": "off"}
+	return {"sun_passes": 2, "sun_reach": 30.0, "sun_near": 8.0, "lantern": "dual", "lamps": "dual"}
 
 
 ## Give a lamp or lantern the kind of shadow a plan names: "off", "dual" or "cube".
@@ -158,6 +161,8 @@ func setup_environment(palette_name: String) -> void:
 	sun.shadow_enabled = int(plan["sun_passes"]) > 0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(plan["sun_passes"]) >= 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = float(plan["sun_reach"])
+	# the first split is a share of the reach; in two passes it is the only one
+	sun.directional_shadow_split_1 = float(plan["sun_near"]) / float(plan["sun_reach"])
 	sun.shadow_blur = 1.5
 	add_child(sun)
 	# The sun only reaches walls that face it. Seen from above that never mattered; from eye level
