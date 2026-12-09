@@ -1,0 +1,54 @@
+# Rules of the armour, each broken on purpose by tools/ci/gear_test.sh mutants.
+# One a line: file | scene | the GEAR TEST that must then say FAILED | extra arguments | the sed expression that
+# breaks the rule (last, because it may hold a "|"). The scene runs with --at-only=<test>; a test written
+# "only:judged" runs only "only" and judges the line of "judged". In the scene gearhub every test runs and the
+# name picks the line. A later --at-time= in the extra arguments wins over the runner's 120 game seconds.
+# the rules by themselves
+src/core/Gear.gd|gearrules|rules||s/^const WEAR := 2\.0/const WEAR := 1.0/
+src/core/Gear.gd|gearrules|rules||s/\["chest", 40\], \["shoulders", 25\]/["chest", 30], ["shoulders", 35]/
+src/core/Gear.gd|gearrules|gifts||s/"gift": "hp", "amounts": \[12\.0, 20\.0, 30\.0\]/"gift": "hp", "amounts": [2.0, 20.0, 30.0]/
+src/core/Gear.gd|gearrules|words||s/"Spurs", "Ribs"\]/"Spurs"]/
+src/core/Gear.gd|gearrules|forge||s/^const TEMPER_NEED := \[30, 70\]/const TEMPER_NEED := [20, 70]/
+src/core/Gear.gd|gearrules|forge||s/^const PATCH := 0\.5/const PATCH := 0.2/
+# a hero taking blows
+src/actors/Hero.gd|gearrules|soak||s/or opts\.get("dot", false) or opts\.get("fell", false):/or opts.get("fell", false):/
+# Since 6 December the Knight is in plate of his own and nothing of his set is drawn on him, so what is drawn,
+# and what flies off when a piece breaks, is tested on a being whose set IS drawn (--at-being=nightfox).
+src/actors/Hero.gd|gearrules|breaks|--at-being=nightfox|s/^\t\tgear_rig\.break_off(slot, away, level\.fx, global_position\.y)$/\t\tpass/
+src/actors/Hero.gd|gearrules|breaks||s/FxLib\.play(level, "gear_crack", gear_rig\.where(slot)/FxLib.play(level, "gear_mend", gear_rig.where(slot)/
+# what is drawn
+src/actors/GearRig.gd|gearrules|rig|--at-being=nightfox|s/^\t\txf\.basis\.x = -xf\.basis\.x .*$/\t\tpass/
+src/actors/GearRig.gd|gearrules|rig|--at-being=nightfox|s/^\tvar twin := bool(row\.get("mirrored", false))$/\tvar twin := false/
+# a cut part: no being wears one any more (the Knight's cuirass was the only one); the Armourer in the town
+# wears the owner's samurai pieces, two of them cut. tools/ci/knight_test.sh has the same mutant for his sword
+# and shield.
+src/actors/GearRig.gd|gearhub|armourer||s/var above := String(cut\.get("keep", "above")) == "above"/var above := true/
+# temper, the whole set, the well
+src/core/Gear.gd|gearrules|temper||s/^const TEMPER_ELITE := 3/const TEMPER_ELITE := 1/
+src/core/Gear.gd|gearrules|play||s/"every piece takes a tenth more of each blow", "soak": 0\.10/"every piece takes a tenth more of each blow", "soak": 0.0/
+# the user's Demon as a foe
+src/actors/Enemy.gd|gearrules|demon||s/"demon_lava": "stone"/"demon_lava": "flesh"/
+src/world/Dungeon.gd|gearrules|demon||s/^\t\t\["demon_lava", "skull", "skull"\],$//
+# the town: forge, Armourer, collection
+src/core/Gear.gd|gearhub|forge_screen||s/^const REFORGE_COST := \[150, 400\]/const REFORGE_COST := [100, 400]/
+src/world/Hub.gd|gearhub|forge_stands||s/^\t\t_forge_stand = GearRig\.stand(being, forms)$/\t\t_forge_stand = Node3D.new()/
+src/world/Hub.gd|gearhub|armourer||s/^\t\tarmourer\.play("idle")$/\t\tpass/
+src/world/Hub.gd|gearhub|collection||s/^\tif Assets\.has_prop("user_lava_sword"):$/\tif false:/
+# the owner's pieces worn by the owner's characters, and the three further enemies
+src/world/Hub.gd|gearhub|armourer||s/armourer_wears = GearRig\.wear(armourer, "user_samurai")/armourer_wears = []/
+src/actors/Enemy.gd|gearrules|demon||s/worn_pieces = GearRig\.wear(m, String(def\["wears"\]))/worn_pieces = []/
+src/actors/GearRig.gd|gearhub|armourer||s/holder\.transform = (skel_in \* m\.skel\.get_bone_global_rest(bone))\.affine_inverse() \* placement(row, inst)/holder.transform = placement(row, inst)/
+src/world/Dungeon.gd|gearrules|cast||s/^\t\t\["barkhulk", "sporepod", "sporepod"\],$//
+src/actors/Enemy.gd|gearrules|cast||s/"imp": {"name": "Cinder Imp", "model": "user_imp"/"imp": {"name": "Cinder Imp", "model": "goblin"/
+src/actors/GearRig.gd|gearrules|rig|--at-being=nightfox|s/var image := mirror_mesh(mi\.mesh, local, tag)/var image := mirror_mesh(mi.mesh, local)/
+# twelve more of the owner's characters: Codex in the town, eleven foes, two of them with the owner's weapons
+src/world/Hub.gd|gearhub|codex||s/^\tif Assets\.has_char("user_codex"):$/\tif false:/
+src/world/Hub.gd|gearhub|codex||s/^\t\tcodex\.play("idle")$/\t\tpass/
+src/world/Hub.gd|gearhub|codex||s/func(_h): G\.main\.talk("Codex", codex_lines())/func(_h): pass/
+src/actors/Enemy.gd|gearrules|cast||s/"model": "user_mossbound", "wears": "user_mossbound", /"model": "user_mossbound", /
+src/actors/Enemy.gd|gearrules|cast||s/"wears": "user_claude_knight"/"wears": "user_mossbound"/
+src/world/Dungeon.gd|gearrules|cast||s/^\t\t\["claude_knight", "skull", "skull"\],$//
+src/actors/Enemy.gd|gearrules|cast||s/"model": "user_valkyrie"/"model": "gloom_champion"/
+# the further foes fight: a lunge that runs through its target again, and wind-ups that never start
+src/actors/Enemy.gd|gearrules|brawl|--at-time=230|s/vel = _short_of_target(_lock_dir \* float(_atk\["lunge"\]) \/ max(first \* 0\.45, 0\.05), delta)/vel = _lock_dir * float(_atk["lunge"]) \/ max(first * 0.45, 0.05)/
+src/actors/Enemy.gd|gearrules|brawl|--at-time=230|s/^\tset_state(St\.WINDUP)$/\tpass/
