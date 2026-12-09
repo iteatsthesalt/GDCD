@@ -24,6 +24,9 @@ GODOT="${GODOT:-godot}"
 OUT="${CI_OUT:-$ASHROOT/.ci}"
 mkdir -p "$OUT/logs"
 cd "$ASHROOT" || exit 1
+KEEP="$OUT/playlog_mutant_backup.keep"      # not .gd: Godot must never take the copy for a second script
+. "$HERE/mutant_guard.sh"
+guard_recover || exit 1      # a mutant that a run killed outright left in src/ is put back before anything runs
 ARGS=(--autotest --at-scene=playlog --at-time=300 --at-seed=77)
 
 run() {   # run <log file>, without a window, with the file size limit (PLAYLOG_FULL_DISK tells the test)
@@ -71,34 +74,22 @@ if [ "${1:-}" != "mutants" ]; then
   exit 0
 fi
 
-KEEP="$OUT/playlog_mutant_backup.keep"      # not .gd: Godot must never take the copy for a second script
-BROKEN=""
 KILLED=0
 TOTAL=0
-put_back() {
-  if [ -n "$BROKEN" ]; then
-    cp "$KEEP" "$BROKEN"
-    BROKEN=""
-  fi
-}
-trap put_back EXIT
-trap 'put_back; exit 130' INT TERM
+trap guard_put_back EXIT
+trap 'guard_put_back; exit 130' INT TERM
 
 mutant() {   # mutant <file> <sed expression> <test that must fail>
   local f="$1" expr="$2" t="$3" log line
   TOTAL=$((TOTAL + 1))
   log="$OUT/logs/playlog_mutant_$TOTAL.log"
-  cp "$f" "$KEEP"
-  BROKEN="$f"
-  sed -i -e "$expr" "$f"
-  if cmp -s "$f" "$KEEP"; then
-    BROKEN=""
+  if ! guard_break "$f" "$expr"; then
     echo "[$t] MUTATION DID NOT APPLY | $f | $expr"
     return
   fi
   run "$log"
   quit_check "$log"          # the runner's own test, read from the log like the scene's
-  put_back
+  guard_put_back
   cmp -s "$f" "$KEEP" || echo "[$t] NOT PUT BACK: $f"
   line=$(grep -o "PLAY TEST $t: .*" "$log" | tail -1)
   if echo "$line" | grep -q 'FAILED$'; then

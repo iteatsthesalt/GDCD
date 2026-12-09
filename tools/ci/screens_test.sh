@@ -22,6 +22,9 @@ GODOT="${GODOT:-godot}"
 OUT="${CI_OUT:-$ASHROOT/.ci}"
 mkdir -p "$OUT/logs"
 cd "$ASHROOT" || exit 1
+KEEP="$OUT/screens_mutant_backup.keep"      # not .gd: Godot must never take the copy for a second script
+. "$HERE/mutant_guard.sh"
+guard_recover || exit 1      # a mutant that a run killed outright left in src/ is put back before anything runs
 TESTS=27          # nine screens, three shapes: the lines a whole run gives, and the pictures it makes
 
 run() {   # run <log file>: the scene, without a window (the scene gives the window each shape itself)
@@ -74,34 +77,22 @@ if [ "${1:-}" != "mutants" ]; then
   exit $?
 fi
 
-KEEP="$OUT/screens_mutant_backup.keep"      # not .gd: Godot must never take the copy for a second script
-BROKEN=""
 KILLED=0
 TOTAL=0
-put_back() {
-  if [ -n "$BROKEN" ]; then
-    cp "$KEEP" "$BROKEN"
-    BROKEN=""
-  fi
-}
-trap put_back EXIT
-trap 'put_back; exit 130' INT TERM
+trap guard_put_back EXIT
+trap 'guard_put_back; exit 130' INT TERM
 
 NAMED=""
 mutant() {   # mutant <file> <sed expression> <tests that must all fail, separated by commas>
   local f="$1" expr="$2" t="$3" log line one bad=""
   TOTAL=$((TOTAL + 1))
   log="$OUT/logs/screens_mutant_$TOTAL.log"
-  cp "$f" "$KEEP"
-  BROKEN="$f"
-  sed -i -e "$expr" "$f"
-  if cmp -s "$f" "$KEEP"; then
-    BROKEN=""
+  if ! guard_break "$f" "$expr"; then
     echo "[$t] MUTATION DID NOT APPLY | $f | $expr"
     return
   fi
   run "$log"
-  put_back
+  guard_put_back
   cmp -s "$f" "$KEEP" || echo "[$t] NOT PUT BACK: $f"
   # killed only when every test the line names says FAILED
   for one in ${t//,/ }; do
