@@ -62,13 +62,18 @@ static func _text(path: String) -> String:
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 
 
-## Remove the self-test's save, its backup and every copy set aside, so that each test starts from nothing.
+## Remove the self-test's save, its backup and every copy set aside, so that each test starts from nothing. The
+## empty directories a test puts on those names (to stand for a file another program holds) go too: a run that
+## dies between making one and removing it leaves it, and the next run would meet it where it puts a file.
 static func _clean() -> void:
 	var dir := DirAccess.open("user://")
 	var stem: String = Save.TEST_PATH.get_file().get_basename()
 	for name in dir.get_files():
 		if name.begins_with(stem):
 			dir.remove(name)
+	for name in dir.get_directories():
+		if name.begins_with(stem):
+			dir.remove(name)      # only an empty one can be removed: a directory with something in it is not the tests'
 
 
 ## Put a directory on every name Save._set_aside could give the save or its backup in the next ten seconds, so
@@ -250,6 +255,18 @@ static func all(bot) -> void:
 	_clean()
 	_ok(bot, "no_save", Save.read_from(path) == "none" and Save.data["lives"].is_empty(), "with no file the world is new")
 
+	# a self-test starts from a clean world: one not started with --at-keep-save (this scene is not) reads no save,
+	# even a whole one at its own path
+	_clean()
+	_put(path, _save_text(555))
+	var was_status: String = Save.load_status
+	Save.load_game()
+	var start_status: String = Save.load_status
+	var start_embers: int = int(Save.bank["embers"])
+	Save.load_status = was_status
+	_ok(bot, "clean_start", start_status == "none" and start_embers != 555,
+		"a whole save holding 555 at the self-test's path, the game loaded without --at-keep-save: status '%s', %d embers" % [start_status, start_embers])
+
 	# what is written comes back
 	var deep: Dictionary = _build_world()
 	var deep_id: String = String(deep["id"])
@@ -362,6 +379,28 @@ static func all(bot) -> void:
 	DirAccess.remove_absolute(path + ".tmp")
 	Save.write()
 	_ok(bot, "write_fails", still_waiting, "the new save cannot be opened: the change is still waiting to be written: %s" % ("yes" if still_waiting else "NO"))
+
+	# a new save that does not read back whole never takes the save's place. JSON.stringify writes a vertical tab in
+	# a string as \v, which the JSON parser of Godot 4.7.2 does not take back ("Invalid escape sequence"), so a
+	# string holding one makes a new save that is written whole but cannot be read
+	_clean()
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 111
+	Save.write()                                     # a write that goes through cleanly: nothing told yet
+	var held_before: String = _text(path)
+	var told_torn_before: int = _trouble_lines("write the new save whole")
+	Save.bank["embers"] = 222
+	Save.meta["torn_write"] = "a vertical tab: \v"
+	Save.mark()
+	Save.write()
+	var held_still: bool = held_before != "" and _text(path) == held_before
+	var torn_waiting: bool = Save._dirty
+	var torn_told: int = _trouble_lines("write the new save whole") - told_torn_before
+	Save.meta.erase("torn_write")                    # the save can be read again: clean again, for the tests below
+	Save.write()
+	_ok(bot, "torn_write", held_still and torn_waiting and torn_told == 1,
+		"a save holding 111, then a new one holding 222 that does not read back: the save still holds 111: %s; the change still waiting: %s; save_trouble lines for it: %d" % [
+			"yes" if held_still else "NO", "yes" if torn_waiting else "NO", torn_told])
 
 	# both files damaged and held at launch, then mended (or let go) before the writes: neither is written over
 	_clean()
@@ -477,6 +516,20 @@ static func all(bot) -> void:
 	var on_disk = Save._parse(path)
 	var closed_embers: int = int(on_disk["bank"]["embers"]) if on_disk != null else -1
 	_ok(bot, "closing", closed_embers == 333, "333 embers marked but not yet written, then the window is closed: the file holds %d" % closed_embers)
+
+	# ... and leaving the tree any other way does not lose them either. The save's own handler is called as the engine
+	# calls it when the save leaves the tree; not Save.notification(), which would also run the engine's own leaving of
+	# the tree on a node that stays in it (it would stop being processed)
+	_clean()
+	Save.data = Save.fresh()
+	Save.write()
+	Save.bank["embers"] = 444
+	Save.mark()
+	Save._notification(Node.NOTIFICATION_EXIT_TREE)
+	var left_on_disk = Save._parse(path)
+	var left_embers: int = int(left_on_disk["bank"]["embers"]) if left_on_disk != null else -1
+	_ok(bot, "leaving", left_embers == 444,
+		"444 embers marked but not yet written, then the save's handler called as the engine calls it when the save leaves the tree: the file holds %d" % left_embers)
 
 	# burning the save is for good: no copy of the burned world is left beside the new one
 	_clean()
@@ -636,24 +689,30 @@ static func all(bot) -> void:
 	Save.write()
 	# ... and a burn whose write fails at its last rename: the new world lies whole in .tmp, nothing at the save path
 	# (a directory there, which the new save cannot take the name of), the burned world in the copies; the next
-	# launch still begins a new world
+	# launch still begins a new world, and takes it up from .tmp with the settings the player had
 	_clean()
 	_put(path + ".bak", _save_text(111))
 	_put(path + ".launch", _save_text(111))
 	Save.data = Save.fresh()
 	Save.bank["embers"] = 111
+	Save.settings["master"] = 0.31                   # not the defaults (0.85 and 1.0)
+	Save.settings["look"] = 1.7
 	DirAccess.make_dir_absolute(path)
 	Save.wipe()
 	var stopped_last: bool = Save._dirty
 	DirAccess.remove_absolute(path)
 	var last_status: String = Save.read_from(path)
 	var last_embers: int = int(Save.bank["embers"])
+	var last_master: float = float(Save.settings["master"])
+	var last_look: float = float(Save.settings["look"])
 	Save.write()
 	_ok(bot, "burn_after_failed_write", still_burned.is_empty() and held_status == "restored" and next_embers != 111
-		and tmp_status == "stranded" and tmp_next_embers != 111 and stopped_last and last_embers != 111,
-		"a world with 111 embers burned while its write fails, then written at the next try: the burned world is in %s; burned with the save held (status '%s') and the game ended before any write: the next launch says '%s', %d embers; the same with the burned world whole in .tmp (status '%s'): '%s', %d embers; burned with the last rename failing (%s): '%s', %d embers" % [
+		and tmp_status == "stranded" and tmp_next_embers != 111 and stopped_last and last_status == "stranded"
+		and last_embers != 111 and is_equal_approx(last_master, 0.31) and is_equal_approx(last_look, 1.7),
+		"a world with 111 embers burned while its write fails, then written at the next try: the burned world is in %s; burned with the save held (status '%s') and the game ended before any write: the next launch says '%s', %d embers; the same with the burned world whole in .tmp (status '%s'): '%s', %d embers; burned with the last rename failing (%s) and master 0.31, look 1.7: '%s', %d embers, master %.2f, look %.2f" % [
 			"no file the game reads" if still_burned.is_empty() else ", ".join(still_burned), held_status, next_status, next_embers,
-			tmp_status, tmp_next_status, tmp_next_embers, "it failed" if stopped_last else "it DID NOT FAIL", last_status, last_embers])
+			tmp_status, tmp_next_status, tmp_next_embers, "it failed" if stopped_last else "it DID NOT FAIL", last_status, last_embers,
+			last_master, last_look])
 
 	# a whole save and a whole .tmp beside it: the save is read, the .tmp is a write that did not finish
 	_clean()

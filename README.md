@@ -354,7 +354,8 @@ tools/ci/knight_test.sh     KNIGHT TEST: the Knight is one of the owner's own kn
 tools/ci/save_test.sh       SAVE TEST: what is written comes back, a damaged save is kept and never overwritten,
                             and the game started twice in a row plays on
 tools/ci/load_test.sh       LOAD TEST: once a place is on screen, nothing that happens there reads a model from
-                            disk; then eight self-played runs (add `quick` to leave those out)
+                            disk, and the forge's stand and a patched piece read no texture; then eight
+                            self-played runs (add `quick` to leave those out)
 tools/ci/playlog_test.sh    PLAY TEST: the play log and the F9 flag
 tools/ci/exit_test.sh       EXIT TEST: every way out of the game silences its sounds first, so the engine has
                             nothing to report as left behind

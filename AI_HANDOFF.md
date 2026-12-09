@@ -37,7 +37,7 @@ run two at once, without anything being done twice or undone.
 
 | Line | Where | State |
 |---|---|---|
-| Cloud line | the repository `github.com/iteatsthesalt/GDCD` (public), branch `main`; the cloud workspace at `/home/claude/ashroot` | Since 6 December 2026 **`main` carries all of the cloud line's work**: phase 1, the play log, the bug hunt of 2 December, the Knight's new body and, since 7 December, the fixes for the three reviews of 6 December and what those fixes left for a player and for the first run on the PC (see "Log"). The owner asked for the repository to hold all of it. The phase 1 pictures are still unanswered ("Decisions waiting for the owner" 2). The baseline, the game exactly as packed on 16 November 2026, is commit `c2e7a45`; the tag `v1.1.0-baseline` exists only in the cloud workspace, because the session was not allowed to push tags. No branch is open. |
+| Cloud line | the repository `github.com/iteatsthesalt/GDCD` (public), branch `main`; the cloud workspace at `/home/claude/ashroot` | Since 6 December 2026 **`main` carries all of the cloud line's work**: phase 1, the play log, the bug hunt of 2 December, the Knight's new body and, since 7 December, the fixes for the three reviews of 6 December and what those fixes left for a player and for the first run on the PC, and since 9 December what the lists of the reviews left on the game's side (see "Log"). The owner asked for the repository to hold all of it. The phase 1 pictures are still unanswered ("Decisions waiting for the owner" 2). The baseline, the game exactly as packed on 16 November 2026, is commit `c2e7a45`; the tag `v1.1.0-baseline` exists only in the cloud workspace, because the session was not allowed to push tags. One branch is open: `claude/lists-tools-side`, the plan on the tests' own tools ("In progress"). |
 | PC line | the owner's PC, under its own git | Began from the same archive. Its HANDOFF document of 17 November 2026 reports 479 audit findings, 333 fixed and committed ("Baseline", then "Parallel fix round"), and an integration pass under way. Not in this repository yet. Nothing here has been checked against it. |
 
 The PC line's "Baseline" commit holds the same files as commit `c2e7a45` here, so the two lines can
@@ -62,14 +62,14 @@ be merged: push the PC history into this repository as its own branch, then merg
 | Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71`. It must end with `LOAD TEST play: 0 models read from disk in the middle of play -> ok` and without a script error | nothing |
 | One test scene | `godot --headless --path . -- --autotest --at-scene=<name> --at-time=300 --at-speed=5 --at-seed=77`; names: `gearrules`, `gearhub`, `fxrules`, `fxcensus`, `shadowrules`, `playlog` (only through `tools/ci/playlog_test.sh`: run alone, its test `unwritten` says FAILED by design), `saverules`, `loadrules`, `hush`, `knightrules`, `screens`, `perfrules` (judged by `tools/ci/perf_rules.sh`: its verdict is its printed line `PERF TEST rules`, not Godot's exit status, which is 0 when a rule fails) | nothing |
 | The load probe's own rules | `tools/ci/perf_rules.sh` (the scene `perfrules`, 6 tests; ok only when `PERF TEST rules` says ok, the log holds no script error and no line about something leaked or still in use at exit, and Godot's exit status is 0; it ends with `PERF TEST everything`), and `tools/ci/perf_rules.sh mutants` (11 of 11, every one of the six rules and the summary seen FAILED) | nothing; seconds, the mutants about a minute |
-| What casts shadows | `tools/ci/shadow_rules.sh` (9 tests; ok only when all nine gave their line and the run had no script error), and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 13 of 13 must be killed) | nothing |
-| The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (22 of 22 must be killed) | nothing (for `PLAY TEST unwritten` it runs Godot with a 32 MB file size limit, `ulimit -f`, which needs no privilege); `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan; it leaves `unwritten` out (the renderer cannot run under the limit) and its summary says so |
-| The saved world | `tools/ci/save_test.sh` (30 tests, then the game started twice in a row, both with `--at-god`, the second start checking the copy it keeps at launch and, at its end, that its world still has the seed of the save it read), and `tools/ci/save_test.sh mutants` (45 of 45) | nothing; 2 minutes, the mutants 6 |
-| Loading | `tools/ci/load_test.sh` (20 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (31 of 31) | nothing; 9 minutes, the mutants 6 |
-| Leaving the game | `tools/ci/exit_test.sh` (11 tests), and `tools/ci/exit_test.sh mutants` (12 of 12) | nothing; 1 minute, the mutants 1 |
+| What casts shadows | `tools/ci/shadow_rules.sh` (9 tests; the tests of a place count its spot lights too, none of which may cast; ok only when all nine gave their line and the run had no script error), and `tools/ci/shadow_rules.sh mutants` (breaks each rule on purpose; 14 of 14 must be killed) | nothing |
+| The play log | `tools/ci/playlog_test.sh`, and `tools/ci/playlog_test.sh mutants` (26 of 26 must be killed) | nothing (for `PLAY TEST unwritten` it runs Godot with a 32 MB file size limit, `ulimit -f`, which needs no privilege); `tools/ci/playlog_test.sh picture` also checks the flag's picture and needs xvfb and Mesa's software Vulkan; it leaves `unwritten` out (the renderer cannot run under the limit) and its summary says so |
+| The saved world | `tools/ci/save_test.sh` (33 tests, then the game started twice in a row, both with `--at-god`, the second start checking the copy it keeps at launch and, at its end, that its world still has the seed of the save it read), and `tools/ci/save_test.sh mutants` (49 of 49) | nothing; 2 minutes, the mutants 6 |
+| Loading | `tools/ci/load_test.sh` (20 tests, then 8 self-played runs; `quick` leaves the runs out), and `tools/ci/load_test.sh mutants` (32 of 32) | nothing; 9 minutes, the mutants 6 |
+| Leaving the game | `tools/ci/exit_test.sh` (11 tests), and `tools/ci/exit_test.sh mutants` (13 of 13) | nothing; 1 minute, the mutants 1 |
 | The Knight's body and what he carries | `tools/ci/knight_test.sh` (7 tests), and `tools/ci/knight_test.sh mutants` (9 of 9) | nothing; seconds, the mutants half a minute |
 | Windows of other shapes | `tools/ci/screens_test.sh` (27 tests: the pause menu, the settings, the beings, the Memorial, the stars, the forge, the death screen, the HUD in the town and the HUD in a fight with a foe locked on and a boss's bar, each in a 4:3, a 16:9 and a 21:9 window; every label, button and slider, and every string the HUD draws, lies inside the window, no two things to press overlap, and the HUD holds the prompt, the toast and the boss's name the scene set up; not seen: the Orrery's map, which draws its own strings and takes presses on its stars itself, and the Memorial's scroll bar; the scene gives the window each shape itself, because a run without a window ignores `--resolution`; ok only with all 27 lines), and `tools/ci/screens_test.sh mutants` (14 of 14, every one of the 27 tests seen FAILED); `tools/ci/screens_test.sh pictures <dir>` makes one picture a screen and shape for a person to look at, and fails if this run made fewer than 27 | nothing; 5 seconds, the mutants under 2 minutes; `pictures` needs xvfb and Mesa's software Vulkan, about 15 minutes |
-| The play-log report | `python3 tools/ci/report_test.py` (17 tests) | Python only |
+| The play-log report | `python3 tools/ci/report_test.py` (18 tests) | Python only |
 | Numbers in the documents | `python3 tools/ci/docs_check.py` | Python only |
 | The .bat files, without Windows | `python3 tools/ci/bat_check.py` (`BAT TEST crlf`, `BAT TEST line_length` and `BAT TEST ascii` for `play.bat`, `perf_test.bat`, `tools/ci/bat_test.bat` and `tools/get_models.bat`: every line ends in CR LF, which a copy zipped from a working tree may not have, so run it there too; none is longer than cmd.exe's 8191 characters; no UTF-8 byte-order mark and no byte that is not ASCII), and three lines that read one file each: `BAT TEST copy_checked` (`play.bat` tests `errorlevel` right after copying the play log and deletes no old copy first), `BAT TEST old_report_checked` (`perf_test.bat` stops, says so and ends with 1 when an earlier run's report is still there after its `del`, before Godot starts) and `BAT TEST delayed_off` (`bat_test.bat` begins with `setlocal DisableDelayedExpansion`). It reads the files only | Python only |
 | The .bat files, on Windows | `tools\ci\bat_test.bat` (10 cases: first the premises `premise_folder_test`, `premise_start_exit_code`, `premise_find_hyphen`, what cmd.exe must do for the two files to be right; then `godot_folder`, `not_imported`, `no_log`, `perf_cut`, `script_error`, `stale_copy` (a read-only old copy of the play log: `play.bat` must say the copy failed) and `stale_report` (a read-only old `perf_report.txt`: `perf_test.bat` must say so and end with 1), with a stand-in for Godot, `fake_godot.exe`, compiled from a few lines of C# by `%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`; without that compiler those seven fail. It starts no game; best run from a Command Prompt). **Never run**: neither it nor `play.bat` and `perf_test.bat` has run on Windows | Windows |
@@ -98,22 +98,16 @@ time: two ran it out of memory.
 
 ## In progress
 
-- **Claude, cloud session, 8 December 2026.** Branch `claude/lists-game-side`, with two branches beside it for
-  tasks built at the same time (`claude/lists-game-side-log`, `claude/lists-game-side-shadow`). The plan is
-  `docs/plans_2026-12-08/lists_game_side.md`: five tasks from "Next up" 14. Files: `src/autoload/Save.gd`
-  (`wipe`), `src/core/SaveRules.gd`, `src/core/LoadRules.gd`, `src/actors/GearRig.gd`, `src/world/Level.gd`,
-  `src/world/Hub.gd`, `src/core/Main.gd` (`read_later`), `src/core/PlayLogRules.gd`, `src/core/ShadowRules.gd`,
-  `src/core/AutoBot.gd` (the exit scenes), the runners and mutant lists of those suites in `tools/ci/`,
-  `tools/ci/report_test.py`, and the sentences of `README.md` and `docs/DESIGN.md` on them.
-- **Claude, the same cloud session, 8 December 2026: a second plan beside the first.** Branch
+- **Claude, the same cloud session, 8 December 2026: a plan on the tests' own tools.** Branch
   `claude/lists-tools-side` (with `claude/lists-tools-side-rules` beside it). The plan is
   `docs/plans_2026-12-08/lists_tools_side.md`: five tasks from "Next up" 5 and 14, on the tests' own tools. No
   game code. Files: `tools/ci/perf_shots.sh`, `tools/tex_modes.py`, `tools/ci/tex_modes_test.py`; new files in
   `tools/ci/` (`perf_shots_test.sh`, `perf_rules.sh`, `mutant_guard.sh`, `guard_test.sh`, `gear_test.sh`,
   `fx_test.sh`, `selfplay_test.sh`, `battery.sh`, `selfcheck.sh`, and lists of mutants); and, once the first
   plan is merged, every runner there that has a mode `mutants`.
-- The branches `claude/review-fixes` and `claude/after-reviews` were finished, tested and merged into `main` on
-  7 December 2026 (see the log).
+- The branch `claude/lists-game-side` (the plan of the game's side) was finished, tested and merged into `main`
+  on 9 December 2026 (see the log). Its branch `claude/lists-game-side-shadow` stays, unmerged: "Decisions
+  waiting" 14.
 
 ## Next up
 
@@ -200,6 +194,14 @@ list is newer.
     bug hunt 11 names; the unchecked copy of the flagged pictures in `play.bat`; whether the forge's stand
     reads a texture at the press (Final.2). Then the findings of the three reviews that no task took up:
     phase 1 finding 3 beyond the cap, and its six minors; phase 2 M3, first sentence.
+    **Since 9 December** the plan of the game's side has done: the burn and the settings (Final.3), the
+    forge's stand and its textures (Final.2, Final.4, Final.5), the tests of the play log's three hooks
+    (phase 2 M3, first sentence; 3.2 and 3.3), the spot-light rule of the shadows, and a mutant for each of
+    the four spots of bug hunt 11. The plan of the tools' side (under "In progress") does the probe's rules
+    runner, the guard (bug hunt 10), the runners of the battery and one command for it. What is left of the
+    lists after both: `docs/reviews_2026-12-08/deferred.md` (first 1.2 and 4.1, both small), the `.bat` files'
+    points (5.1 to 5.5 of the list of 7 December, left until they have run on Windows), and phase 1's finding
+    on the hero's shadow (`Level.gd:159-160`), which waits for the owner ("Decisions waiting" 14).
 
 ## Decisions waiting for the owner
 
@@ -236,8 +238,121 @@ list is newer.
     text of the HUD and the menus is 7 to 9 pixels tall and hard to read. The boss's title under his name is
     dim grey and hard to read against a lit floor at every shape. A least size for text or a brighter title is
     a matter of look; `tools/ci/screens_test.sh pictures <dir>` makes the 27 pictures to judge it by.
+14. A sharper shadow for the hero. Phase 1 put the sun's sharp first shadow pass at 3 m; the camera stands 4 m
+    behind the hero, so the hero's own shadow falls in the softer second pass. A first pass of 8 m was built
+    and measured on 8 December (branch `claude/lists-game-side-shadow`, `ab6bfc2`): the town then draws
+    18,816,164 triangles a frame instead of 17,359,281, 1% under the cap of 19,000,000, and the pictures the
+    software renderer made here showed no visible gain (the gain would be on a real card). It was not merged.
+    Say whether to take it; the branch no longer merges in one step (it carries its own copy of the spot-light
+    rule that `main` now has), so taking it means building it again on `main`, about an hour.
 
 ## Log
+
+### 9 December 2026 · Claude, cloud session · `main` (the lists, the game's side)
+
+The owner wrote "Continue" on 8 December, and on 9 December to continue where the session had stopped (its
+Fable usage had run out; from then on the controller and every agent ran on Opus 5.5). This entry is the plan
+`docs/plans_2026-12-08/lists_game_side.md`: five tasks from "Next up" 14, the points of the two lists of what
+the reviews set aside that a player or the owner's first run can meet. A second plan, on the tests' own tools
+(`docs/plans_2026-12-08/lists_tools_side.md`), ran beside it and is still under "In progress". Each task was
+built test-first by one agent and read by a second; tasks 2, 3 and 5 were built in working trees of their own
+while others were read; then one review of the whole branch. A pause of the session overnight lost nothing.
+
+**Commits** on `main`, on top of `518402c`: `788f08a` (the plan, and the claim under "In progress"), the task
+commits below, the merges of the task branches (`b37bfc1`, `a36dfa1`, `e1916ee`, `cab8441`), the merge of
+`main` (`179c026`) and the commit that closes the plan with this entry.
+
+1. *A burn keeps the settings when its write stops at the last step* (`f58cd83`). `Save.wipe()` removes
+   `<save>.tmp` before the burn's write, when it can only hold the world being burned, and no longer after it:
+   a burn whose last rename fails keeps its own new world, and the settings in it, for the next launch. The
+   loss before the fix was narrower than this file said on 7 December: the game writes again at once after a
+   burn (it goes back to the title), so only a run in which every later write failed lost the settings.
+2. *No texture is read at the forge's press* (`e2a8490`). The stand beside the Armourer's anvil shows the next
+   form of every piece; their textures were read from disk at the press. The town now reads them ahead for
+   every hero in it (`GearRig.stand_textures`, `Level.later_textures`, `Main.read_later`): 2.8 to 44.7 MB of
+   imported texture with one hero, 50.3 to 92.2 MB with two, and they stay in memory for the session.
+3. *The play log's three hooks have tests* (`d356534`, `58b37d9`): a real 400 ms frame becomes a stall line
+   (`wired`), the boss's death writes one `boss_dead` line (`boss_dead`), a place built again inside the two
+   frames of a flagged one carries no flag (`flag_once`), the runner reads the line written at quit (`PLAY
+   TEST quit`), and the report shows a flagged session (`flag_shown`).
+4. *No spot light casts a shadow* (`6aebb1e`): the shadow tests of a place count its spot lights too. The
+   other half of the task, a sharper shadow for the hero, was built and not merged: "Decisions made" 6.
+5. *Four spots of saving and leaving get a test and a mutant* (`c70005f`): a write torn in the middle
+   (`torn_write`), a start with no save left (`clean_start`), the save's handler as the game leaves
+   (`leaving`), and the window's close: the way out `close` of the exit suite now asks for the close as a
+   real window does in 4.7.2 (the nodes' notification, then the root window's `close_requested`, which the
+   tree's auto-accept listens to).
+
+**Tested**, 9 December: the whole battery on the last commit that changed code (`179c026`), 15:03 to 16:31
+(it waited for the lock until 15:47). This commit differs from it only in documents (this file, the two lists
+of what the reviews set aside, the plan), and the four checks of the documents were run again on it.
+
+| What | Result |
+|---|---|
+| Every suite in `tools/ci/` | KNIGHT 7 of 7; SAVE 33 run, 0 failed, and the game started twice in a row; LOAD 20, and its 8 self-played runs with 0 models read in the middle of play; PLAY 19 (with pictures 18: `unwritten` is left out there); EXIT 11; SHADOW 9 of 9; SCREEN 27; REPORT 18; DOCS 8 claims; TEX 363 textures; BAT 4 files. All ok |
+| Their mutants | the save 49 of 49, the play log 26 of 26, leaving 13 of 13, shadows 14 of 14, the Knight 9 of 9, loading 32 of 32, the screens 14 of 14 (each of the 27 lines seen FAILED). All killed, none failed to apply |
+| The load probe's own rules (`perfrules`) | 6 of 6, and no leak line at exit |
+| The whole battery (`workspace_scripts/`) | the armour rules as each of the three beings (12 run, 0 failed, each; the hub 5 of 5, each); the effects (their rules, the weather, the lab, the census of 202 effects); eight self-played runs with 0 script errors, 0 animation failures and no death; the static audits, 0 findings; 27 claims of the documents, 0 not true; the armour mutants, 35 killed and 35 restored |
+| The source after the mutants | identical to the copy taken before them |
+
+The load probe on `179c026`, High, software-rendered, as the Unwritten, seed 11 (16:32 to 16:51; `PERF TEST
+all: 7 places, 0 over budget -> ok`): each place reads the same triangles as on 7 December, to the triangle
+(the town 17,359,281, still the heaviest); video memory is 2 to 3 MB more in each place (the town 1,286 MB,
+Rootdeep 1,585 MB, the most), which is the stand's textures read ahead. The plan of the tools' side measured
+`main` at three seeds the same day (`tools/ci/perf_shots.sh seeds`: 11, 12 and 13 all ok; seed 12's town and
+Rootdeep, 17,359,291 triangles and 15,704,398, are the heaviest readings of any seed).
+
+**Decisions made** (each with what it costs if wrong). The plan ran without the owner.
+
+1. "Next up" 14 was taken in two plans, the game's side first. If wrong: the tools' side reaches `main` later.
+2. The `.bat` files were left alone until they have run once on Windows (points 5.1 to 5.5 of the list of 7
+   December stay). If wrong: `play.bat`'s success text can still follow a picture copy that failed.
+3. The texture defaults of `project.godot` (phase 1, last minor) were not taken: they touch no texture the
+   game has. If wrong: a texture added later is stored lossy until someone notices.
+4. Tasks 2, 3 and 5 were built at the same time as others, each in a working tree of its own. If wrong:
+   merge conflicts; there were three, all in rows of the tests table, settled by hand.
+5. The test `leaving` calls the save's handler with the notification of leaving the tree and does not leave a
+   tree. If wrong: the engine not sending that notification at quit would go unseen.
+6. **The sharper shadow for the hero was not merged.** An 8 m first pass costs the town 1.46 million triangles
+   a frame (8.4%; 184 thousand left under the cap phase 1 was built to keep) and showed no gain in the
+   software renderer's pictures. If wrong: the hero's own shadow is softer on a real card than it could be.
+   "Decisions waiting" 14 puts it to the owner.
+7. The scenario of `flag_once` is not the plan's, which could not fail under its mutant: a second place built
+   inside the first one's two frames, after a flag saved in its first frame. If wrong: nothing; the test
+   pins what the mutant breaks.
+8. The plan's step for the window's close was wrong on one point (the way out existed and asked the nodes
+   only): the scene was changed to ask as a real window does, and the suite keeps eleven tests. If wrong: the
+   engine's order is read from its source and trial runs, not from a real window's button.
+9. Two lines that remove `.tmp` and tell the play log stand twice in `Save.gd` (in `wipe()` and in
+   `_remove_burned_copies()`); no function was made for them. If wrong: two places to keep in step.
+10. Tests that pass at once (pins) were accepted where the plan asked for them, each seen FAILED under a
+    mutant that breaks the one line it pins. If wrong: a pin that cannot fail.
+11. The reviews after 9 December's start, the review of the whole branch included, ran on Opus 5.5, not the
+    more capable model the method asks for (its usage had run out). If wrong: a review one tier lower.
+
+**Not done, and why**
+
+- **Nothing of this has run on Windows or on a real graphics card**, as before. New with this entry: the
+  window's close is asked for by a scene, as 4.7.2's source says a window does; no real close button was
+  pressed. `Save.gd`'s branch for a `.tmp` that cannot be removed has never run (an immutable file, `chattr
+  +i` as root on ext4, is a stand-in for a file Windows holds; the test that uses it is not written).
+- **What the reviews of this plan set aside** is in `docs/reviews_2026-12-08/deferred.md` (22 points), with
+  what became of each; the review of the whole branch names 1.2 and 4.1 as small and worth doing first. The
+  list of 7 December marks the eight points this plan settled.
+- **The shadow** (above) waits for the owner.
+
+**What the next AI must know**
+
+1. **A burn writes at once twice**: `Save.wipe()`, then the title, which writes again. A test of what a burn
+   leaves on disk must look before the second write or count it.
+2. **The stand's textures stay in memory**: `Assets._tex_cache` is never emptied, so what the town reads ahead
+   for two heroes (up to about 92 MB) stays for the session. By reasoning the worst place stays under the
+   2,048 MB cap; the probe plays one hero and does not measure it.
+3. **`SceneTree.process_frame` is sent before the nodes' `_process` in the same frame** (4.7.2,
+   `scene_tree.cpp:713` and `:719`): a coroutine resumed by it runs first. The test `wired` rests on that.
+4. **Five working trees exist in the cloud workspace** (`/home/claude/fix_tree`, `review_tree`,
+   `screens_tree`, `leave_tree`, `tools_tree`), sparse, with `assets` and `.godot` linked into the main tree.
+   They share one Godot lock (`/home/claude/audit/lock_run.sh`).
 
 ### 7 December 2026, later · Claude, cloud session · `main` (what the review fixes left)
 

@@ -319,10 +319,14 @@ func show_title() -> void:
 
 
 ## Still behind the loading screen, once a place is built and the party stands in it: read every model that
-## can first be needed there later (Level.later_ids), so that none is read from disk in the middle of play.
+## can first be needed there later (Level.later_ids), so that none is read from disk in the middle of play; and
+## every texture that can (Level.later_textures: in the town, what the forge's stand can show for each hero), for
+## the same reason. Waking the second hero in the town comes here again, and reads its stand's textures as well.
 func read_later() -> void:
 	if level != null and is_instance_valid(level):
 		Assets.preload_list(level.later_ids())
+		for id in level.later_textures():
+			Assets.texture(String(id))
 
 
 ## The models read from disk since the names were last taken, as file names; the names are taken.

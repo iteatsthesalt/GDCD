@@ -336,13 +336,21 @@ func _tell_untold() -> void:
 
 
 ## Burn the save: a new world, the settings kept. Burned is for good: the copies that hold the burned world (the
-## copy from before, the copies kept at launch, a save left in .tmp) are removed right after the write, whether or
-## not it went through, and again by write() once the new world's write goes through, at whichever try that is.
+## copy from before, the copies kept at launch) are removed right after the write, whether or not it went through,
+## and again by write() once the new world's write goes through, at whichever try that is. <name>.tmp goes before
+## the write: until then one there can only hold a world from before the burn (a write that did not finish), which
+## write() would put in the save's place and the next launch would read first. After the write it can only hold the
+## new world with the settings kept (a write that stopped at its last step), so it stays: the next launch takes it
+## up. When it cannot be removed, the play log is told and the burn goes on: the write that follows writes over it,
+## or puts it in the save's place and moves it on to .bak, which goes with the other copies once the write is through.
 func wipe() -> void:
 	var keep: Dictionary = data["settings"].duplicate(true)
 	data = fresh()
 	data["settings"] = keep
 	_burning = true
+	var before := save_path() + ".tmp"
+	if FileAccess.file_exists(before) and DirAccess.remove_absolute(before) != OK:
+		_write_failed("remove the copies of the burned world")
 	write()
 	if _burning:      # the write did not go through: the copies go now, and again when a later write goes through
 		_remove_burned_copies()
@@ -350,12 +358,12 @@ func wipe() -> void:
 
 
 ## Remove the copies of the burned world. One that cannot be removed (another program may hold it) is told to the
-## play log and left; a burn tries at most twice (see wipe), so nothing loops. <name>.tmp is among them: when
-## the burn's write did not go through, one there holds a world from before the burn (a write that did not finish)
-## or the new world itself, and the next launch would read it before anything else; after a write that went
-## through there is none.
+## play log and left; a burn tries at most twice (see wipe), so nothing loops. <name>.tmp is not among them: wipe
+## removed it before the burn's write, so one there now holds the new world with the settings kept (a write that
+## stopped at its last step), which the next launch takes up when no later write goes through; only when wipe could
+## not remove it (the play log was told) can it still hold the burned world.
 func _remove_burned_copies() -> void:
-	for copy in [save_path() + ".tmp", save_path() + ".bak", save_path() + ".launch", save_path() + ".launch.tmp"]:
+	for copy in [save_path() + ".bak", save_path() + ".launch", save_path() + ".launch.tmp"]:
 		if FileAccess.file_exists(copy) and DirAccess.remove_absolute(copy) != OK:
 			_write_failed("remove the copies of the burned world")
 

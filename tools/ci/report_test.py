@@ -164,6 +164,19 @@ FIRST_DRAW = [
     {"t": 60.0, "kind": "quit"},
 ]
 
+# F9 pressed as floor 0 appeared: a flag's picture was saved in its two frames, and the frame after its building
+# frame is the session's longest such frame (the town's is shorter).
+FLAG_SHOWN = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-08 10:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "town_enter", "tier": 0, "build_ms": 1500, "load_ms": 1100, "files": []},
+    {"t": 3.6, "kind": "first_draw", "after": "town_enter", "frame_ms": 1600, "next_ms": 40, "floor": -1},
+    {"t": 62.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 62.8, "kind": "flag", "floor": 0, "hp": 100.0, "x": 1.0, "z": 2.0, "png": ""},
+    {"t": 63.5, "kind": "first_draw", "after": "floor_enter", "frame_ms": 850, "next_ms": 600, "floor": 0, "flag": True},
+    {"t": 122.0, "kind": "quit"},
+]
+
 # What the report printed for LOG (a log without first_draw lines) before first_draw existed, but for its first
 # line, which names the file: an older log must read exactly so
 OLD_LOG_SAID = [
@@ -394,6 +407,13 @@ def main():
            town.strip(), first.strip(), deep.strip(), longest[0].strip() if longest else "session 1 not named",
            woken[0].strip() if woken else "session 2 not named", "first_draw unread" if any("first_draw" in line for line in unread) else "first_draw is read",
            "as before" if not differ else "line %d differs: [%s]" % (differ[0] + 2, old[differ[0]] if differ[0] < len(old) else "none")))
+
+    # a session whose longest frame after a building frame had a flag's picture saved in its two frames: the
+    # session's line says so
+    longest = [line for line in section(report(FLAG_SHOWN).stdout, "Loading") if line.strip().startswith("session 1:")]
+    ok("flag_shown", len(longest) == 1 and "600 ms" in longest[0] and "floor 0" in longest[0]
+       and "(a flag's picture was saved in these two frames)" in longest[0],
+       longest[0].strip() if longest else "session 1 not named")
 
     # a model read on the title or in a lab is not play: not counted as read in the middle of play
     reads = section(report(TITLE_READS).stdout, "Models read from disk")
