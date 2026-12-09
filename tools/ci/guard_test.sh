@@ -3,7 +3,7 @@
 # A run killed outright (kill -9: no trap runs) while a mutant is in place leaves that file broken; the next start
 # of the same runner must put it back from the copy, and must not take a new copy over the only good one first.
 #
-#   tools/ci/guard_test.sh    six tests, one line each, then "GUARD TEST all: <n> run, <k> failed -> ok|FAILED"
+#   tools/ci/guard_test.sh    seven tests, one line each, then "GUARD TEST all: <n> run, <k> failed -> ok|FAILED"
 #
 # Exits 0 when everything says ok. Needs nothing but bash, sed and cmp; the scratch folder is removed at the end.
 set -u
@@ -85,7 +85,21 @@ BAD=0
 echo "$OUTPUT" | grep -q -- "$D/rule.gd.*-> FAILED$" || BAD=1
 say mark_without_keep "recover returned $RC and said '$OUTPUT'" "$BAD"
 
-# did_not_apply: an expression that changes nothing breaks nothing and leaves no mark
+# empty_keep: the mark beside a copy that is empty (a machine that went down before the copy reached the disk):
+# nothing is put back over the file, the runner must stop, the file named
+fresh e
+D="$S/e"
+echo "$D/rule.gd" > "$D/e.keep.of"
+: > "$D/e.keep"
+OUTPUT=$(in_guard "$D/e.keep" guard_recover)
+RC=$?
+BAD=0
+[ "$RC" = 1 ] || BAD=1
+cmp -s "$D/rule.gd" "$D/rule.gd.good" || BAD=1
+echo "$OUTPUT" | grep -q -- "$D/rule.gd.*empty.*-> FAILED$" || BAD=1
+say empty_keep "recover returned $RC, the file as it was: $(cmp -s "$D/rule.gd" "$D/rule.gd.good" && echo yes || echo no), said '$OUTPUT'" "$BAD"
+
+# did_not_apply:an expression that changes nothing breaks nothing and leaves no mark
 fresh d
 D="$S/d"
 OUTPUT=$(in_guard "$D/d.keep" guard_break "$D/rule.gd" 's/no such text/x/')

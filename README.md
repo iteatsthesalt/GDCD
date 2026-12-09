@@ -381,8 +381,8 @@ tools/ci/perf_shots_test.sh         PERFSHOTS TEST: the load probe's runner with
                                     reading, compare (seven tests)
 tools/ci/guard_test.sh              GUARD TEST: the guard of the mutant runners without Godot, on files of its own: a
                                     file broken by a shell killed with kill -9 is put back at the next start, and
-                                    a second break before that does not take the place of the only good copy (six
-                                    tests)
+                                    a second break before that does not take the place of the only good copy; a
+                                    copy that is gone or empty is never put back (seven tests)
 python3 tools/ci/docs_check.py      the numbers in these documents against the project
 python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF), line lengths and bytes (ASCII, no BOM);
                                     the copy of the play log checked, an earlier report that stays stops
@@ -394,7 +394,7 @@ Each of the eight scripts from `knight_test.sh` to `perf_rules.sh` takes `mutant
 purpose, one at a time, and checks that the test meant to notice says FAILED. A run killed outright (no trap runs
 after `kill -9`) leaves its mutant in `src/`: so each of the eight, in every mode, first puts back a file its own
 earlier run left broken (`tools/ci/mutant_guard.sh`, which marks a file as broken while it is) and says so in one
-line, or stops with a line ending `-> FAILED` when the copy to put back is gone. Every self-played run also ends
+line, or stops with a line ending `-> FAILED` when the copy to put back is gone or empty. Every self-played run also ends
 with a `LOAD TEST play` line: the number of models read from disk in the middle of play, which must be 0 (each
 one is a moment the game stands still).
 

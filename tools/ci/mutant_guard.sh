@@ -1,21 +1,25 @@
 # The guard of the mutant runners: sourced, not run. A mutant is a file of src/ broken on purpose for one run;
 # the runner keeps a copy of the file in KEEP (set by the runner before it sources this) and puts it back after.
-# A trap puts it back when the runner is stopped, but nothing runs after kill -9 or a machine that goes down:
-# the mutant stays in src/, and the next run would take its copy of that broken file over the only good one.
+# A trap puts it back when the runner is stopped, but nothing runs after kill -9: the mutant stays in src/, and
+# the next run would take its copy of that broken file over the only good one.
 # So the guard leaves a mark beside the copy for as long as a file is broken: KEEP.of, one line, the absolute
 # path of that file. A runner calls guard_recover at its start, in every mode, before anything else is done.
 #
 #   guard_recover                    a mark from an earlier run: the copy is put back over the file it names,
-#                                    the mark is removed, and one line says which file. A mark without a copy:
-#                                    a line that names the file and ends "-> FAILED", and status 1 (the runner
-#                                    stops). No mark: nothing is done and nothing is said
+#                                    the mark is removed, and one line says which file. A mark without a copy,
+#                                    or with an empty one: a line that names the file and ends "-> FAILED", and
+#                                    status 1 (the runner stops; the file is left as it is). No mark: nothing is
+#                                    done and nothing is said
 #   guard_break <file> <sed expr>    copy, mark, break; status 1 (no mark, nothing broken) when the expression
 #                                    changed nothing
 #   guard_put_back                   the copy back over the broken file, then the mark removed; nothing to do
 #                                    when no file is broken (the trap at exit after the mutant's own put back)
 #
-# A kill may come between any two lines. Every step below leaves either no mark and a whole file, or a mark and a
-# whole copy of the good file, so the next start always finds the file good or puts it back.
+# What the order of the steps below protects against is a kill (kill -9 included) at any line: every step leaves
+# either no mark and a whole file, or a mark and a whole copy of the good file, so the next start always finds the
+# file good or puts it back. It does not protect against a machine that goes down: nothing here is synced to the
+# disk, so the copy (or the file) may not have reached it. A copy left empty is then refused, not used: the next
+# start stops with a line ending "-> FAILED", and the file is put back by hand.
 
 guard_recover() {
   local f
@@ -23,6 +27,11 @@ guard_recover() {
   f=$(head -n 1 "$KEEP.of")
   if [ -z "$f" ] || [ ! -f "$KEEP" ]; then
     echo "MUTANT GUARD: an earlier run left ${f:-a file} broken, but the copy $KEEP is gone: put it back by hand (git diff), then remove $KEEP.of -> FAILED"
+    return 1
+  fi
+  # an empty copy is what a machine that went down before the copy reached the disk can leave: never put over the file
+  if [ ! -s "$KEEP" ]; then
+    echo "MUTANT GUARD: an earlier run left $f broken, but the copy $KEEP is empty: put it back by hand (git diff), then remove $KEEP.of -> FAILED"
     return 1
   fi
   guard_put_back || return 1
