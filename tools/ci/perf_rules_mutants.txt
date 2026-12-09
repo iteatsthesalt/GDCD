@@ -1,0 +1,20 @@
+# The load probe's own rules (scene perfrules), each broken on purpose by tools/ci/perf_rules.sh mutants.
+# One a line: file | the PERF TEST that must then say FAILED | the sed expression that breaks the rule.
+# being: the probe measures as a being that is not the heaviest
+src/core/PerfProbe.gd|being|s/^const BEING := "unwritten"$/const BEING := "knight"/
+# models: the gate no longer counts placeholders, or no longer counts models that could not be read
+src/core/PerfProbe.gd|models|s/^\treturn Assets\.placeholders == 0 and Assets\.unread == 0$/\treturn Assets.unread == 0/
+src/core/PerfProbe.gd|models|s/^\treturn Assets\.placeholders == 0 and Assets\.unread == 0$/\treturn Assets.placeholders == 0/
+# arrival: the place before still standing, the wrong floor and another being's hero each go unnoticed
+src/core/PerfProbe.gd|arrival|s/^\tif lvl == before:$/\tif false:/
+src/core/PerfProbe.gd|arrival|s/^\tif i > 0 and not (lvl is Dungeon and (lvl as Dungeon)\.floor_index == i - 1):$/\tif false:/
+src/core/PerfProbe.gd|arrival|s/^\tif (h as Hero)\.being != being_id:$/\tif false:/
+# fps_views: the frame rate judged on the frames just after loading, or the arrival's triangles left out
+src/core/PerfProbe.gd|fps_views|s/^\tout\["fps"\] = 0\.0 if views\.is_empty() else float(views\[0\]\["fps"\])$/\tout["fps"] = float(arrival["fps"])/
+src/core/PerfProbe.gd|fps_views|s/^\tvar out: Dictionary = arrival\.duplicate()$/\tvar out: Dictionary = arrival.duplicate() if views.is_empty() else views[0].duplicate()/
+# phase: the wait is not taken modulo the cycle, so a count past the phase waits a negative number of frames
+src/core/PerfProbe.gd|phase|s/^\treturn posmod(ENTRY_PHASE - drawn, JITTER_CYCLE)$/\treturn (ENTRY_PHASE - drawn) % JITTER_CYCLE/
+# hint: the probe no longer turns the HUD's line of controls off before a place
+src/core/PerfProbe.gd|hint|s/^\tmain\.hud\.show_help = 0\.0$/\tpass/
+# rules: a rule that gives no line; the summary must not say ok with five of six
+src/core/PerfProbe.gd|rules|s/^\trule_phase(bot)$/\tpass/
