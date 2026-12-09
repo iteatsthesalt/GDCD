@@ -355,3 +355,23 @@ All four pin what the code does today: each is seen `FAILED` under its mutant, n
   then `exit_test.sh`, then `exit_test.sh mutants`. Expected: every test ok (the save's count grows by
   three, the exit suite's by one), every mutant killed, none `DID NOT APPLY`.
 - [ ] **Step 6: Documents, the three Python checks, commit.**
+
+## After the review of the whole branch
+
+All five tasks were built, each read by a second agent; the branch as a whole was read by a third (no critical
+or important finding) and merged into `main` on 9 December. Where the work differs from the text above, a
+ruling in the plan's ledger decided it, and `AI_HANDOFF.md` (the log of 9 December, "Decisions made") lists
+them all. The ones that change what this plan says:
+
+- **Task 3, `flag_once`**: the scenario above cannot fail under its mutant. The test builds a second place
+  inside the two frames of the first one, after a flag saved in its first frame, and asks for one `first_draw`
+  line, the second one's, with no flag.
+- **Task 4**: the first shadow pass of 8 m was built (`claude/lists-game-side-shadow`, `ab6bfc2`) and not
+  merged: it costs the town 1,456,883 triangles a frame (17,359,281 to 18,816,164, 1% under the cap) and
+  showed no gain in the pictures made by the software renderer here. Only the spot-light rule was merged. The
+  choice is the owner's ("Decisions waiting" 14 in `AI_HANDOFF.md`); that branch no longer merges cleanly.
+- **Task 5, step 4**: the way out `close` was there already (scene `quitclose`); it asked the nodes only. The
+  scene now asks for the close as a real window does in 4.7.2 (the nodes' notification, then the root
+  window's `close_requested`), and the exit suite keeps its eleven tests.
+- Tasks 2 and 5 were built in working trees of their own, task 3 beside them; each was merged into
+  `claude/lists-game-side` when its review was clean.

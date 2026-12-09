@@ -11,13 +11,15 @@ first from both.
 
 - **1.1** coverage: no test for no save, no .bak and a whole .launch (Save.gd:132-133), for Main.gd:338 and :348-349, for a whole .launch beside a whole .bak or .tmp  
   *Settled: in part, in the wave after the final review (`ca36fd1`): the tests `launch_copy_only` (no save, no `.bak`, a whole `.launch`) and `notice_from_launch` (the title's words). A whole `.launch` beside a whole `.bak` or `.tmp` is still not tested.*
-- **1.2** a scene that dies in launch_copy_kept or burn_after_failed_write leaves a directory that _clean() does not remove (SaveRules.gd:419-421, :449-451; as deferred 1.8)
+- **1.2** a scene that dies in launch_copy_kept or burn_after_failed_write leaves a directory that _clean() does not remove (SaveRules.gd:419-421, :449-451; as deferred 1.8)  
+  *Settled: made on 8 December in the plan `lists_game_side`, task 1 (`f58cd83`): `_clean()` also removes the directories that begin with the self-test save's stem.*
 - **1.3** the two new steps are logged with "status": "not_written" as "a step of a save", which they are not (Save.gd:303, PlayLog.gd:19-20; as deferred 1.11)
 - **1.4** launch_made rests on the file's modified time and the system clock; its comment should say so (AutoBot.gd:701-708)
 - **1.5** when the burn's write fails, wipe() removes .bak at once without reading it; that can remove a torn .bak that read_from could not set aside and that the title promised to keep (Save.gd:347-348 with :355; the ruling's design, and the code before the task did the same)  
   *Settled: closed as meant by the final review: a `.bak` left in place may be whole and only held, so sparing it could keep the burned world.*
 - **1.6** the waiting play-log lines are tried again every frame for the whole session, not only at launch; a line told late carries the time it was written, not the time of the failure; on a full disk a later try could be glued onto a partly written line (Save.gd:42-44, :321-335)
-- **1.7** told_later makes a directory at .launch.tmp that _clean() does not remove if the scene dies there (SaveRules.gd:467-469; as deferred 1.8); it stands in for a launch by setting PlayLog._file to null, and the re-review file names the real launch that could stand behind it
+- **1.7** told_later makes a directory at .launch.tmp that _clean() does not remove if the scene dies there (SaveRules.gd:467-469; as deferred 1.8); it stands in for a launch by setting PlayLog._file to null, and the re-review file names the real launch that could stand behind it  
+  *Settled: made on 8 December in the plan `lists_game_side`, task 1 (`f58cd83`): the same `_clean()`.*
 - **1.8** "the save as it lay when the game last started and read it whole" is still not quite true when that start's copy failed at reading, opening or writing: the copy is then older than the sentence says (Main.gd:335, :350, Save.gd:18-19, README.md:389)
 
 ## Task 2
@@ -31,8 +33,10 @@ first from both.
 ## Task 3
 
 - **3.1** when the game quits inside the two frames, the one frame already measured is dropped: no first_draw and no stall line (PlayLog.gd:75-77, :173-179)
-- **3.2** no test prints the flag mark on the report's session line: floor 0's flagged frames are never a session's longest in FIRST_DRAW (playlog_report.py:265-266)
-- **3.3** deleting `_drawing_flag = false` (PlayLog.gd:92) survives the suite: a second line of BUILT after a flagged first one is not tested for the mark
+- **3.2** no test prints the flag mark on the report's session line: floor 0's flagged frames are never a session's longest in FIRST_DRAW (playlog_report.py:265-266)  
+  *Settled: made on 8 December in the plan `lists_game_side`, task 3 (`d356534`): the report's test `flag_shown`.*
+- **3.3** deleting `_drawing_flag = false` (PlayLog.gd:92) survives the suite: a second line of BUILT after a flagged first one is not tested for the mark  
+  *Settled: made on 8 December in the plan `lists_game_side`, task 3 (`d356534`): the test `flag_once` with its mutant.*
 
 ## Task 4
 
@@ -70,8 +74,12 @@ first from both.
 ## The final review and its wave
 
 - **Final.1** the old copy made at launch is removed in the same moment its unflushed replacement is written (Save.gd:188-202); narrow window, cannot be made here
-- **Final.2** stand_ready counts the models read at the forge's stand, not its textures (the wave's concern 3; the final review's "declined to judge" 6)
-- **Final.3** when the burn's write stops after the old save has given up its name, wipe() removes the burn's own new world and the settings it kept from .tmp; if every retry fails until the game ends, the next launch has default settings (Save.gd:347, :358). The fix the re-review names: remove .tmp in wipe() before its write(), when it can only hold the burned world, and not after
-- **Final.4** town_named's printed words say "carried by" of a count that now includes the stand's set (LoadRules.gd:232-234 with :252)
-- **Final.5** stand_ready may begin a life in the scene's save and leaves Save.meta["last_life"] on the town's life; it puts back main.life only (LoadRules.gd:486, :508-511)
+- **Final.2** stand_ready counts the models read at the forge's stand, not its textures (the wave's concern 3; the final review's "declined to judge" 6)  
+  *Settled: made on 8 December in the plan `lists_game_side`, task 2 (`e2a8490`): the town reads the stand's textures ahead (`GearRig.stand_textures`, `Main.read_later`), and `stand_ready` looks for them in the texture cache.*
+- **Final.3** when the burn's write stops after the old save has given up its name, wipe() removes the burn's own new world and the settings it kept from .tmp; if every retry fails until the game ends, the next launch has default settings (Save.gd:347, :358). The fix the re-review names: remove .tmp in wipe() before its write(), when it can only hold the burned world, and not after  
+  *Settled: made on 8 December in the plan `lists_game_side`, task 1 (`f58cd83`): `Save.wipe()` removes `.tmp` before the burn's write; the test `burn_after_failed_write` keeps the settings through a failed last rename.*
+- **Final.4** town_named's printed words say "carried by" of a count that now includes the stand's set (LoadRules.gd:232-234 with :252)  
+  *Settled: made on 8 December in the plan `lists_game_side`, task 2 (`e2a8490`): the line says "carried by, or shown on the forge's stand for".*
+- **Final.5** stand_ready may begin a life in the scene's save and leaves Save.meta["last_life"] on the town's life; it puts back main.life only (LoadRules.gd:486, :508-511)  
+  *Settled: made on 8 December in the plan `lists_game_side`, task 2 (`e2a8490`): `stand_ready` puts `Save.meta["last_life"]` back (or erases it) at its end.*
 - **Final.6** docs/DESIGN.md:15-16 gives a lord's strength as x2.6 to x4.6; the lord made in the session has x1.5 on what the foe was (x3.3 for an elite) until its floor is built again (Dungeon.gd:1550-1561); older than the branch
