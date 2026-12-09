@@ -8,7 +8,9 @@
 #                                    silent, the mixer gets its moment, nothing starts afterwards); then six
 #                                    ways out while a floor is sounding, whose logs may not hold such a line:
 #                                    the end of a self-played minute, Quit in the game's own menu, the window
-#                                    closed, the end of a test scene, Quit from the pause menu with the game
+#                                    closed (asked as its close button asks it: the notification to the nodes
+#                                    and the root window's close_requested; the game must still be there a
+#                                    frame later), the end of a test scene, Quit from the pause menu with the game
 #                                    paused (as every menu pauses it), which must end the game within 3 s, and
 #                                    the end of a test scene right after a long frame, whose silence must still
 #                                    last its moment ("after_long_frame"); then "hushed": on every one of the
@@ -19,7 +21,8 @@
 # What the engine's lines at exit prove is limited: without the silence it reports something only in about
 # six runs of ten (21 of 33 self-played runs before it existed), so one clean run could be luck. It was judged
 # over twelve runs in a row with nothing reported. The mutants therefore work on what is exact: the scene, a
-# game that does not end while paused, and whether Sfx was hushed at the moment it left the tree.
+# game that does not end while paused, whether Sfx was hushed at the moment it left the tree, and a window's
+# close that the tree itself accepts (the game then ends in that frame, before "window closed" is said).
 #
 # Exits 0 when everything says ok. GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time.
 set -u
@@ -151,6 +154,10 @@ mutant after_long_frame '/^\tvar began := Time\.get_ticks_msec()$/,/^\t\tframes 
 # a way out that no longer silences anything before the game quits
 mutant hushed '/^func quit_game() -> void:$/,/^$/{/^\tawait Sfx\.hush()$/d}' src/core/Main.gd menu quit
 mutant hushed '/^func _quit() -> void:$/,/^$/{/^\tawait Sfx\.hush()$/d}' src/core/AutoBot.gd bot quitbot
+# the window's close button accepted by the tree itself: the game ends in the frame the close came in, before the
+# silence has had its moment, and the scene quitclose never says "window closed" (finished 0). Sfx still leaves the
+# tree hushed (quit_game had begun the silence), so it is the way out's own line that says FAILED
+mutant close '/^\tget_tree()\.set_auto_accept_quit(false)$/d' src/core/Main.gd close quitclose
 
 VERDICT=FAILED
 [ "$KILLED" = "$TOTAL" ] && [ "$TOTAL" -gt 0 ] && VERDICT=ok

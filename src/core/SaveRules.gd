@@ -255,6 +255,18 @@ static func all(bot) -> void:
 	_clean()
 	_ok(bot, "no_save", Save.read_from(path) == "none" and Save.data["lives"].is_empty(), "with no file the world is new")
 
+	# a self-test starts from a clean world: one not started with --at-keep-save (this scene is not) reads no save,
+	# even a whole one at its own path
+	_clean()
+	_put(path, _save_text(555))
+	var was_status: String = Save.load_status
+	Save.load_game()
+	var start_status: String = Save.load_status
+	var start_embers: int = int(Save.bank["embers"])
+	Save.load_status = was_status
+	_ok(bot, "clean_start", start_status == "none" and start_embers != 555,
+		"a whole save holding 555 at the self-test's path, the game loaded without --at-keep-save: status '%s', %d embers" % [start_status, start_embers])
+
 	# what is written comes back
 	var deep: Dictionary = _build_world()
 	var deep_id: String = String(deep["id"])
@@ -367,6 +379,28 @@ static func all(bot) -> void:
 	DirAccess.remove_absolute(path + ".tmp")
 	Save.write()
 	_ok(bot, "write_fails", still_waiting, "the new save cannot be opened: the change is still waiting to be written: %s" % ("yes" if still_waiting else "NO"))
+
+	# a new save that does not read back whole never takes the save's place. JSON.stringify writes a vertical tab in
+	# a string as \v, which the JSON parser of Godot 4.7.2 does not take back ("Invalid escape sequence"), so a
+	# string holding one makes a new save that is written whole but cannot be read
+	_clean()
+	Save.data = Save.fresh()
+	Save.bank["embers"] = 111
+	Save.write()                                     # a write that goes through cleanly: nothing told yet
+	var held_before: String = _text(path)
+	var told_torn_before: int = _trouble_lines("write the new save whole")
+	Save.bank["embers"] = 222
+	Save.meta["torn_write"] = "a vertical tab: \v"
+	Save.mark()
+	Save.write()
+	var held_still: bool = held_before != "" and _text(path) == held_before
+	var torn_waiting: bool = Save._dirty
+	var torn_told: int = _trouble_lines("write the new save whole") - told_torn_before
+	Save.meta.erase("torn_write")                    # the save can be read again: clean again, for the tests below
+	Save.write()
+	_ok(bot, "torn_write", held_still and torn_waiting and torn_told == 1,
+		"a save holding 111, then a new one holding 222 that does not read back: the save still holds 111: %s; the change still waiting: %s; save_trouble lines for it: %d" % [
+			"yes" if held_still else "NO", "yes" if torn_waiting else "NO", torn_told])
 
 	# both files damaged and held at launch, then mended (or let go) before the writes: neither is written over
 	_clean()
@@ -482,6 +516,20 @@ static func all(bot) -> void:
 	var on_disk = Save._parse(path)
 	var closed_embers: int = int(on_disk["bank"]["embers"]) if on_disk != null else -1
 	_ok(bot, "closing", closed_embers == 333, "333 embers marked but not yet written, then the window is closed: the file holds %d" % closed_embers)
+
+	# ... and leaving the tree any other way does not lose them either. The save's own handler is called as the engine
+	# calls it when the save leaves the tree; not Save.notification(), which would also run the engine's own leaving of
+	# the tree on a node that stays in it (it would stop being processed)
+	_clean()
+	Save.data = Save.fresh()
+	Save.write()
+	Save.bank["embers"] = 444
+	Save.mark()
+	Save._notification(Node.NOTIFICATION_EXIT_TREE)
+	var left_on_disk = Save._parse(path)
+	var left_embers: int = int(left_on_disk["bank"]["embers"]) if left_on_disk != null else -1
+	_ok(bot, "leaving", left_embers == 444,
+		"444 embers marked but not yet written, then the save's handler called as the engine calls it when the save leaves the tree: the file holds %d" % left_embers)
 
 	# burning the save is for good: no copy of the burned world is left beside the new one
 	_clean()

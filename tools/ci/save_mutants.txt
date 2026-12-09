@@ -46,3 +46,6 @@ src/autoload/Save.gd|launch_copy_only|s/^\t\tif _use_launch_copy(path):$/\t\tif 
 src/core/Main.gd|notice_from_launch|s/ and status != "from_launch":$/:/
 src/core/Main.gd|notice_from_launch|s/^\telif status == "from_launch":$/\telif false:/
 src/world/Dungeon.gd|unknown_affix|s/^\t\tif not Enemy\.AFFIXES\.has(affix):$/\t\tif false:/
+src/autoload/Save.gd|torn_write|/^func write() -> void:$/,/^$/s/^\tif not stored or _parse(fresh_copy) == null:$/\tif false:/
+src/autoload/Save.gd|clean_start|s/^\tif G\.autotest and not OS\.get_cmdline_user_args()\.has("--at-keep-save"):$/\tif false:/
+src/autoload/Save.gd|leaving|s/ or what == NOTIFICATION_EXIT_TREE)/)/

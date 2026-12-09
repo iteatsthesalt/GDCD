@@ -206,8 +206,18 @@ func _run_scene() -> void:
 			main.life = Save.begin_life(being)
 			await main.enter_floor(1)
 			await _wait(4.0)
-			say("window closed")
+			# The close is asked as the window's close button asks it in Godot 4.7.2 (Window::_event_callback, on
+			# WINDOW_EVENT_CLOSE_REQUEST): first the notification to the nodes, which Main answers with quit_game,
+			# then the root window's signal close_requested, which is where the tree's own auto-accept listens
+			# (SceneTree::_main_window_close). Without the signal the tree's auto-accept is never asked, and a game
+			# that no longer turns it off would leave this scene the same way. With it, such a game ends at the end
+			# of this very frame, before the silence has had its moment: so "window closed" is said only a frame
+			# later, and a game that quit at once never says it (the runner then counts it as not finished).
+			say("closing the window")
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+			get_tree().root.close_requested.emit()
+			await get_tree().process_frame
+			say("window closed, and the game still here a frame later: it leaves by its own way out")
 			await get_tree().create_timer(3.0, true, false, true).timeout
 			say("STILL RUNNING three seconds after the window was closed")
 		"quitpaused":
