@@ -103,7 +103,7 @@ static func open(main) -> Modal:
 		var r: Dictionary = rows[slot]
 		(r["mend"] as Button).pressed.connect(func():
 			var cost := Gear.repair_cost(st, s)
-			if cost > 0 and Save.spend(cost):
+			if cost > 0 and Save.spend(cost, "forge"):
 				Gear.repair(st, s)
 				Sfx.play("parry", -6.0, 0.7)
 				main.gear_changed("mend", s)
@@ -116,7 +116,7 @@ static func open(main) -> Modal:
 			refresh.call())
 		(r["reforge"] as Button).pressed.connect(func():
 			var rc := Gear.reforge_cost(st, s)
-			if Gear.ready(st, s) and Save.spend(rc):
+			if Gear.ready(st, s) and Save.spend(rc, "forge"):
 				Gear.reforge(st, s)
 				Sfx.play("weapon", -3.0)
 				main.gear_changed("reforge", s)
@@ -124,7 +124,7 @@ static func open(main) -> Modal:
 			refresh.call())
 	mend_all.pressed.connect(func():
 		var cost := Gear.repair_all_cost(st)
-		if cost > 0 and Save.spend(cost):
+		if cost > 0 and Save.spend(cost, "forge"):
 			Gear.repair_all(st)
 			Sfx.play("parry", -6.0, 0.7)
 			main.gear_changed("mend", "chest")

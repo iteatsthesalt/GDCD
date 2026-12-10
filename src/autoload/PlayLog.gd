@@ -18,8 +18,22 @@ extends Node
 ##       (status restored, unreadable, stranded or from_launch: see Save.load_status; kept is the damaged file
 ##       set aside, or ""). Or {status: "not_written", step}: a step of a save failed (Save._write_failed), each
 ##       step written once until a save goes through cleanly, however often it fails again
-##   hit_taken {by, amount, floor, who}                           death {killer, floor, lived_s, who}
+##   hit_taken {by, amount, floor, who, dot}: dot (true, else absent) says it was damage over time (a burn, a
+##       poison, a bleed, a shock's tick), not a blow
+##   death {killer, floor, lived_s, who, cause, had_weapon, killer_type, lord}: cause as the Memorial has it
+##       (wounds, spikes, fell, ...); killer_type the killing foe's kind (Enemy.type_id), "" when no foe killed;
+##       lord true when that foe was a Chaos Lord before the blow
 ##   boss_dead {boss}              stall {ms, floor}              flag {floor, hp, x, z, png, note}
+##   floor_exit {floor, why, game_s, level_in, level_out, kills, kills_by, elites, dealt, taken, healed, flasks,
+##       embers_gained, embers_banked, embers_lost, gear_broke, lords_met}: once a visit of a floor or a Dive depth,
+##       when it ends (Dungeon.close_visit). why: exit (a deeper floor or Dive depth), town, title, death, fell or
+##       dive_end; game_s in game seconds; the party's tally over the visit: foes killed (kills_by {type_id: n},
+##       elites those with an affix), damage dealt by its blows, health lost, health healed, flasks drunk, embers
+##       picked up, banked at a well (or kept from the Dive) and lost with a life, the armour pieces that broke (a
+##       list of slots), the Chaos Lords that waited there. Amounts are whole numbers; level_in and level_out are
+##       the life's level. A visit cut off by quitting the game writes none
+##   gear_break {slot, form, floor}    spend {what, cost, bank_after, next_chaos}: embers spent from the bank (what:
+##       stars, apothecary, forge or other)    lord_crowned {type, affix, floor, embers}    rest {floor}
 ##   first_draw {after, frame_ms, next_ms, floor, flag}: the two frames after a line of BUILT (named in after), in
 ##       whole milliseconds of real time: the frame the place was built in (or the companion woken) and the one
 ##       after it. floor is the floor when it is written. flag (true, else absent) says a flag's picture was saved
@@ -168,7 +182,10 @@ func hero_hit(actor, amount, source) -> void:
 		lost += minf(float(actor.hp), 0.0)          # the signal comes after the blow: health below zero is overkill
 	if lost <= 0.0:
 		return
-	event("hit_taken", {"by": _name_of(source), "amount": snappedf(lost, 0.1), "floor": current_floor(), "who": who})
+	var d := {"by": _name_of(source), "amount": snappedf(lost, 0.1), "floor": current_floor(), "who": who}
+	if actor != null and is_instance_valid(actor) and actor is Hero and actor.dot_hit:
+		d["dot"] = true          # a tick of damage over time, not a blow
+	event("hit_taken", d)
 
 
 ## One frame took this long in real time. A frame the game spent on its own work (a place built and first drawn,

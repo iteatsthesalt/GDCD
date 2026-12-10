@@ -1,0 +1,7 @@
+# The balance numbers, each broken on purpose by tools/ci/balance_test.sh mutants.
+# One a line: file | scene | the BALANCE TEST that must then say FAILED | extra arguments | the sed expression that
+# breaks the rule (last, because it may hold a "|"). The scene runs with --at-only=<test>; a test written
+# "only:judged" runs only "only" and judges the line of "judged". A later --at-time= in the extra arguments wins
+# over the runner's 200 game seconds.
+# a foe's health by its floor level, read from Tune.FOE_SCALE
+src/core/Tune.gd|balancerules|tune_foe||s/"hp_per_level": 0\.25,/"hp_per_level": 0.3,/

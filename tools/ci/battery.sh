@@ -5,7 +5,7 @@
 #                                bat_check.py, tex_modes_test.py, guard_test.sh, perf_shots_test.sh), then the
 #                                short suites without a window (knight_test.sh, save_test.sh, load_test.sh quick,
 #                                playlog_test.sh, exit_test.sh, shadow_rules.sh, screens_test.sh, perf_rules.sh,
-#                                fight_test.sh)
+#                                fight_test.sh, balance_test.sh)
 #   tools/ci/battery.sh full     quick, then load_test.sh in full, gear_test.sh, fx_test.sh, selfplay_test.sh,
 #                                every runner's mode mutants and python3 tools/tex_modes.py check. Before the
 #                                mutants it copies src/ aside, after them it compares:
@@ -105,6 +105,7 @@ quick_parts() {
   part "SCREEN TEST all" tools/ci/screens_test.sh
   part "PERF TEST everything" tools/ci/perf_rules.sh
   part "FIGHT TEST everything" tools/ci/fight_test.sh
+  part "BALANCE TEST everything" tools/ci/balance_test.sh
 }
 
 # what full adds to quick; the mutants run between the copy of src/ and the comparison with it, and
@@ -125,6 +126,7 @@ full_parts() {
   part "PERF TEST mutants" tools/ci/perf_rules.sh mutants
   part "GEAR TEST mutants" tools/ci/gear_test.sh mutants
   part "FIGHT TEST mutants" tools/ci/fight_test.sh mutants
+  part "BALANCE TEST mutants" tools/ci/balance_test.sh mutants
   source_compare
   part "TEX TEST modes" tools/tex_modes.py check
 }

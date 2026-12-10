@@ -242,7 +242,7 @@ func blocked_reason(id: String) -> String:
 func buy(id: String) -> bool:
 	if blocked_reason(id) != "":
 		return false
-	if not Save.spend(int(nodes[id]["cost"])):
+	if not Save.spend(int(nodes[id]["cost"]), "stars"):
 		return false
 	Save.data["stars"]["owned"].append(id)
 	Save.mark()

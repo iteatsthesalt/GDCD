@@ -137,6 +137,115 @@ static func _boss_dead(bot, main) -> void:
 	Save.mark()
 
 
+## PLAY TEST dot_marked: damage over time on the hero is marked as such in its hit_taken line, a blow is not. A
+## burn with no source (so that its lines say "the world", and a blow of the woken foe cannot be taken for one) is
+## laid on the hero; its first tick must write a line with "dot": true. Then the burn is taken off and the hero
+## takes one blow, from nobody: that line has no "dot".
+static func _dot_marked(bot, hero: Hero) -> void:
+	var before: int = _of(read_log(), "hit_taken").size()
+	var burning: bool = hero.apply_burn(4.0, 3.0, null)
+	var tick: Dictionary = {}
+	for i in 90:
+		for e in _of(read_log(), "hit_taken").slice(before):
+			if String(e.get("by", "")) == "the world":
+				tick = e
+				break
+		if not tick.is_empty():
+			break
+		await bot._frames(1)
+	hero.clear_status("burn")
+	hero.invulnerable = 0.0
+	var blows_before: int = _of(read_log(), "hit_taken").size()
+	hero.take_damage(3.0, null)
+	var blow_lines: Array = _of(read_log(), "hit_taken").slice(blows_before)
+	var blow: Dictionary = blow_lines[0] if blow_lines.size() == 1 else {}
+	var ticked: String = ("wrote %s" % JSON.stringify(tick)) if not tick.is_empty() else "wrote no line"
+	_ok(bot, "dot_marked", burning and tick.get("dot", false) == true and blow_lines.size() == 1
+		and not blow.has("dot"), "a burn on the hero (%s): its first tick %s; a blow after it wrote %d line%s" % [
+			"taken" if burning else "refused", ticked, blow_lines.size(),
+			(" (%s)" % JSON.stringify(blow)) if not blow.is_empty() else ""])
+
+
+## PLAY TEST spend_line: embers spent from the bank write a spend line that says on what, how many and what the
+## bank holds after. The bank, the Chaos and Luck the spending promised and the town's tier are put back afterwards.
+static func _spend_line() -> Array:
+	var kept := {"bank": Save.bank.duplicate(true), "chaos": Save.meta.get("next_chaos", 0.0),
+		"luck": Save.meta.get("next_luck", 0.0), "tier": Save.world.get("hub_tier", 0)}
+	var before: int = _of(read_log(), "spend").size()
+	Save.bank["embers"] = 300
+	var paid: bool = Save.spend(100, "stars")
+	var lines: Array = _of(read_log(), "spend").slice(before)
+	for k in (kept["bank"] as Dictionary):
+		Save.bank[k] = kept["bank"][k]
+	Save.meta["next_chaos"] = kept["chaos"]
+	Save.meta["next_luck"] = kept["luck"]
+	Save.world["hub_tier"] = kept["tier"]
+	Save.mark()
+	return [paid, lines]
+
+
+## Every field of a floor_exit line (see the list at the top of PlayLog.gd).
+const EXIT_FIELDS := ["floor", "why", "game_s", "level_in", "level_out", "kills", "kills_by", "elites", "dealt",
+	"taken", "healed", "flasks", "embers_gained", "embers_banked", "embers_lost", "gear_broke", "lords_met"]
+
+
+## PLAY TEST floor_exit: a visit of a floor writes one floor_exit line when it ends, with the visit's tally. A new
+## life on the scene's floor (floor 0, from the title the scene ends on): three goblins spawned beside the hero and
+## killed by it (blows through their own take_damage, the hero as their source), two blows of 5 taken from one of
+## them before, one flask drunk, then the town. Goblins are what the mines already read ahead.
+static func _floor_exit(bot, main) -> void:
+	main.life = Save.begin_life(bot.being)
+	await main.enter_floor(0)
+	var hero: Hero = main.hero
+	for i in 400:
+		if hero.state != Hero.St.CINEMATIC:
+			break
+		await bot._frames(2)
+	var level: Dungeon = main.level
+	var goblins: Array = []
+	for i in 3:
+		var at: Vector3 = hero.global_position + Vector3(2.0, 0.0, 0.0).rotated(Vector3.UP, TAU * i / 3.0)
+		goblins.append(level.spawn_enemy("goblin", at, {"room": -1}))
+	# all of it in one frame: nothing else can strike in between
+	var hp_before: float = hero.hp
+	for i in 2:
+		hero.invulnerable = 0.0
+		hero.take_damage(5.0, goblins[0])
+	var lost: float = hp_before - hero.hp
+	var killed := 0
+	for g in goblins:
+		(g as Enemy).invulnerable = 0.0
+		(g as Enemy).take_damage(1.0e6, hero)
+		killed += 0 if (g as Enemy).alive else 1
+	var flasks_had: int = hero.flasks
+	if flasks_had > 0:
+		hero._drink()
+	var before: int = _of(read_log(), "floor_exit").size()
+	await main.enter_hub(false)
+	var lines: Array = _of(read_log(), "floor_exit").slice(before)
+	var line: Dictionary = lines[0] if lines.size() == 1 else {}
+	var missing := PackedStringArray()
+	for f in EXIT_FIELDS:
+		if not line.has(f):
+			missing.append(f)
+	var kills_by = line.get("kills_by", {})
+	# the preconditions (each goblin died, there was a flask, the blows took health), then the line
+	var good: bool = killed == 3 and flasks_had > 0 and lost > 0.0
+	good = good and lines.size() == 1 and missing.is_empty() and String(line.get("why", "")) == "town"
+	good = good and int(line.get("floor", -9)) == 0 and int(line.get("kills", -1)) == 3
+	good = good and kills_by is Dictionary and kills_by.size() == 1 and int(kills_by.get("goblin", 0)) == 3
+	good = good and int(line.get("flasks", -1)) == 1 and int(line.get("taken", -1)) == int(round(lost))
+	var said := ""
+	if not line.is_empty():
+		said = " (why %s, floor %d, kills %d, kills_by %s, flasks %d, taken %d%s)" % [String(line.get("why", "?")),
+			int(line.get("floor", -9)), int(line.get("kills", -1)), JSON.stringify(kills_by),
+			int(line.get("flasks", -1)), int(line.get("taken", -1)),
+			"" if missing.is_empty() else "; without " + ", ".join(missing)]
+	_ok(bot, "floor_exit", good, ("3 goblins spawned, %d killed by the hero; %.1f health lost to two blows of 5; %d"
+		+ " flask%s to drink; then the town: %d floor_exit line%s%s") % [killed, lost, flasks_had,
+			"" if flasks_had == 1 else "s", lines.size(), "" if lines.size() == 1 else "s", said])
+
+
 static func _of(events: Array, kind: String) -> Array:
 	var out: Array = []
 	for e in events:
@@ -413,9 +522,19 @@ static func all(bot) -> void:
 		_left_out(bot, "unwritten", "it needs a full disk, made with a file size limit the software renderer cannot run under")
 	else:
 		await _unwritten(bot, main, how)
+	# embers spent from the bank: on what, how many, what is left
+	var spent: Array = _spend_line()
+	var spend: Dictionary = spent[1][0] if (spent[1] as Array).size() == 1 else {}
+	_ok(bot, "spend_line", spent[0] and (spent[1] as Array).size() == 1 and String(spend.get("what", "")) == "stars"
+		and int(spend.get("cost", -1)) == 100 and int(spend.get("bank_after", -1)) == 200 and spend.has("next_chaos"),
+		"100 embers spent on the stars with 300 banked (%s): %d spend line%s" % ["paid" if spent[0] else "refused",
+			(spent[1] as Array).size(), (" (%s)" % JSON.stringify(spend)) if not spend.is_empty() else ""])
+	# damage over time is marked in its line
+	await _dot_marked(bot, hero)
 	await _boss_dead(bot, main)
 	# the end of the life
 	var foe_name := String(foe.display_name)
+	var foe_type := String(foe.type_id)
 	var most: float = float(hero.max_hp)
 	for i in 8:
 		if not hero.alive:
@@ -479,6 +598,22 @@ static func all(bot) -> void:
 	_ok(bot, "fields", wrong.is_empty(), "hit by %s for %.1f on floor %d; death by '%s' on floor %d%s" % [
 		String(hit.get("by", "?")), float(hit.get("amount", 0.0)), int(hit.get("floor", -9)), String(death.get("killer", "?")), int(death.get("floor", -9)),
 		"" if wrong.is_empty() else " (" + ", ".join(wrong) + ")"])
+	# what the death line says of the death itself: how, whether the Emberbrand was carried, which kind of foe, and
+	# whether it was a Chaos Lord (the foe of this life was an ordinary one until the blow)
+	var death_wrong := PackedStringArray()
+	if death.is_empty():
+		death_wrong.append("no death line")
+	if String(death.get("cause", "")) != "wounds":
+		death_wrong.append("cause %s, not wounds" % str(death.get("cause", "absent")))
+	if not (death.get("had_weapon") is bool):
+		death_wrong.append("had_weapon %s" % str(death.get("had_weapon", "absent")))
+	if String(death.get("killer_type", "?")) != foe_type:
+		death_wrong.append("killer_type %s, not %s" % [str(death.get("killer_type", "absent")), foe_type])
+	if death.get("lord") != false:
+		death_wrong.append("lord %s, not false" % str(death.get("lord", "absent")))
+	_ok(bot, "death_fields", death_wrong.is_empty(), "the life ended by a %s on floor %d: %s" % [foe_type,
+		int(death.get("floor", -9)), "cause, had_weapon, killer_type and lord as they were" if death_wrong.is_empty()
+			else ", ".join(death_wrong)])
 	# one version: the project's own is what the launch line says and what the title screen shows
 	var project_v := String(ProjectSettings.get_setting("application/config/version", ""))
 	var logged_v := String(_of(events, "launch")[0].get("version", "")) if not _of(events, "launch").is_empty() else ""
@@ -491,5 +626,6 @@ static func all(bot) -> void:
 			shown_v = words.substr(words.rfind(" v") + 2).strip_edges()
 	_ok(bot, "version", project_v != "" and logged_v == project_v and shown_v == project_v,
 		"the project is version %s; the launch line says %s; the title screen shows %s" % [project_v, logged_v, shown_v if shown_v != "" else "none"])
+	await _floor_exit(bot, main)
 	var gaps := "" if left_out.is_empty() else ", %d left out: %s" % [left_out.size(), "; ".join(PackedStringArray(left_out))]
 	bot.say("PLAY TEST all: %d run, %d failed%s -> %s" % [ran, failed, gaps, "ok" if failed == 0 else "FAILED"])

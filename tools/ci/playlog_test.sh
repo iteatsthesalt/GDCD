@@ -136,6 +136,14 @@ mutant src/autoload/PlayLog.gd '/^\t_file\.seek_end() .*$/d' two_writers
 mutant src/autoload/PlayLog.gd 's/^\treturn stored and _file\.get_length() .*$/\treturn stored/' unwritten
 mutant src/autoload/PlayLog.gd 's/^\treturn main\.level is Dungeon or main\.level is Hub$/\treturn main.in_play()/' dead_read
 mutant src/autoload/G.gd 's/^var VERSION: String = .*$/var VERSION: String = "1.0.0"/' version
+# the lines that measure balance: a kill counted twice in the visit's tally; the flasks left out of floor_exit; a
+# tick of damage over time not marked; the bank after a spend read as it was before; the killer's kind not written
+mutant src/world/Dungeon.gd 's/^\ttally\["kills"\] = int(tally\["kills"\]) + 1$/\ttally["kills"] += 2/' floor_exit
+mutant src/world/Dungeon.gd '/^\t\t"flasks": int(tally\["flasks"\]),$/d' floor_exit
+mutant src/autoload/PlayLog.gd 's/^\t\td\["dot"\] = true .*$/\t\tpass/' dot_marked
+mutant src/autoload/Save.gd 's/"bank_after": int(bank\["embers"\]),$/"bank_after": int(bank["embers"]) + amount,/' \
+  spend_line
+mutant src/core/Main.gd '/^\t\t"killer_type": String(by\.get("type", "")),$/d' death_fields
 
 VERDICT=FAILED
 [ "$KILLED" = "$TOTAL" ] && VERDICT=ok

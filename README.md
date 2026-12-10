@@ -45,13 +45,16 @@ scene `perfrules` (six tests), which needs no renderer.
 ### The play log, and F9
 
 The game writes down what happens while it is played: each life begun, each place entered and how long it took
-to appear, each return to the title and each visit to a lab, each blow taken and from whom, each death, each boss
-killed, every frame that took longer than a quarter of a second (but not those the game spends on its own work:
-the frame in which it builds a place, opens a lab or wakes the second hero, and the frame after it, which are
-written together on a line of their own, however long they took, with a mark when a flag's picture was saved in
-them; and the frame in which it saves a flag's picture), and every model that had to be read from disk in the
-middle of play. Nothing else is recorded and nothing leaves the PC. **F9** (or "Flag this moment" in the pause
-menu) saves a picture of the screen and marks the spot, for anything that looks or feels wrong.
+to appear, each return to the title and each visit to a lab, each blow taken and from whom, each death and what
+caused it, each boss killed, what each visit of a floor came to when it was left (foes killed, damage dealt and
+taken, healing, flasks, embers gained, banked and lost, armour broken), embers spent and on what, each armour piece
+broken, each Chaos Lord crowned, each rest at a well, every frame that took longer than a quarter of a second
+(but not those the game spends on its own work: the frame in which it builds a place, opens a lab or wakes the
+second hero, and the frame after it, which are written together on a line of their own, however long they took,
+with a mark when a flag's picture was saved in them; and the frame in which it saves a flag's picture), and every
+model that had to be read from disk in the middle of play. Nothing else is recorded and nothing leaves the PC.
+**F9** (or "Flag this moment" in the pause menu) saves a picture of the screen and marks the spot, for anything
+that looks or feels wrong.
 
 - On Windows, start the game with `play.bat`. When the game closes, the log and the flagged pictures are copied
   into `playlogs\` in the project folder. `python3 tools/playlog_report.py playlogs\ashroot_playlog.jsonl` prints
@@ -259,6 +262,7 @@ src/autoload/               G (constants, input), Save, Sfx, Assets (Meshy asset
 src/core/                   Main (game flow), CameraRig (third-person camera, lock-on), AutoBot (self-play test),
                             Gear (the armour rules), FxTest / FxRules / FxShots (the effects tests and photo scenes),
                             GearRules / GearShots (the armour tests and photo scenes), PerfProbe (the load probe),
+                            Tune (the numbers of the rules) and BalanceRules (its tests),
                             ShadowRules / PlayLogRules / SaveRules / LoadRules (the other self-tests)
 src/actors/                 Actor (health, statuses), Status (the 24 statuses), Hero, Enemy (bestiary, attacks, elites,
                             bosses), CharModel, GearRig (armour pieces on a rig), Projectile
@@ -282,10 +286,11 @@ To add an effect: write it in one of the files in `src/fx/defs/` with the kit in
 name with `FxLib.play(level, "its_id", position, {"color": ..., "scale": ..., "dir": ...})`. It appears in the
 Effects Lab by itself.
 
-To retune: stats and attacks are tables at the top of `src/actors/Enemy.gd` and `src/actors/Hero.gd`; floors and
-beings are in `src/autoload/G.gd`; encounters are at the top of `src/world/Dungeon.gd`; the constellation is
-generated in `src/autoload/Stars.gd`; the camera's distance, height, shoulder offset and limits are the constants at
-the top of `src/core/CameraRig.gd`.
+To retune: the numbers of the rules (for now, how a foe grows with its floor's level, the Heat and Chaos) are in
+`src/core/Tune.gd`; stats and attacks are tables at the top of `src/actors/Enemy.gd` and `src/actors/Hero.gd`;
+floors and beings are in `src/autoload/G.gd`; encounters are at the top of `src/world/Dungeon.gd`; the
+constellation is generated in `src/autoload/Stars.gd`; the camera's distance, height, shoulder offset and limits are
+the constants at the top of `src/core/CameraRig.gd`.
 
 Dungeon walls stand full height on every side (the Meshy wall kit as their face, rock rising into the dark above),
 and each floor carries an occluder made from those walls, so rooms on the far side of a wall are not drawn. Run with
@@ -378,6 +383,9 @@ tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (t
                             whole wears no armour, a keg does not burn through a roll; a boss's death holds its
                             slow motion (a heavy killing blow's finisher too), its killing blow changes no phase and damage over time does, Leave to
                             title wins over the sinkhole, the last hero's death lets go of its screen effects
+tools/ci/balance_test.sh    BALANCE TEST: the numbers of src/core/Tune.gd are the ones the game uses (the scene
+                            balancerules, one test, as the knight): a foe's health, damage, experience and
+                            embers by its floor level
 tools/ci/gear_test.sh       GEAR TEST: gearrules (12 tests) and gearhub (5 tests) as each of the three beings,
                             six runs; each must exit 0 without a script error or a line with FAILED
 tools/ci/fx_test.sh         FX TEST: fxcensus, fxrules (the knight in full, the nightfox and the unwritten with
@@ -406,9 +414,9 @@ python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF),
 tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, ten cases; Windows only, never run yet
 ```
 
-Each of the ten scripts from `knight_test.sh` to `gear_test.sh` takes `mutants`: it breaks every rule on
+Each of the eleven scripts from `knight_test.sh` to `gear_test.sh` takes `mutants`: it breaks every rule on
 purpose, one at a time, and checks that the test meant to notice says FAILED. A run killed outright (no trap runs
-after `kill -9`) leaves its mutant in `src/`: so each of the ten, in every mode, first puts back a file its own
+after `kill -9`) leaves its mutant in `src/`: so each of the eleven, in every mode, first puts back a file its own
 earlier run left broken (`tools/ci/mutant_guard.sh`, which marks a file as broken while it is) and says so in one
 line, or stops with a line ending `-> FAILED` when the copy to put back is gone or empty. Every self-played run also ends
 with a `LOAD TEST play` line: the number of models read from disk in the middle of play, which must be 0 (each
@@ -422,7 +430,7 @@ with `-s`, and `bat_test.bat`, Windows only) and three modes it does not start: 
 ```
 tools/ci/battery.sh quick    the checks that need no Godot, then the short suites without a window: knight,
                              save, load quick, play log, exit, shadows, screens, the load probe's rules, the
-                             fights
+                             fights, the balance numbers
                              (about 3 minutes here; 6 at the first run, from a cold disk)
 tools/ci/battery.sh full     quick, then loading in full, the armour, the effects, the self-played runs, every
                              mode mutants and tools/tex_modes.py check; src/ is copied aside before the mutants

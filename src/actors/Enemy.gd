@@ -6,6 +6,7 @@ extends Actor
 
 enum St { SLEEP, CHASE, WINDUP, RECOVER, STAGGER, DEAD, COWED, CINEMATIC }
 
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
 const RED := Color(1.0, 0.22, 0.18)
 const FIRE := Color(1.0, 0.55, 0.15)
 const VENOM := Color(0.5, 1.0, 0.35)
@@ -407,11 +408,16 @@ func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 	room = int(opts.get("room", -1))
 	var lvl_n: int = int(opts.get("level", lvl.level_scale))
 	var chaos := lvl.chaos()
-	var hp_mult := (1.0 + 0.25 * (lvl_n - 1)) * (1.0 + 0.5 * Save.heat()) * float(opts.get("hp_mult", 1.0))
-	var dmg_mult := (1.0 + 0.13 * (lvl_n - 1)) * (1.0 + 0.08 * chaos) * float(opts.get("dmg_mult", 1.0))
+	# how a foe grows with its floor's level, the Heat and the life's Chaos: the numbers are Tune.FOE_SCALE's
+	var fs: Dictionary = Tune.FOE_SCALE
+	var hp_mult := (1.0 + float(fs["hp_per_level"]) * (lvl_n - 1)) * (1.0 + float(fs["heat_hp"]) * Save.heat()) \
+		* float(opts.get("hp_mult", 1.0))
+	var dmg_mult := (1.0 + float(fs["dmg_per_level"]) * (lvl_n - 1)) * (1.0 + float(fs["chaos_dmg"]) * chaos) \
+		* float(opts.get("dmg_mult", 1.0))
 	var scale_mult := float(opts.get("scale", 1.0))
-	xp = float(def["xp"]) * (1.0 + 0.2 * (lvl_n - 1))
-	ember_drop = int(round(float(def["embers"]) * (1.0 + 0.15 * (lvl_n - 1)) * (1.0 + 0.1 * Save.heat())))
+	xp = float(def["xp"]) * (1.0 + float(fs["xp_per_level"]) * (lvl_n - 1))
+	ember_drop = int(round(float(def["embers"]) * (1.0 + float(fs["embers_per_level"]) * (lvl_n - 1))
+		* (1.0 + float(fs["heat_embers"]) * Save.heat())))
 	# elites; a lord that comes back with the affix it killed with keeps what the affix does, and its strength stays
 	# the lord's own (below): it takes none of the elite's multipliers
 	affix = String(opts.get("affix", ""))

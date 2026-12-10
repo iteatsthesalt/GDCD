@@ -49,6 +49,19 @@ for rel, what, pattern, want in CLAIMS:
         said = "says %s" % ", ".join(found) if found else "no longer has the sentence /%s/" % pattern
         print("DOCS TEST %s: %s %s; the data says %d -> FAILED" % (what, rel, said, want))
 
+# the foes' scaling row of docs/DESIGN.md says the health and damage per floor level that Tune.FOE_SCALE holds
+tune = read("src/core/Tune.gd")
+checked += 1
+held = [re.findall(r'"%s": ([0-9.]+)' % key, tune) for key in ("hp_per_level", "dmg_per_level")]
+row = re.findall(r"\| Enemy scaling \| health ×\(1 \+ ([0-9.]+) per floor level\), "
+                 r"damage ×\(1 \+ ([0-9.]+) per floor level\)", read("docs/DESIGN.md"))
+want = tuple(h[0] for h in held) if all(len(h) == 1 for h in held) else None
+if want is None or len(row) != 1 or [float(x) for x in row[0]] != [float(x) for x in want]:
+    stale += 1
+    print("DOCS TEST foe scaling: docs/DESIGN.md %s; src/core/Tune.gd's FOE_SCALE holds %s -> FAILED" % (
+        "says health %s, damage %s a level" % row[0] if len(row) == 1 else "no longer has the row /Enemy scaling/",
+        "health %s, damage %s a level" % want if want else "no hp_per_level or dmg_per_level"))
+
 # the asset list is written by tools/make_asset_table.py: every model must have its row
 table = read("docs/ASSETS.md")
 checked += 1

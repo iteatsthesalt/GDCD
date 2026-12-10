@@ -486,12 +486,18 @@ func deposit(life: Dictionary) -> int:
 	bank["deposited_total"] = int(bank["deposited_total"]) + amount
 	life["embers_banked"] = int(life.get("embers_banked", 0)) + amount
 	life["embers"] = 0
+	# the visit's tally of the floor it was banked on (the play log's floor_exit)
+	if G.main != null and G.main.level != null and is_instance_valid(G.main.level) and G.main.level is Dungeon:
+		var tally: Dictionary = (G.main.level as Dungeon).tally
+		tally["embers_banked"] = int(tally.get("embers_banked", 0)) + amount
 	mark()
 	write()
 	return amount
 
 
-func spend(amount: int) -> bool:
+## Embers out of the bank; false when it holds too few. what names what they bought for the play log's spend line:
+## "stars", "apothecary", "forge" (or "other").
+func spend(amount: int, what: String = "other") -> bool:
 	if int(bank["embers"]) < amount:
 		return false
 	bank["embers"] = int(bank["embers"]) - amount
@@ -507,6 +513,8 @@ func spend(amount: int) -> bool:
 			tier += 1
 	world["hub_tier"] = max(int(world["hub_tier"]), tier)
 	mark()
+	PlayLog.event("spend", {"what": what, "cost": amount, "bank_after": int(bank["embers"]),
+		"next_chaos": snappedf(float(meta["next_chaos"]), 0.01)})
 	return true
 
 

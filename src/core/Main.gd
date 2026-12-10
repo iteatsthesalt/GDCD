@@ -305,6 +305,13 @@ func _fade(to: float, time: float) -> void:
 	await _fade_tween.finished
 
 
+## The floor or Dive depth being left writes its floor_exit line (Dungeon.close_visit; a visit already closed by
+## a death writes none). The town, the labs and no place at all have none.
+func _close_visit(why: String) -> void:
+	if level != null and is_instance_valid(level) and level is Dungeon:
+		(level as Dungeon).close_visit(why)
+
+
 func _clear_level() -> void:
 	G.player = null
 	hero = null
@@ -321,6 +328,7 @@ func _clear_level() -> void:
 
 func show_title() -> void:
 	close_all()
+	_close_visit("title")
 	_clear_level()
 	state = "title"
 	PlayLog.event("title_enter")          # not play: the time from here on is not the last place's
@@ -514,6 +522,7 @@ func enter_hub(rising: bool) -> void:
 	loading_text = "Lastlight"
 	await _fade(1.0, 0.5)
 	await get_tree().process_frame
+	_close_visit("town")
 	_clear_level()
 	var began: int = Time.get_ticks_msec()
 	var read_before: int = Assets.load_ms
@@ -577,6 +586,7 @@ func enter_floor(index: int) -> void:
 	loading_text = "%s" % G.FLOORS[index]["name"]
 	await _fade(1.0, 0.5)
 	await get_tree().process_frame
+	_close_visit("exit")
 	_clear_level()
 	var began: int = Time.get_ticks_msec()
 	var read_before: int = Assets.load_ms
@@ -676,6 +686,7 @@ func _enter_dive_depth() -> void:
 	loading_text = "The Dive · depth %d" % dive_depth
 	await _fade(1.0, 0.5)
 	await get_tree().process_frame
+	_close_visit("exit")
 	_clear_level()
 	var began: int = Time.get_ticks_msec()
 	var read_before: int = Assets.load_ms
@@ -703,7 +714,9 @@ func _enter_dive_depth() -> void:
 	banner("THE DIVE", "Depth %d" % dive_depth)
 
 
-func end_dive(died: bool) -> void:
+## The Dive ends: on foot (why dive_end), or the hero died there (why death or fell, from the Dungeon). Its depth's
+## visit is closed with what the Dive's embers came to.
+func end_dive(died: bool, why: String = "dive_end") -> void:
 	if not diving or state == "divesum":
 		return
 	state = "divesum"
@@ -711,6 +724,12 @@ func end_dive(died: bool) -> void:
 	if died:
 		keep = 0.75 if int(Save.world.get("hub_tier", 0)) >= 2 else 0.5
 	var banked := int(round(dive_embers * keep))
+	if level != null and is_instance_valid(level) and level is Dungeon:
+		var tally: Dictionary = (level as Dungeon).tally
+		if not tally.is_empty():
+			tally["embers_banked"] = int(tally["embers_banked"]) + banked
+			tally["embers_lost"] = int(tally["embers_lost"]) + dive_embers - banked
+	_close_visit(why)
 	Save.bank["embers"] = int(Save.bank["embers"]) + banked
 	Save.bank["deposited_total"] = int(Save.bank["deposited_total"]) + banked
 	# experience comes back with you
@@ -766,9 +785,14 @@ func on_tamed(e) -> void:
 	toast("%s will follow you now, and wait in Lastlight after." % n, G.C_TEAL)
 
 
-func on_hero_death(h, entry: Dictionary) -> void:
+## A hero's life has ended (entry is its Memorial record). by, from the Dungeon: the killing foe's kind (type, ""
+## when no foe killed) and whether it was a Chaos Lord before the blow (lord), for the play log's death line.
+func on_hero_death(h, entry: Dictionary, by: Dictionary = {}) -> void:
 	PlayLog.event("death", {"killer": String(entry.get("killer", "")), "floor": PlayLog.current_floor(),
-		"lived_s": int(entry.get("playtime", 0.0)), "who": String(entry.get("name", ""))})
+		"lived_s": int(entry.get("playtime", 0.0)), "who": String(entry.get("name", "")),
+		"cause": String(entry.get("cause", "")), "had_weapon": bool(entry.get("had_weapon", false)),
+		"killer_type": String(by.get("type", "")),
+		"lord": bool(by.get("lord", false))})
 	var was_active: bool = h == hero
 	var other: Hero = companion if was_active else hero
 	if other and is_instance_valid(other) and other.alive:

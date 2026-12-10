@@ -332,6 +332,10 @@ func _run_scene() -> void:
 			# the dodge (src/core/FightRules.gd; no class_name, so it is loaded by its path). Each test begins its
 			# own life on floor 1
 			await load("res://src/core/FightRules.gd").all(self)
+		"balancerules":
+			# the balance numbers: each rule of src/core/Tune.gd is what the game uses (src/core/BalanceRules.gd; no
+			# class_name, so it is loaded by its path). Each test begins its own life on floor 1
+			await load("res://src/core/BalanceRules.gd").all(self)
 		"knightrules":
 			# the Knight's body: the owner's own knight in his own plate, with sword and shield (see KnightRules)
 			main.close_all()

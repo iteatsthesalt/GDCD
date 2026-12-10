@@ -118,6 +118,7 @@ var gear_rig: GearRig            # the pieces as they are seen on the body
 var gear_aim := ""               # self-test: the place every blow lands ("" = by chance, as in play)
 var gear_events: Array = []      # what the armour has done: [what, slot] with what = broke | low | ready (self-test)
 var _gear_struck := ""           # the piece that took the blow being dealt right now
+var dot_hit := false             # the damage being dealt right now is over time: the play log's hit_taken says so
 
 
 func setup(being_id: String, life_record: Dictionary, lvl: Level) -> void:
@@ -756,6 +757,7 @@ func _strike(e, mult: float, heavy: bool) -> void:
 	var dealt: float = e.take_damage(dmg, self, e.global_position - global_position, opts)
 	if dealt <= 0.0:
 		return
+	_tally("dealt", dealt)
 	tempo += 1
 	combat_t = 0.0
 	hits_run += 1
@@ -1006,6 +1008,7 @@ func _state_dodge(_delta: float) -> Vector3:
 func _drink() -> void:
 	flasks -= 1
 	life["flasks"] = flasks
+	_tally("flasks", 1)
 	var amount := max_hp * 0.45 * (1.0 + float(bonus.get("flask_heal_pct", 0.0)))
 	cleanse()                      # a flask also washes off whatever ails you
 	heal(amount)
@@ -1019,6 +1022,7 @@ func _drink() -> void:
 
 # --- damage --------------------------------------------------------------------------------------
 func modify_incoming(amount: float, _source, opts: Dictionary) -> float:
+	dot_hit = bool(opts.get("dot", false))          # asked first of every damage taken, before the hit_taken line
 	var dmg := amount * (1.0 - resist)
 	if (state == St.ATTACK or state == St.HEAVY) and bonus["flags"].has("bulwark"):
 		dmg *= 0.8
@@ -1089,6 +1093,9 @@ func _gear_break(slot: String, source) -> void:
 	if gear_rig:
 		gear_rig.break_off(slot, away, level.fx, global_position.y)
 	gear_events.append(["broke", slot])
+	PlayLog.event("gear_break", {"slot": slot, "form": f, "floor": PlayLog.current_floor()})
+	if is_instance_valid(level) and level is Dungeon:
+		((level as Dungeon).tally.get("gear_broke", []) as Array).append(slot)
 	FxLib.play(level, "gear_break", at, {"color": Gear.form_color(being, f), "dir": away, "quiet": not human})
 	Fx.text(level.fx, at + Vector3(0, 0.45, 0), "%s BROKEN" % String(Gear.SETS[being]["pieces"][slot]["noun"]).to_upper(),
 		Color(1.0, 0.75, 0.5), 40, 1.3, 1.4)
@@ -1125,6 +1132,7 @@ func patch_gear() -> String:
 func on_damaged(amount: float, source, opts: Dictionary) -> void:
 	if amount <= 0.0:
 		return
+	_tally("taken", amount + minf(hp, 0.0))          # the health lost: a killing blow counts for what was left
 	tempo = 0
 	combat_t = 0.0
 	if opts.get("dot", false):
@@ -1156,6 +1164,27 @@ func on_damaged(amount: float, source, opts: Dictionary) -> void:
 		model.play_from("hit", 0.3, 1.8, 0.05)
 		set_state(St.HURT)
 	invulnerable = max(invulnerable, 0.3)
+
+
+## Every heal on a hero (a flask, its mending after, a mending zone, lifesteal, Rootbound) counts in the visit's
+## tally for what it put back.
+func heal(amount: float) -> void:
+	var before := hp
+	super.heal(amount)
+	_tally("healed", hp - before)
+
+
+## The visit's tally (Dungeon.tally, the play log's floor_exit line) gains n under key; the town has none.
+func _tally(key: String, n: float) -> void:
+	if n == 0.0 or not is_instance_valid(level) or not (level is Dungeon):
+		return
+	var t: Dictionary = (level as Dungeon).tally
+	if not t.has(key):
+		return
+	if t[key] is int:
+		t[key] = int(t[key]) + int(n)          # a count (flasks, embers)
+	else:
+		t[key] = float(t[key]) + n             # an amount of health, rounded when the line is written
 
 
 func on_death(killer, opts: Dictionary) -> void:
@@ -1221,6 +1250,7 @@ func collect(p: Pickup) -> void:
 	match p.kind:
 		"ember":
 			var n := int(round(p.amount * ember_mult))
+			_tally("embers_gained", n)
 			if dive:
 				G.main.dive_embers += n
 			else:

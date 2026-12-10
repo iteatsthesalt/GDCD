@@ -97,10 +97,15 @@ var _occ_i := PackedInt32Array()
 var _kit_lit := false
 var _links: Dictionary = {}
 var _spawn_done := false
+## The visit's tally, for the play log's floor_exit line (see PlayLog.gd): what the party did here from the moment
+## the place was built until it is left. Hero, Save and Main add to it; close_visit writes it once.
+var tally: Dictionary = {}
+var _visit_closed := false
 
 
 # --- setup ---------------------------------------------------------------------------------------
 func setup_floor(index: int) -> void:
+	_open_tally()
 	floor_index = index
 	info = G.FLOORS[index]
 	biome = info["biome"]
@@ -113,6 +118,7 @@ func setup_floor(index: int) -> void:
 
 
 func setup_dive(dive_depth: int, hero_level: int) -> void:
+	_open_tally()
 	dive = true
 	depth = dive_depth
 	biome = ["mine", "cata", "root"][(dive_depth - 1) % 3]
@@ -124,6 +130,45 @@ func setup_dive(dive_depth: int, hero_level: int) -> void:
 	rng.randomize()
 	tokens_max = 1
 	_build(Vector2i(3, 2))
+
+
+## A new visit: nothing counted yet, the life's level as it comes in.
+func _open_tally() -> void:
+	tally = {"game_s": 0.0, "level_in": _life_level(), "kills": 0, "kills_by": {}, "elites": 0, "dealt": 0.0,
+		"taken": 0.0, "healed": 0.0, "flasks": 0, "embers_gained": 0, "embers_banked": 0, "embers_lost": 0,
+		"gear_broke": [], "lords_met": 0}
+	_visit_closed = false
+
+
+## The level of the life being played (the lead's), or 0 with none.
+func _life_level() -> int:
+	if G.main != null and G.main.life.size() > 0:
+		return int(G.main.life.get("level", 1))
+	return 0
+
+
+## The visit ends: the play log gets its floor_exit line, once. why is exit (a deeper floor or Dive depth), town,
+## title, death, fell or dive_end. A second call (the death, then the town or the title it leads to) does nothing.
+func close_visit(why: String) -> void:
+	if _visit_closed or tally.is_empty():
+		return
+	_visit_closed = true
+	PlayLog.event("floor_exit", {"floor": floor_index, "why": why,
+		"game_s": int(round(float(tally["game_s"]))),
+		"level_in": int(tally["level_in"]),
+		"level_out": _life_level(),
+		"kills": int(tally["kills"]),
+		"kills_by": tally["kills_by"],
+		"elites": int(tally["elites"]),
+		"dealt": int(round(float(tally["dealt"]))),
+		"taken": int(round(float(tally["taken"]))),
+		"healed": int(round(float(tally["healed"]))),
+		"flasks": int(tally["flasks"]),
+		"embers_gained": int(tally["embers_gained"]),
+		"embers_banked": int(tally["embers_banked"]),
+		"embers_lost": int(tally["embers_lost"]),
+		"gear_broke": tally["gear_broke"],
+		"lords_met": int(tally["lords_met"])})
 
 
 func _build(grid_rooms: Vector2i) -> void:
@@ -1214,6 +1259,7 @@ func _world_memory() -> void:
 			affix = ""
 		var e := spawn_enemy(type_id, p, {"room": rid, "lord": l, "level": max(level_scale, int(l.get("level", 1))), "affix": affix})
 		rooms[rid]["enemies"].append(e)
+		tally["lords_met"] = int(tally["lords_met"]) + 1
 	# pits left by lives that fell, each with something standing guard over what was lost
 	for pit in Save.pits_on(floor_index):
 		var pos := _valid_spot(Vector3(float(pit["x"]), 0, float(pit["z"])))
@@ -1368,7 +1414,9 @@ func _weapon_shrine(pos: Vector3) -> void:
 
 
 # --- frame ---------------------------------------------------------------------------------------
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if not tally.is_empty():
+		tally["game_s"] = float(tally["game_s"]) + delta          # game time: none while paused, less in slow motion
 	var hero = G.player
 	if hero == null or not is_instance_valid(hero) or not _spawn_done:
 		return
@@ -1452,6 +1500,12 @@ func on_enemy_death(enemy, killer) -> void:
 		credit.on_kill(enemy)
 	if enemy.team != "enemy":
 		return
+	# the visit's tally: every foe that died here, by its kind, whoever ended it
+	tally["kills"] = int(tally["kills"]) + 1
+	var by_kind: Dictionary = tally["kills_by"]
+	by_kind[enemy.type_id] = int(by_kind.get(enemy.type_id, 0)) + 1
+	if enemy.affix != "":
+		tally["elites"] = int(tally["elites"]) + 1
 	var life: Dictionary = credit.life if credit and is_instance_valid(credit) and credit is Hero else {}
 	var luck: float = credit.luck if credit and is_instance_valid(credit) and credit is Hero else 0.0
 	var total: int = enemy.ember_drop + enemy.held_embers
@@ -1511,7 +1565,7 @@ func on_enemy_death(enemy, killer) -> void:
 
 func on_hero_death(hero, killer, opts: Dictionary) -> void:
 	if dive:
-		G.main.end_dive(true)
+		G.main.end_dive(true, "death")
 		return
 	var life: Dictionary = hero.life
 	var carried: int = int(life.get("embers", 0))
@@ -1520,11 +1574,14 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 	var pos: Vector3 = hero.global_position
 	var monument_embers := 0
 	var fate := ""
+	var by := {"type": "", "lord": false}          # for the play log's death line: the foe's kind, and was it a lord
+	tally["embers_lost"] = int(tally["embers_lost"]) + carried
 	if killer and is_instance_valid(killer) and killer is Enemy and killer.team == "enemy":
 		var k: Enemy = killer
 		if k.summoner and is_instance_valid(k.summoner) and k.summoner.alive:
 			k = k.summoner
 		killer_name = k.display_name
+		by = {"type": String(k.type_id), "lord": k.is_lord}
 		fate = "%s keeps your %d embers. Kill it and they are yours again." % [killer_name, carried]
 		if k.is_boss:
 			if not Save.world.has("boss_hoard"):
@@ -1548,6 +1605,8 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 				"name": G.chaos_lord_name(String(k.def["name"]), seed_v), "embers": carried, "level": level_scale,
 				"victim": String(life.get("name", "")), "kills": 1}
 			Save.add_chaos_lord(lord)
+			PlayLog.event("lord_crowned", {"type": String(k.type_id), "affix": String(k.affix), "floor": floor_index,
+				"embers": carried})
 			k.is_lord = true
 			k.lord = lord
 			k.held_embers = carried
@@ -1583,15 +1642,18 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 		Save.world["weapon"] = {"state": "lost", "floor": floor_index, "misses": 0}
 	var entry := Save.end_life(life, cause, killer_name, title)
 	entry["fate"] = fate
-	G.main.on_hero_death(hero, entry)
+	G.main.on_hero_death(hero, entry, by)
+	if living_heroes().is_empty():
+		close_visit("death")          # in Chaos the other hero may fight on: the visit goes on with it
 
 
 func hero_fell(hero, pit_pos: Vector3) -> void:
 	if dive:
-		G.main.end_dive(true)
+		G.main.end_dive(true, "fell")
 		return
 	var life: Dictionary = hero.life
 	var carried: int = int(life.get("embers", 0))
+	tally["embers_lost"] = int(tally["embers_lost"]) + carried
 	# the fall leaves a pit that keeps the body, and the body keeps the embers
 	var c := cell_of(pit_pos)
 	var best := pit_pos
@@ -1613,6 +1675,8 @@ func hero_fell(hero, pit_pos: Vector3) -> void:
 	var entry := Save.end_life(life, "fell", "the fall", title)
 	entry["fate"] = "The fall left a pit. The pit keeps the body, and the body keeps your %d embers. Go near it carrying more and it will pull those out of you too." % carried
 	G.main.on_hero_death(hero, entry)
+	if living_heroes().is_empty():
+		close_visit("fell")
 
 
 func map_rooms() -> Array:

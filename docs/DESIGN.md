@@ -31,7 +31,7 @@ leaves what the next life was promised for the next life. (`Main._partner_of`, `
 |---|---|---|
 | Hero level | +9 health, +7% damage per level; XP to next = 55 × level^1.45 | `Hero.gd` |
 | Emberbrand | ×1.6 damage, burn on hit, lost on death | `Hero.recompute` |
-| Enemy scaling | health ×(1 + 0.25 per floor level), damage ×(1 + 0.13 per floor level) | `Enemy.setup` |
+| Enemy scaling | health ×(1 + 0.25 per floor level), damage ×(1 + 0.13 per floor level) | `Tune.FOE_SCALE`, read by `Enemy.setup` |
 | Floor levels | 1, 2, 4, 6, 8, 10, +4 per completed cycle | `G.FLOORS`, `Dungeon.setup_floor` |
 | Heat (0–4) | enemy health +50% each, ember gain +10% each | `Enemy.setup`, `Hero.recompute` |
 | Chaos mode | two beings, 2 melee attackers at once, +1–2 enemies per room, neighbours wake too, embers +25% | `Dungeon`, `Main` |

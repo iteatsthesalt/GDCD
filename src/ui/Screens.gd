@@ -423,6 +423,7 @@ static func well(main, hero, dungeon) -> Modal:
 	rest.disabled = dungeon.has_meta("rested")
 	rest.pressed.connect(func():
 		dungeon.set_meta("rested", true)
+		PlayLog.event("rest", {"floor": dungeon.floor_index})
 		hero.refill()
 		if main.companion and is_instance_valid(main.companion) and main.companion.alive:
 			main.companion.refill()
@@ -476,7 +477,7 @@ static func stall(main) -> Modal:
 		var b := UI.button("", func():
 			var n: int = int(life["boons"].get(items[idx][0], 0))
 			var cost: int = int(items[idx][3]) * (n + 1)
-			if Save.spend(cost):
+			if Save.spend(cost, "apothecary"):
 				life["boons"][items[idx][0]] = n + 1
 				Save.mark()
 				Sfx.play("buy", -3.0)
