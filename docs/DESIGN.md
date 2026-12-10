@@ -138,7 +138,10 @@ target standing still, and the blow, aimed the other way, missed.
   root spikes that chase you, summoned Gloomtaken and orbs that circle it before flying out; after its second,
   turning beams of light. Two phase changes.
 
-Every phase change enrages the boss for 12 s, and when a boss falls whatever followed it runs.
+Every phase change enrages the boss for 12 s, and when a boss falls whatever followed it runs. A phase changes as the
+boss's health crosses its line, by damage over time (a bleed, a burn) as much as by a blow; the blow that kills a
+boss changes no phase (the Warden killed from above half health calls no goblins). A boss's death holds the game at
+0.3 of its speed for 1.4 s, which the hit-stop of the swing that killed it does not cut short.
 
 Champions guard the Ember Wells the first time (one per floor that has a well). The Gloom Champion throws its
 blade, which cuts on the way out and again on the way back; the Crimson Ascendant lets go a ring of fire bolts one

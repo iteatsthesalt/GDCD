@@ -24,11 +24,14 @@ var force_mouse_look := false    # self-test only: act as if a real window and m
 var loading_text := ""
 var _busy := false
 var _fade_tween: Tween
+var sinkhole_s := 0.55           # how long a fall through the sinkhole is seen before the floor; 0 in self-test
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	G.main = self
+	if G.autotest:
+		sinkhole_s = 0.0          # a test that wants the fall seen sets it
 	post = PostFx.new()
 	add_child(post)
 	ui = CanvasLayer.new()
@@ -303,6 +306,8 @@ func _clear_level() -> void:
 		level.queue_free()
 	level = null
 	Engine.time_scale = 1.0
+	if post:
+		post.calm()          # the hero that held them is gone with the place
 	Assets.clear_cache()
 
 
@@ -520,8 +525,12 @@ func fall_to_floor(h, index: int) -> void:
 	t.set_parallel(true)
 	t.tween_property(h.model_pivot, "position:y", -22.0, 1.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	t.tween_property(h.model_pivot, "rotation:x", 2.6, 1.0)
-	if not G.autotest:
-		await get_tree().create_timer(0.55).timeout
+	var from: int = level.get_instance_id() if level else 0          # by its id: a new place may reuse the memory
+	if sinkhole_s > 0.0:
+		await get_tree().create_timer(sinkhole_s).timeout
+	# the pause menu can be opened while falling: after Leave to title (or any other way out) the fall goes nowhere
+	if level == null or level.get_instance_id() != from:
+		return
 	enter_floor(index)
 
 
@@ -706,12 +715,8 @@ func on_boss_dead(e) -> void:
 		Sfx.music("mus_%s" % level.biome, 2.5)
 	Sfx.play("levelup", 0.0, 0.7)
 	banner("%s DESTROYED" % String(e.display_name).to_upper(), "The way down is open.")
-	if not G.autotest:
-		Engine.time_scale = 0.3
-		var t := create_tween()
-		t.set_ignore_time_scale(true)
-		t.tween_interval(1.4)
-		t.tween_callback(func(): Engine.time_scale = 1.0)
+	if G.time_fx:
+		G.hold_slowmo(0.3, 1.4)          # held: the killing swing's hit-stop comes after and must not cut it short
 
 
 func on_tamed(e) -> void:

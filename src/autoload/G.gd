@@ -58,6 +58,7 @@ var player: Node3D = null        # currently controlled actor
 var rng := RandomNumberGenerator.new()
 var time_scale_tween: Tween
 var autotest := false
+var time_fx := true              # hit-stop and held slow motion at all; off in self-test (a test may turn it on)
 
 
 func _ready() -> void:
@@ -65,6 +66,7 @@ func _ready() -> void:
 	rng.randomize()
 	_setup_input()
 	autotest = "--autotest" in OS.get_cmdline_user_args()
+	time_fx = not autotest
 
 
 func _setup_input() -> void:
@@ -167,8 +169,10 @@ func flat_dist(a: Vector3, b: Vector3) -> float:
 
 func hitstop(duration: float = 0.06, scale: float = 0.05) -> void:
 	## Brief slow-motion punch on heavy hits.
-	if autotest:
+	if not time_fx:
 		return
+	if time_scale_tween and time_scale_tween.is_valid() and time_scale_tween.has_meta("held"):
+		return          # a held slow motion (a boss's death) outlasts the blow that brought it
 	if time_scale_tween and time_scale_tween.is_valid():
 		time_scale_tween.kill()
 	Engine.time_scale = scale
@@ -189,6 +193,19 @@ func slowmo(scale: float = 0.3, duration: float = 0.5) -> void:
 	time_scale_tween.set_ignore_time_scale(true)
 	time_scale_tween.tween_interval(duration)
 	time_scale_tween.tween_method(func(v: float): Engine.time_scale = v, Engine.time_scale, 1.0, 0.18)
+
+
+func hold_slowmo(scale: float, secs: float) -> void:
+	## Slow motion that holds: the time scale stays at `scale` for `secs` of real time whatever hit-stop is asked
+	## meanwhile (a boss's death, which the killing swing's own hit-stop follows), then full speed at once.
+	if time_scale_tween and time_scale_tween.is_valid():
+		time_scale_tween.kill()
+	Engine.time_scale = scale
+	time_scale_tween = create_tween()
+	time_scale_tween.set_meta("held", true)          # hitstop leaves the clock alone while this tween runs
+	time_scale_tween.set_ignore_time_scale(true)
+	time_scale_tween.tween_interval(secs)
+	time_scale_tween.tween_callback(func(): Engine.time_scale = 1.0)
 
 
 func chaos_lord_name(base: String, seed_value: int) -> String:

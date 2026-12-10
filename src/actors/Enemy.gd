@@ -1519,6 +1519,9 @@ func on_damaged(amount: float, source, opts: Dictionary) -> void:
 	if not hostile and source is Hero:
 		hostile = true
 		set_state(St.CHASE)
+	# a boss changes phase as its health crosses a line, by damage over time too, but never on the blow that kills it
+	if is_boss and hp > 0.0:
+		_check_phase()
 	if opts.get("dot", false):
 		return
 	_calm_t = 6.0
@@ -1527,8 +1530,6 @@ func on_damaged(amount: float, source, opts: Dictionary) -> void:
 	if tameable and not tamed and hp > 0.0 and hp < max_hp * 0.35 and state != St.COWED:
 		_cower()
 		return
-	if is_boss:
-		_check_phase()
 	# Guard: what never flinches can still be broken. Three heavy blows or crits inside six seconds
 	# (five on a boss) stagger it and leave it Sundered.
 	if poise >= 1.0 and alive and state != St.COWED and _guard_cd <= 0.0 and (opts.get("heavy", false) or opts.get("crit", false)

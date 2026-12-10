@@ -1,7 +1,9 @@
 extends RefCounted
 ## Self-tests for the hero's damage taken, in its order: the multipliers (Sundered, frozen), then the ward, then
 ## the armour, then the safety nets (a blow that "never kills you", the Kindled Heart, once per life), and a keg
-## that does not burn through a dodge. Each prints one "FIGHT TEST <name>: ... -> ok" line (or FAILED); see
+## that does not burn through a dodge. Then bosses, time and the screen: a boss's death holds its slow motion, its
+## killing blow changes no phase while damage over time does, Leave to title wins over a fall through the sinkhole,
+## and the last hero's death takes its screen effects with it. Each prints one "FIGHT TEST <name>: ... -> ok" line (or FAILED); see
 ## AutoBot's scene "fightrules" and tools/ci/fight_test.sh. No class_name: AutoBot loads it by its path.
 
 static var failed := 0
@@ -255,6 +257,137 @@ static func keg_dodged(bot) -> void:
 		% [how, went_up, burns, lost, gob_burns])
 
 
+## Waits that long in real time, whatever the time scale (a hit-stop or a slow motion must not stretch the wait).
+static func _real(bot, secs: float) -> void:
+	await bot.get_tree().create_timer(secs, true, false, true).timeout
+
+
+## A new life on the first floor, whose boss is the Warden (its model is read ahead there).
+static func _floor_of_warden(bot) -> Hero:
+	await _fresh(bot)
+	await bot.main.enter_floor(0)
+	await bot._frames(30)
+	var hero: Hero = bot.main.hero
+	_bare(hero)
+	return hero
+
+
+## The Warden, awake, 2.5 m before the hero, at full health and open to a blow.
+static func _warden(bot, hero: Hero) -> Enemy:
+	var lvl: Level = bot.main.level
+	var w: Enemy = lvl.spawn_enemy(String(G.FLOORS[0]["boss"]), lvl.random_open_near(hero.global_position + hero.facing * 2.5, 1.0), {"awake": true})
+	await bot._frames(2)
+	w.invulnerable = 0.0
+	w.hp = w.max_hp
+	return w
+
+
+static func _goblins(lvl: Level) -> int:
+	var n := 0
+	for e in lvl.enemies:
+		if is_instance_valid(e) and e.type_id == "goblin":
+			n += 1
+	return n
+
+
+# --- 6. a boss's death holds its slow motion through the hit-stop of the swing that killed it --------------------
+static func boss_slowmo(bot) -> void:
+	await _fresh(bot)
+	var main = bot.main
+	var speed: float = bot.speed
+	bot.speed = 1.0          # the bot holds the clock at its own speed: let the game's own time scale be seen
+	Engine.time_scale = 1.0
+	G.time_fx = true
+	main.on_boss_dead({"display_name": "Test"})
+	G.hitstop(0.07)          # as the killing swing asks it, back in Hero._do_hit, after the boss has died
+	await _real(bot, 0.3)
+	var held := Engine.time_scale
+	await _real(bot, 1.5)
+	var after := Engine.time_scale
+	G.time_fx = false
+	bot.speed = speed
+	_ok(bot, "boss_slowmo", absf(held - 0.3) <= 0.01 and is_equal_approx(after, 1.0),
+		"a boss died, then a hit-stop of 0.07 s: time_scale=%.2f at 0.3 s of real time, %.2f 1.5 s later" % [held, after])
+
+
+# --- 7. a boss's killing blow does not change its phase ----------------------------------------------------------
+static func phase_not_on_kill(bot) -> void:
+	var hero: Hero = await _floor_of_warden(bot)
+	var lvl: Level = bot.main.level
+	var w: Enemy = await _warden(bot, hero)
+	var before := _goblins(lvl)
+	w.take_damage(w.max_hp * 2.0, hero, Vector3.ZERO, {})
+	var summoned := _goblins(lvl) - before
+	_ok(bot, "phase_not_on_kill", not w.alive and w.phase == 0 and summoned == 0,
+		"the Warden at full health, one blow of twice its health: alive=%s phase=%d, goblins summoned %d" % [w.alive, w.phase, summoned])
+
+
+# --- 8. damage over time changes a boss's phase as it crosses the line --------------------------------------------
+static func phase_on_dot(bot) -> void:
+	var hero: Hero = await _floor_of_warden(bot)
+	var lvl: Level = bot.main.level
+	var w: Enemy = await _warden(bot, hero)
+	w.take_damage(w.max_hp * 0.51, hero, Vector3.ZERO, {"dot": true})
+	var ph := w.phase
+	var left := w.hp / w.max_hp
+	var alive := w.alive
+	lvl.enemies.erase(w)          # it is enraged now: out of the hero's way before the next test
+	w.queue_free()
+	_ok(bot, "phase_on_dot", alive and ph == 1,
+		"the Warden at full health, damage over time of 0.51 of its health: health %.2f, phase=%d at once" % [left, ph])
+
+
+# --- 9. leaving to the title while falling through the sinkhole stays at the title --------------------------------
+static func title_wins_sinkhole(bot) -> void:
+	await _fresh(bot)
+	var main = bot.main
+	var speed: float = bot.speed
+	var fall_s: float = main.sinkhole_s
+	bot.speed = 1.0          # the bot holds the clock at its own speed: let the game's own time scale be seen
+	Engine.time_scale = 1.0
+	await main.enter_hub(false)
+	main.sinkhole_s = 0.55
+	main.fall_to_floor(main.hero, 0)          # not awaited: the player opens the menu while falling
+	await bot._frames(2)
+	main.to_title()
+	await _real(bot, 1.2)
+	var st: String = main.state
+	var place: String = "none" if main.level == null else ("a floor" if main.level is Dungeon else "the town")
+	var ts := Engine.time_scale
+	main.sinkhole_s = fall_s
+	bot.speed = speed
+	_ok(bot, "title_wins_sinkhole", st == "title" and main.level == null and is_equal_approx(ts, 1.0),
+		"into the sinkhole, two frames, Leave to title, 1.2 s of real time: state=%s level=%s time_scale=%.2f" % [st, place, ts])
+	await _fresh(bot)
+
+
+# --- 10. the last hero's death takes its screen effects with it ---------------------------------------------------
+static func calm_after_death(bot) -> void:
+	var hero: Hero = await _fresh(bot)
+	_bare(hero)
+	var post: PostFx = bot.main.post
+	# as a delirious, hasted, time-stopped, frozen hero near death would have them, set in the frame it dies
+	post.hold("warp", 0.8)
+	post.hold("desat", 0.7)
+	post.hold("lines", 0.45)
+	post.low_health = 0.8
+	post.status_color = Color(0.6, 0.85, 1.0, 0.5)
+	_hit(hero, hero.max_hp * 10.0)
+	var died := not hero.alive
+	await bot._frames(2)
+	var left: Array = []
+	for what in ["warp", "desat", "lines"]:
+		if post._hold.has(what):
+			left.append("%s %.2f" % [what, float(post._hold[what])])
+	if post.low_health > 0.0:
+		left.append("low_health %.2f" % post.low_health)
+	if post.status_color.a > 0.0:
+		left.append("status_color alpha %.2f" % post.status_color.a)
+	_ok(bot, "calm_after_death", died and left.is_empty(),
+		"the last hero died (%s), two frames later still on the screen: %s" % [died, "nothing" if left.is_empty() else ", ".join(left)])
+	await _fresh(bot)
+
+
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
@@ -263,7 +396,9 @@ static func all(bot) -> void:
 		if a.begins_with("--at-only="):
 			only = a.split("=")[1]
 	var tests := {"nonlethal_marked": nonlethal_marked, "kindled_marked": kindled_marked, "ward_spares_armour": ward_spares_armour,
-		"kindled_once_per_life": kindled_once_per_life, "keg_dodged": keg_dodged}
+		"kindled_once_per_life": kindled_once_per_life, "keg_dodged": keg_dodged, "boss_slowmo": boss_slowmo,
+		"phase_not_on_kill": phase_not_on_kill, "phase_on_dot": phase_on_dot, "title_wins_sinkhole": title_wins_sinkhole,
+		"calm_after_death": calm_after_death}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)

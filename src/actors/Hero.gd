@@ -1152,6 +1152,9 @@ func on_death(killer, opts: Dictionary) -> void:
 		fx.clear()
 	if weapon_aura:
 		weapon_aura.set_emitting(false)
+	# the screen effects only the living human hero's _feel keeps up: nobody takes them over, so they let go now
+	if human and level.living_heroes().is_empty() and G.main and G.main.post:
+		G.main.post.calm()
 	if opts.get("fell", false):
 		return
 	model.play_from("death", 0.0, 1.0, 0.08)

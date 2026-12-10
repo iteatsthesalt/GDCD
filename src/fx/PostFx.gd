@@ -177,6 +177,15 @@ func hold(what: String, value: float) -> void:
 		_hold[what] = value
 
 
+## What the human hero's own state holds on the screen (near death, the rim of a status, delirium, a stop in
+## time, haste) lets go: its hero died, or the place was left. Only that hero's _feel sets these, every frame.
+func calm() -> void:
+	low_health = 0.0
+	status_color = Color(0, 0, 0, 0)
+	for what in ["warp", "desat", "lines"]:
+		hold(what, 0.0)
+
+
 ## Let go of an effect at once, without easing out (a flag's picture taken from a menu must not be blurred).
 func drop(what: String) -> void:
 	_hold.erase(what)

@@ -372,10 +372,12 @@ tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the setti
 tools/ci/perf_rules.sh      PERF TEST: the load probe's own six rules (the scene perfrules), without a renderer; ok
                             only when "PERF TEST rules" says ok, with no script error, nothing left behind at exit
                             and Godot's exit status 0
-tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (the scene fightrules, five tests,
+tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (the scene fightrules, ten tests,
                             as the knight): a blow that never kills you and the Kindled Heart judged after
                             Sundered and the shatter of ice, the heart once per life, a ward that takes a blow
-                            whole wears no armour, a keg does not burn through a roll
+                            whole wears no armour, a keg does not burn through a roll; a boss's death holds its
+                            slow motion, its killing blow changes no phase and damage over time does, Leave to
+                            title wins over the sinkhole, the last hero's death lets go of its screen effects
 tools/ci/gear_test.sh       GEAR TEST: gearrules (12 tests) and gearhub (5 tests) as each of the three beings,
                             six runs; each must exit 0 without a script error or a line with FAILED
 tools/ci/fx_test.sh         FX TEST: fxcensus, fxrules (the knight in full, the nightfox and the unwritten with
