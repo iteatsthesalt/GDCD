@@ -17,7 +17,10 @@
 # has failed. A part's whole output is in <CI_OUT>/logs/battery_<part>.log. The last line is "BATTERY ok" or
 # "BATTERY FAILED: <the parts that failed>", and the exit status says the same (0 or 1).
 #
-# GODOT names the Godot 4.7.2 binary (default: godot). One Godot at a time: the battery takes no lock itself;
+# GODOT names the Godot 4.7.2 binary (default: godot): a path to an executable file, or a name on PATH. When it is
+# neither, quick and full still run the checks that need no Godot, then stop before the first part that needs one;
+# slow stops before its first part. The last line is then "BATTERY FAILED: Godot not found (<what GODOT was>)"
+# and the exit status 1. One Godot at a time: the battery takes no lock itself;
 # run it whole under one lock. ASHROOT names the project (default: two folders above this file), CI_OUT where the
 # logs go (default: <project>/.ci).
 #
@@ -29,6 +32,7 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ASHROOT="${ASHROOT:-$(cd "$HERE/../.." && pwd)}"
+if [ -n "${GODOT:-}" ]; then GODOT_WAS="GODOT=$GODOT"; else GODOT_WAS="GODOT unset, so godot"; fi
 GODOT="${GODOT:-godot}"
 OUT="${CI_OUT:-$ASHROOT/.ci}"
 export ASHROOT GODOT CI_OUT="$OUT"
@@ -64,7 +68,22 @@ part() {
   [ "$v" = ok ] || FAILED_PARTS="$FAILED_PARTS, $name"
 }
 
-quick_parts() {
+# need_godot: ends the run when GODOT is neither an executable file nor a name on PATH
+need_godot() {
+  local why
+  type -P -- "$GODOT" > /dev/null && return 0
+  case "$GODOT" in
+    */*) why="no executable file at that path" ;;
+    *) why="not on PATH" ;;
+  esac
+  echo "BATTERY $MODE: $PARTS parts in $(( $(date +%s) - BEGAN )) s, logs in $OUT/logs; stopped before the parts that need Godot"
+  [ -z "$FAILED_PARTS" ] || echo "BATTERY parts that failed before the stop: ${FAILED_PARTS#, }"
+  echo "BATTERY FAILED: Godot not found ($GODOT_WAS: $why)"
+  exit 1
+}
+
+# the checks that need no Godot
+plain_parts() {
   part "SELF TEST all" tools/ci/selfcheck.sh
   part "DOCS TEST numbers" tools/ci/docs_check.py
   part "REPORT TEST all" tools/ci/report_test.py
@@ -72,6 +91,10 @@ quick_parts() {
   part "TEX TEST all" tools/ci/tex_modes_test.py
   part "GUARD TEST all" tools/ci/guard_test.sh
   part "PERFSHOTS TEST all" tools/ci/perf_shots_test.sh
+}
+
+# the short suites without a window
+quick_parts() {
   part "KNIGHT TEST all" tools/ci/knight_test.sh
   part "SAVE TEST everything" tools/ci/save_test.sh
   part "LOAD TEST everything" tools/ci/load_test.sh quick
@@ -128,9 +151,9 @@ source_compare() {   # src/ after the mutants against the copy; the copy is kept
 
 MODE="${1:-}"
 case "$MODE" in
-  quick) quick_parts ;;
-  full) quick_parts; full_parts ;;
-  slow) slow_parts ;;
+  quick) plain_parts; need_godot; quick_parts ;;
+  full) plain_parts; need_godot; quick_parts; full_parts ;;
+  slow) need_godot; slow_parts ;;
   *)
     echo "BATTERY FAILED: the mode '$MODE' is not quick, full or slow"
     exit 1 ;;
