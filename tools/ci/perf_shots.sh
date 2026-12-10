@@ -47,8 +47,9 @@
 # budget -> ok|FAILED"; a log with no place in it fails too.
 # seeds: one run without stills at quality 2 for each seed, one after another (their logs are removed first), then
 # heaviest over their logs. Its last line is "PERF TEST seeds: <seed> ok|FAILED, ...; heaviest ok|FAILED ->
-# ok|FAILED", and it exits 0 only on ok. Three seeds of all seven places take about 75 minutes; like repeat it takes
-# no lock itself.
+# ok|FAILED", and it exits 0 only on ok. With its defaults (three seeds, all seven places) it took about 54 minutes
+# on 9 December (a62ff0a: "PERF TEST seeds: 11 ok, 12 ok, 13 ok; heaviest ok -> ok"); like repeat it takes no lock
+# itself.
 #
 # Needs xvfb-run and Mesa's software Vulkan driver (lavapipe). GODOT names the Godot 4.7.2 binary (default: godot).
 # One Godot at a time: this run needs about 3 GB of memory.

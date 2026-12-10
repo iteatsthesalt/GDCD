@@ -409,7 +409,9 @@ with a `LOAD TEST play` line: the number of models read from disk in the middle 
 one is a moment the game stands still).
 
 All of them run from one command, `tools/ci/battery.sh` (set `GODOT` first; it takes no lock of its own, so run
-it whole where no other Godot runs):
+it whole where no other Godot runs), except what its header names as not run (`tex_quality.gd`, which Godot starts
+with `-s`, and `bat_test.bat`, Windows only) and three modes it does not start: `screens_test.sh pictures`, and
+`perf_shots.sh seeds` and `repeat`:
 
 ```
 tools/ci/battery.sh quick    the checks that need no Godot, then the short suites without a window: knight,
@@ -426,7 +428,9 @@ tools/ci/battery.sh slow     what needs xvfb and Mesa's software Vulkan: playlog
 
 Each part prints one line with its exit status, how long it took and its own verdict line; a part without a
 verdict line has failed. The last line is `BATTERY ok` or `BATTERY FAILED:` with the parts that failed, and the
-exit status says the same. `tools/ci/selfcheck.sh`, the battery's first part, fails when a script in `tools/ci/`
+exit status says the same. When `GODOT` is neither an executable file nor a name on PATH, the battery stops
+before the first part that needs Godot (quick and full run the checks without Godot first) and its last line is
+`BATTERY FAILED: Godot not found (<what GODOT was>)`. `tools/ci/selfcheck.sh`, the battery's first part, fails when a script in `tools/ci/`
 is neither run by the battery nor named in its header with the reason, when a runner's mode `mutants` is
 missing from `full`, or when a file there names a folder of one machine.
 
