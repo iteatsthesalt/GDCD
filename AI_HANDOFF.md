@@ -114,7 +114,13 @@ time: two ran it out of memory.
 
 ## In progress
 
-- Nothing. The two plans of 8 December (`claude/lists-game-side`, `claude/lists-tools-side`) were finished,
+- **Claude, cloud session, 10 December 2026.** Branch `claude/balance-and-fixes`. The plan is
+  `docs/plans_2026-12-10/balance_and_fixes.md`: thirteen tasks from the owner's "Implement more advanced
+  balanced systems. Upgrade, improve, fix bugs", built on the bug hunt and the balance audit in
+  `docs/reviews_2026-12-10/`. Files: most of `src/actors/`, `src/world/Dungeon.gd`, `src/core/Main.gd`,
+  `src/autoload/Save.gd` and `PlayLog.gd`, new `src/core/Tune.gd`, `FightRules.gd`, `BalanceRules.gd`, and new
+  runners in `tools/ci/` (`fight_test.sh`, `balance_test.sh`, `balance_runs.sh`), `tools/playlog_report.py`.
+- The two plans of 8 December (`claude/lists-game-side`, `claude/lists-tools-side`) were finished,
   tested and merged into `main` on 9 December 2026 (see the log). The branch `claude/lists-game-side-shadow`
   stays, unmerged: "Decisions waiting" 14.
 
