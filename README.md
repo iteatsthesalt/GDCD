@@ -142,7 +142,7 @@ Models are drawn part-way between physics steps, so the hero glides at any frame
 | Pause | Esc or P | Start |
 
 The mouse is captured while you play and is a pointer again in every menu. Touch controls appear on touch screens,
-or turn them on in Settings.
+or turn them on in Settings. A menu stops the world under it: nothing can hurt you while you read one.
 
 ## What happens
 
@@ -382,7 +382,8 @@ tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (t
                             Sundered and the shatter of ice, the heart once per life, a ward that takes a blow
                             whole wears no armour, a keg does not burn through a roll; a boss's death holds its
                             slow motion (a heavy killing blow's finisher too), its killing blow changes no phase and damage over time does, Leave to
-                            title wins over the sinkhole, the last hero's death lets go of its screen effects
+                            title wins over the sinkhole, the last hero's death lets go of its screen effects;
+                            a menu that pauses the game stops the world under it (a floor, the town, each menu)
 tools/ci/balance_test.sh    BALANCE TEST: the numbers of src/core/Tune.gd are the ones the game uses (the scene
                             balancerules, one test, as the knight): a foe's health, damage, experience and
                             embers by its floor level

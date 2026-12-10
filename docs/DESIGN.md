@@ -13,6 +13,12 @@ Ordeal Board; a Rise from the beings screen; a Continue of a life outside the pa
 on alone. A partner that wakes new takes the lead's Chaos and Luck, and
 leaves what the next life was promised for the next life. (`Main._partner_of`, `Main._spawn_companion`)
 
+A menu stops the world under it: every menu but the labs' panels pauses the game, and the place (a floor, a Dive
+depth, the town) stops with everything in it, its foes, shots, statuses, hazards, heroes, camera and clocks (a
+visit's game time too). The menus, the music and the ambience go on, the sound muffled and the picture blurred. The
+death screen waits for a fall to end (out of sight, 1.5 s after it began), so the body never hangs in mid-fall behind
+it. (`Level._init`, `Main.on_hero_death`)
+
 ## Hidden rules
 
 * **Every death makes every later life slightly harder to kill.** +0.25% damage resistance per death, added to the

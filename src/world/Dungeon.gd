@@ -1421,9 +1421,9 @@ func _weapon_shrine(pos: Vector3) -> void:
 
 # --- frame ---------------------------------------------------------------------------------------
 func _physics_process(delta: float) -> void:
-	# game time, less in slow motion. Not while a menu pauses the game: Main runs always, and this place, its child,
-	# runs on under the menu all the same (only this count is held to the pause; what else runs is not this tally's)
-	if not tally.is_empty() and not get_tree().paused:
+	# game time, less in slow motion. Not while a menu pauses the game: the place stops under it (Level._init), and
+	# this with it
+	if not tally.is_empty():
 		tally["game_s"] = float(tally["game_s"]) + delta
 	var hero = G.player
 	if hero == null or not is_instance_valid(hero) or not _spawn_done:

@@ -29,6 +29,10 @@ var ambience: Ambience           # what hangs in the air here, and the weather
 
 
 func _init() -> void:
+	# a menu that pauses the game stops the place under it, with everything in it (foes, shots, statuses, hazards,
+	# the heroes, the camera, its clocks). Main, its parent, runs always (its menus, the HUD and the fades must),
+	# and a child left to inherit would run on too
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	fx = Node3D.new()
 	fx.name = "Fx"
 	add_child(fx)

@@ -149,7 +149,7 @@ mutant src/core/Main.gd 's/"had_weapon": bool(entry\.get("had_weapon", false)),/
 # damage over time too); a level gained and a rest as healing; a Dive's depths with their depth, each with its own
 # share of the embers kept, and written when the Dive is left for the title
 mutant src/actors/Enemy.gd 's/^\t\t(source as Hero)\.add_to_tally("dealt", .*$/\t\tpass/' floor_exit
-mutant src/world/Dungeon.gd 's/ and not get_tree()\.paused:$/:/' game_s_paused
+mutant src/world/Level.gd '/^\tprocess_mode = Node\.PROCESS_MODE_PAUSABLE$/d' game_s_paused
 mutant src/actors/Hero.gd 's/^\t\tadd_to_tally("healed", maxf(.*$/\t\tpass/' heal_counted
 mutant src/actors/Hero.gd '/^\tadd_to_tally("healed", max_hp - hp)$/d' heal_counted
 mutant src/world/Dungeon.gd '/^\t\tline\["depth"\] = depth$/d' dive_exit

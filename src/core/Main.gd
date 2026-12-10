@@ -837,6 +837,10 @@ func on_hero_death(h, entry: Dictionary, by: Dictionary = {}) -> void:
 	var delay := 0.2 if G.autotest else 2.6
 	await get_tree().create_timer(delay, true, false, true).timeout
 	Engine.time_scale = 1.0
+	# a fall is seen to its end (out of sight, Hero ends it 1.5 s in) before the screen comes: the screen stops the
+	# world, and a body stopped in mid-fall would hang there behind it
+	while is_instance_valid(h) and h.state == Hero.St.FALLING and h.is_physics_processing():
+		await get_tree().physics_frame
 	if state != "dead":
 		return
 	push(Screens.death(self, entry, String(entry.get("fate", ""))))

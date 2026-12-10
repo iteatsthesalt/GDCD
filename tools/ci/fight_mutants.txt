@@ -42,3 +42,9 @@ src/core/Main.gd|fightrules|party_lead_through_board||s/^\t\t\tif not _in_party(
 src/core/Main.gd|fightrules|party_old_save||/^func _partner_of/,/return lead$/s/\.get("party_lead", "")/["party_lead"]/
 # the bot's pose check waits for a place to be built
 src/core/AutoBot.gd|fightrules|pose_waits_for_build||s/^\treturn not main\._busy and .*$/\treturn true/
+# a menu that pauses the game stops the place under it, on a floor, in the town, under every such menu
+src/world/Level.gd|fightrules|pause_stops_world||/^\tprocess_mode = Node\.PROCESS_MODE_PAUSABLE$/d
+src/world/Level.gd|fightrules|pause_stops_town||/^\tprocess_mode = Node\.PROCESS_MODE_PAUSABLE$/d
+src/world/Level.gd|fightrules|menu_list||/^\tprocess_mode = Node\.PROCESS_MODE_PAUSABLE$/d
+# the death screen waits for a fall to end, so that the body does not hang in mid-fall behind it
+src/core/Main.gd|fightrules|held_over_pit:fall_ends||s/^\twhile is_instance_valid(h) and h\.state == Hero\.St\.FALLING.*$/\tif false:/

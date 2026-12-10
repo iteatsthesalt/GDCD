@@ -7,7 +7,8 @@ extends RefCounted
 ## you into the pit's record, a hero held over a pit falls, and the fall stops out of sight. Then the Chaos party:
 ## its lead stays through a swap, a partner that has ended stays ended, a partner woken takes the lead's Chaos and
 ## Luck and not the next life's, an old save gets the old pair; and the bot's pose check waits for a place to be
-## built. Each prints one
+## built. Last, a menu that pauses the game stops the world under it: on a floor (a foe, a shot, a burn, the hero,
+## the floor's clock), in the town, and under every menu that pauses. Each prints one
 ## "FIGHT TEST <name>: ... -> ok" line (or FAILED); see AutoBot's scene "fightrules" and tools/ci/fight_test.sh. No class_name: AutoBot loads it by its path.
 
 static var failed := 0
@@ -490,8 +491,15 @@ static func held_over_pit(bot) -> void:
 			await bot._wait(3.0)
 			var y := hero.global_position.y
 			var going := hero.is_physics_processing()
-			_ok(bot, "fall_ends", fell and y > -40.0 and not going,
-				"frozen over a pit, 3 s after the fall began: height %.1f m, still processing=%s" % [y, going])
+			# what the player sees by then: the death screen up over a stopped world, the body gone from sight,
+			# its fall ended by the hero's own 1.5 s of game time (at most one physics step past it), not cut short
+			var screen: bool = bot.main.modals.size() > 0 and bot.get_tree().paused
+			var fall_s: float = hero.state_t
+			var step: float = bot.get_physics_process_delta_time()
+			_ok(bot, "fall_ends", fell and y > -40.0 and not going and not hero.visible and screen
+				and fall_s > 1.5 and fall_s <= 1.5 + step + 0.001, ("frozen over a pit, 3 s after the fall began:"
+				+ " height %.1f m, still processing=%s, seen=%s; the fall lasted %.2f s of game time; the death"
+				+ " screen up over a paused world: %s") % [y, going, hero.visible, fall_s, screen])
 		case_i += 1
 	Save.world["pits"] = pits_before          # the falls left pits (and corpses) on the floor the next tests use
 	_ok(bot, "held_over_pit", good, ", ".join(said))
@@ -713,6 +721,182 @@ static func pose_waits_for_build(bot) -> void:
 		"two frames after a build: due=%s; none, not busy (%s): due=%s" % [building, busy, built])
 
 
+# --- 19. a menu that pauses the game stops the world under it: the place (Level) is pausable, though Main runs always
+## Esc as the player presses it: the "pause" action down and up, which Main._unhandled_input reads (it opens the
+## pause menu in play, and closes the menu on top).
+static func _press_esc(bot) -> void:
+	for down in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = "pause"
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await bot._frames(1)
+
+
+## An awake goblin 6 m from a hero that nothing hurts (its invulnerability falls every frame the hero runs: the
+## hero's clock), burning for a long time (the burn's time left falls every frame the goblin runs, and its tick
+## takes health every half second). Returns the goblin.
+static func _live_goblin(hero: Hero, level: Dungeon) -> Enemy:
+	_bare(hero)
+	hero.invulnerable = 100.0
+	var foe: Enemy = level.spawn_enemy("goblin", hero.global_position + Vector3(6.0, 0.0, 0.0), {"room": -1})
+	foe.wake()
+	foe.add_status("burn", 100.0, 2.0, hero)
+	return foe
+
+
+## What moves on a floor: the goblin's place, its burn's time left, its health; the shot's place; the hero's
+## invulnerability; the floor's game_s.
+static func _floor_now(foe: Enemy, shot: Projectile, hero: Hero, level: Dungeon) -> Array:
+	var burn: float = float(foe.statuses.get("burn", {}).get("t", 0.0))
+	return [foe.global_position, burn, foe.hp, shot.global_position, hero.invulnerable, float(level.tally["game_s"])]
+
+
+## Which of a and b differ, by name (names in the order of the arrays).
+static func _changed(names: Array, a: Array, b: Array) -> Array:
+	var out: Array = []
+	for i in names.size():
+		if a[i] != b[i]:
+			out.append(names[i])
+	return out
+
+
+## Names as the line says them: "none", or "a, b".
+static func _said(names: Array) -> String:
+	return "none" if names.is_empty() else ", ".join(names)
+
+
+static func pause_stops_world(bot) -> void:
+	var hero: Hero = await _fresh(bot)
+	var main = bot.main
+	var level: Dungeon = main.level
+	var foe := _live_goblin(hero, level)
+	# a slow shot of the hero's flying away from the goblin
+	var shot := Projectile.new()
+	shot.level = level
+	shot.team = "hero"
+	shot.owner_actor = hero
+	shot.dir = Vector3(-1.0, 0.0, 0.0)
+	shot.speed = 0.5
+	shot.life = 60.0
+	level.add_child(shot)
+	shot.global_position = hero.global_position + Vector3(0.0, 1.0, 0.0)
+	await bot._frames(5)
+	var names := ["goblin's place", "burn left", "goblin health", "shot's place", "hero's clock", "game_s"]
+	var there: bool = foe.alive and foe.statuses.has("burn") and is_instance_valid(shot) and main.modals.is_empty()
+	await _press_esc(bot)
+	var paused: bool = main.get_tree().paused and main.modals.size() == 1
+	var at: Array = _floor_now(foe, shot, hero, level)
+	await bot._frames(30)
+	var held: Array = _floor_now(foe, shot, hero, level)
+	await _press_esc(bot)
+	var closed: bool = main.modals.is_empty() and not main.get_tree().paused
+	await bot._frames(30)
+	var ok_after: bool = foe.alive and is_instance_valid(shot)
+	var later: Array = _floor_now(foe, shot, hero, level) if ok_after else held
+	var moved_paused := _changed(names, at, held)
+	var still_after := names.filter(func(n): return not _changed(names, held, later).has(n))
+	_ok(bot, "pause_stops_world", there and paused and closed and ok_after and moved_paused.is_empty()
+		and still_after.is_empty(), ("an awake burning goblin and a flying shot (all there: %s); Esc: paused with one"
+		+ " menu %s; 30 frames: what moved %s; Esc again: closed %s; 30 frames: what did not move %s (goblin and shot"
+		+ " still there: %s)") % [there, paused, _said(moved_paused), closed, _said(still_after), ok_after])
+	if is_instance_valid(shot):
+		shot.queue_free()
+	level.enemies.erase(foe)
+	foe.queue_free()
+
+
+static func pause_stops_town(bot) -> void:
+	await _fresh(bot)
+	var main = bot.main
+	main.close_all()
+	await main.enter_hub(false)
+	await bot._frames(10)
+	var hub: Hub = main.level
+	var hero: Hero = main.hero
+	_bare(hero)
+	hero.invulnerable = 100.0
+	# the Lamplighter turns to face a hero within 9 m; turned away from the hero here, it turns while the town runs
+	hero.global_position = hub.npc.get_parent().global_position + Vector3(0.0, 0.0, 5.0)
+	hub.npc.rotation.y = PI
+	await bot._frames(2)
+	var now := func() -> Array: return [hub.npc.rotation.y, hub._rustle_t, hero.invulnerable]
+	var names := ["the Lamplighter's turn", "the town's rustle timer", "hero's clock"]
+	await _press_esc(bot)
+	var paused: bool = main.get_tree().paused and main.modals.size() == 1
+	var at: Array = now.call()
+	await bot._frames(30)
+	var held: Array = now.call()
+	await _press_esc(bot)
+	var closed: bool = main.modals.is_empty() and not main.get_tree().paused
+	await bot._frames(30)
+	var later: Array = now.call()
+	var moved_paused := _changed(names, at, held)
+	var still_after := names.filter(func(n): return not _changed(names, held, later).has(n))
+	_ok(bot, "pause_stops_town", main.state == "hub" and paused and closed and moved_paused.is_empty()
+		and still_after.is_empty(), ("in town (%s), the Lamplighter turned away from a hero 5 m off; Esc: paused with"
+		+ " one menu %s; 30 frames: what moved %s; Esc again: closed %s; 30 frames: what did not move %s")
+		% [main.state, paused, _said(moved_paused), closed, _said(still_after)])
+	await _fresh(bot)
+
+
+## Every menu that pauses the game, opened over a floor the way the game opens it (Esc, the stations' calls, the
+## screens Main pushes). The title and the Rise screen come only over no place at all (Main clears the place
+## first); the labs' panels do not pause (the lab runs under them).
+static func menu_list(bot) -> void:
+	var hero: Hero = await _fresh(bot)
+	var main = bot.main
+	var level: Dungeon = main.level
+	var foe := _live_goblin(hero, level)
+	var entry := {"name": "Aldric III", "being": "knight", "level": 6, "kills": 4, "cause": "wounds",
+		"killer": "Goblin", "where": "Gloomvein Mines", "playtime": 60.0}
+	var menus := {
+		"pause": func(): await _press_esc(bot),
+		"settings": func(): main.open_settings(),
+		"effects": func(): main.push(Screens.effects_settings(main)),
+		"notice": func(): main.push(Screens.notice("A NOTICE", "Something to be told.")),
+		"confirm": func(): main.confirm("A QUESTION", "Sure?", "Yes", func(): pass),
+		"talk": func(): main.talk("The Lamplighter", ["One.", "Two."]),
+		"death": func(): main.push(Screens.death(main, entry, "")),
+		"memorial": func(): main.open_memorial(),
+		"board": func(): main.open_board(),
+		"travel": func(): main.open_travel(),
+		"well": func(): main.open_well(hero, level),
+		"stall": func(): main.open_stall(),
+		"beings": func(): main.open_beings(),
+		"dive_summary": func(): main.push(Screens.dive_summary(main, {"died": false, "depth": 2, "xp": 10,
+			"embers": 20, "banked": 20})),
+		"armour": func(): main.open_armourer(),
+		"stars": func(): main.open_stars(true)}
+	var now := func() -> Array: return [foe.global_position, float(foe.statuses.get("burn", {}).get("t", 0.0)),
+		hero.invulnerable, float(level.tally["game_s"])]
+	var names := ["goblin's place", "burn left", "hero's clock", "game_s"]
+	var clocks := ["burn left", "hero's clock", "game_s"]          # what runs whenever the floor runs
+	var bad: Array = []
+	for m in menus:
+		await bot._frames(2)
+		await (menus[m] as Callable).call()
+		await bot._frames(2)
+		var paused: bool = main.get_tree().paused and main.modals.size() > 0
+		var at: Array = now.call()
+		await bot._frames(10)
+		var moved := _changed(names, at, now.call())
+		main.close_all()
+		var before: Array = now.call()
+		await bot._frames(10)
+		var after := _changed(names, before, now.call())
+		var stood := clocks.filter(func(n): return not after.has(n))
+		if not paused or not moved.is_empty() or not stood.is_empty() or not foe.alive:
+			bad.append("%s (paused %s, moved %s; after it closed, did not run %s)"
+				% [m, paused, _said(moved), _said(stood)])
+	var how: String = "each paused, nothing moved, all ran on after" if bad.is_empty() else "; ".join(bad)
+	_ok(bot, "menu_list", bad.is_empty(), "%d menus over a floor with an awake burning goblin (%s), each 10 frames"
+		% [menus.size(), ", ".join(menus.keys())] + " open, then 10 closed: %s" % how)
+	level.enemies.erase(foe)
+	foe.queue_free()
+	await _fresh(bot)
+
+
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
@@ -728,7 +912,8 @@ static func all(bot) -> void:
 		"party_keeps_lead": party_keeps_lead, "partner_stays_ended": partner_stays_ended,
 		"partner_keeps_next": partner_keeps_next, "party_old_save": party_old_save,
 		"party_lead_through_board": party_lead_through_board,
-		"pose_waits_for_build": pose_waits_for_build}
+		"pose_waits_for_build": pose_waits_for_build, "pause_stops_world": pause_stops_world,
+		"pause_stops_town": pause_stops_town, "menu_list": menu_list}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)
