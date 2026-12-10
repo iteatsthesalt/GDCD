@@ -37,7 +37,7 @@ run two at once, without anything being done twice or undone.
 
 | Line | Where | State |
 |---|---|---|
-| Cloud line | the repository `github.com/iteatsthesalt/GDCD` (public), branch `main`; the cloud workspace at `/home/claude/ashroot` | Since 6 December 2026 **`main` carries all of the cloud line's work**: phase 1, the play log, the bug hunt of 2 December, the Knight's new body and, since 7 December, the fixes for the three reviews of 6 December and what those fixes left for a player and for the first run on the PC, and since 9 December what the lists of the reviews left on the game's side (see "Log"). The owner asked for the repository to hold all of it. The phase 1 pictures are still unanswered ("Decisions waiting for the owner" 2). The baseline, the game exactly as packed on 16 November 2026, is commit `c2e7a45`; the tag `v1.1.0-baseline` exists only in the cloud workspace, because the session was not allowed to push tags. One branch is open: `claude/lists-tools-side`, the plan on the tests' own tools ("In progress"). |
+| Cloud line | the repository `github.com/iteatsthesalt/GDCD` (public), branch `main`; the cloud workspace at `/home/claude/ashroot` | Since 6 December 2026 **`main` carries all of the cloud line's work**: phase 1, the play log, the bug hunt of 2 December, the Knight's new body and, since 7 December, the fixes for the three reviews of 6 December and what those fixes left for a player and for the first run on the PC, and since 9 December what the lists of the reviews left on the game's side (see "Log"). The owner asked for the repository to hold all of it. The phase 1 pictures are still unanswered ("Decisions waiting for the owner" 2). The baseline, the game exactly as packed on 16 November 2026, is commit `c2e7a45`; the tag `v1.1.0-baseline` exists only in the cloud workspace, because the session was not allowed to push tags. No branch is open. |
 | PC line | the owner's PC, under its own git | Began from the same archive. Its HANDOFF document of 17 November 2026 reports 479 audit findings, 333 fixed and committed ("Baseline", then "Parallel fix round"), and an integration pass under way. Not in this repository yet. Nothing here has been checked against it. |
 
 The PC line's "Baseline" commit holds the same files as commit `c2e7a45` here, so the two lines can
@@ -114,16 +114,9 @@ time: two ran it out of memory.
 
 ## In progress
 
-- **Claude, the same cloud session, 8 December 2026: a plan on the tests' own tools.** Branch
-  `claude/lists-tools-side` (with `claude/lists-tools-side-rules` beside it). The plan is
-  `docs/plans_2026-12-08/lists_tools_side.md`: five tasks from "Next up" 5 and 14, on the tests' own tools. No
-  game code. Files: `tools/ci/perf_shots.sh`, `tools/tex_modes.py`, `tools/ci/tex_modes_test.py`; new files in
-  `tools/ci/` (`perf_shots_test.sh`, `perf_rules.sh`, `mutant_guard.sh`, `guard_test.sh`, `gear_test.sh`,
-  `fx_test.sh`, `selfplay_test.sh`, `battery.sh`, `selfcheck.sh`, and lists of mutants); and, once the first
-  plan is merged, every runner there that has a mode `mutants`.
-- The branch `claude/lists-game-side` (the plan of the game's side) was finished, tested and merged into `main`
-  on 9 December 2026 (see the log). Its branch `claude/lists-game-side-shadow` stays, unmerged: "Decisions
-  waiting" 14.
+- Nothing. The two plans of 8 December (`claude/lists-game-side`, `claude/lists-tools-side`) were finished,
+  tested and merged into `main` on 9 December 2026 (see the log). The branch `claude/lists-game-side-shadow`
+  stays, unmerged: "Decisions waiting" 14.
 
 ## Next up
 
@@ -146,9 +139,10 @@ list is newer.
    disk. Since 6 December a fresh copy is a clone of `main` plus `tools/get_models.sh`. **That has never been
    done with the real repository and the full set of models**: `get_models.sh` was tried against a small
    stand-in repository only, and `get_models.bat` has never run on Windows.
-5. **Phase 0, what is left** (task 1): ~~commit the 122 models~~ (on the branch `models` since 6 December); make
-   the battery portable inside `tools/ci/` (with `shadow_rules.sh`, the texture check and a `perf` mode in it);
-   run the restore drill; back up the raw Meshy downloads.
+5. **Phase 0, what is left** (task 1): ~~commit the 122 models~~ (on the branch `models` since 6 December);
+   ~~make the battery portable inside `tools/ci/`~~ (done on 9 December: `tools/ci/battery.sh quick|full|slow`
+   runs every suite, its mutants, the armour, the effects and the self-played runs, with no path of this
+   machine in it); run the restore drill; back up the raw Meshy downloads.
 6. **Phase 2** (task 4), the part on the owner's PC. Nothing of it has run on Windows: the play log, the F9
    key and the load probe are tested in the cloud, the three `.bat` files were only read (twice, line by line).
    On the PC, in this order:
@@ -213,9 +207,10 @@ list is newer.
     **Since 9 December** the plan of the game's side has done: the burn and the settings (Final.3), the
     forge's stand and its textures (Final.2, Final.4, Final.5), the tests of the play log's three hooks
     (phase 2 M3, first sentence; 3.2 and 3.3), the spot-light rule of the shadows, and a mutant for each of
-    the four spots of bug hunt 11. The plan of the tools' side (under "In progress") does the probe's rules
+    the four spots of bug hunt 11. The plan of the tools' side, merged the same day, did the probe's rules
     runner, the guard (bug hunt 10), the runners of the battery and one command for it. What is left of the
-    lists after both: `docs/reviews_2026-12-08/deferred.md` (first 1.2 and 4.1, both small), the `.bat` files'
+    lists after both: `docs/reviews_2026-12-08/deferred.md` (first 1.2 and 4.1, both small) and
+    `deferred_tools_side.md` beside it, the `.bat` files'
     points (5.1 to 5.5 of the list of 7 December, left until they have run on Windows), and phase 1's finding
     on the hero's shadow (`Level.gd:159-160`), which waits for the owner ("Decisions waiting" 14).
 
@@ -263,6 +258,85 @@ list is newer.
     rule that `main` now has), so taking it means building it again on `main`, about an hour.
 
 ## Log
+
+### 9 December 2026, later · Claude, cloud session · `main` (the lists, the tools' side)
+
+The second plan of 8 December, `docs/plans_2026-12-08/lists_tools_side.md`: five tasks on the tests' own
+tools, from "Next up" 5 and 14. No game code changed. It ran beside the plan of the game's side, waited for it
+to be merged before its third task (which edits every runner), and was merged the same evening. Each task was
+built test-first by one agent and read by a second; then one review of the whole branch, one wave of fixes and
+one reading of that wave. All of it on Opus 5.5. A restart of the cloud machine during task 4 lost nothing.
+
+**Commits** on `main`, on top of `39dafe1`, by task (`git log 39dafe1..main --no-merges`):
+
+1. *The load gate's tools refuse what they cannot do* (`85f1349`, `347c9bf`). `tools/ci/perf_shots.sh` refuses
+   a quality that is not 0, 1 or 2 and a seed that is not a whole number before it starts anything, stops a
+   run after 10 minutes a place, takes a seed (`_seed<N>` in the log's name), and has the modes `logname`,
+   `heaviest <logs>` (each place's largest reading over several logs) and `seeds` (seeds 11, 12 and 13, then
+   `heaviest`). `tools/tex_modes.py apply` fails when a model texture was never imported or there are no
+   models, and `--prune-cache` reads Windows paths (`may_prune`). New: `tools/ci/perf_shots_test.sh`, seven
+   cases, no Godot.
+2. *A runner for the load probe's own rules* (`117f08e`): `tools/ci/perf_rules.sh` judges the scene
+   `perfrules` by its line, its script errors, its leak lines and Godot's exit status (which is 0 even when a
+   rule fails), and its mode `mutants` breaks each rule: 11 of 11.
+3. *A mutant left by a run that was killed is put back* (`11146bb`, `e854a1a`). `tools/ci/mutant_guard.sh`,
+   sourced by all eight runners that have a mode `mutants`: before a file is broken it is copied aside and a
+   mark is written; the next start of that runner puts the copy back and says so. An empty copy is refused,
+   not used. `tools/ci/guard_test.sh`, seven cases. Seen for real: `save_test.sh mutants` killed with
+   `kill -9` left `Save.gd` broken; the next `save_test.sh` put it back as its first line.
+4. *The armour, the effects and the self-played runs travel with the project* (`ad51a1b`):
+   `tools/ci/gear_test.sh` (+ `gear_mutants.txt`, 35), `fx_test.sh`, `selfplay_test.sh`, from the workspace's
+   helper scripts, with no path of this machine in them.
+5. *One command runs the battery* (`5dfc696`, and in the wave `2b2ff1e`, `d384fc6`): `tools/ci/battery.sh
+   quick` (15 parts, about 3 minutes here), `full` (29 parts, about 43 minutes) and `slow` (what needs a
+   software renderer); `tools/ci/selfcheck.sh` checks that no script under `tools/ci/` is left out and none
+   names this machine. The last line is `BATTERY ok` or `BATTERY FAILED: <parts>`, or `BATTERY FAILED: Godot
+   not found (...)`.
+
+**Tested**, 9 December: `bash tools/ci/battery.sh full` on `5dfc696`, 19:05 to 19:47 (2,557 s): 29 parts, every
+one ok, among them every suite, all nine mutant modes (Knight 9, save 49, load 32, play log 26, exit 13,
+shadows 14, screens 14, the probe's rules 11, armour 35), the armour as three beings, the effects, eight
+self-played runs, the textures (363 in a GPU format), and `BATTERY source: identical to the copy taken before
+the mutants -> ok`; `BATTERY ok`. The wave after it changed `battery.sh` and documents only, and `battery.sh
+quick` was run on its last commit: 15 parts, 156 s, `BATTERY ok`. The load probe at three seeds
+(`perf_shots.sh seeds` on `a62ff0a`, about 54 minutes): 11, 12 and 13 ok; the heaviest readings over all
+three are the town's 17,359,291 triangles (seed 12, 8.6% under the cap) and Rootdeep's 1,582 MB (seed 11).
+
+**Decisions made** (each with what it costs if wrong).
+
+1. This plan ran beside the game's, in trees of its own. If wrong: conflicts in the tests table, three of
+   them, settled by hand.
+2. A seed that is not a whole number is refused like a bad quality, with its own test. If wrong: one case to
+   take out.
+3. `tex_modes.py apply` in a project with no models says FAILED. If wrong: someone who runs it on purpose in a
+   tree without models sees FAILED where nothing was wrong.
+4. A stopped run says `PERF TEST all` also for a run of some places, and the limit is 10 minutes a place. If
+   wrong: wording, and one number on a slower machine.
+5. The mutant machinery copied into `perf_rules.sh` in task 2 was left until task 3 put every runner on the
+   guard. If wrong: nothing now; it is gone.
+6. A reviewer's minor (an empty copy put over the source) was graded Important by its effect and fixed. If
+   wrong: one check and one test more than needed.
+7. Every review of this plan ran on Opus 5.5; the method asks for the most capable model for task 3's review
+   and the final one. If wrong: reviews one tier lower.
+
+**Not done, and why**
+
+- **Nothing of this has run on Windows.** The runners are bash; `battery.sh` needs bash and Godot on the path
+  or in `GODOT`. `tools\ci\bat_test.bat` stays the Windows check, and it has never run.
+- **Not run by `battery.sh`**: `bat_test.bat`, `tex_quality.gd`, `screens_test.sh pictures`, and
+  `perf_shots.sh seeds` and `repeat` (long); its header and `README.md` say so.
+- **What the reviews set aside**: `docs/reviews_2026-12-08/deferred_tools_side.md`, 33 points; none was judged
+  to stand in the way of the merge.
+
+**What the next AI must know**
+
+1. **Run the tests with one command**: `bash tools/ci/battery.sh quick` before a commit, `full` before a
+   merge. On this machine wrap it in `/home/claude/audit/lock_run.sh` (one Godot at a time).
+2. **A runner that finds a mark of an unfinished break puts the file back at its start** and says so; one
+   that finds a mark with no copy, or an empty copy, stops with FAILED. The copy and the mark are
+   `.ci/<runner>_mutant_backup.keep` and `.keep.of`: do not delete them by hand while a mark is there.
+3. **Do not edit a script under `tools/ci/` in place while a battery runs**: bash reads a running script as it
+   goes. Write a new file and rename it over the old one.
 
 ### 9 December 2026 · Claude, cloud session · `main` (the lists, the game's side)
 

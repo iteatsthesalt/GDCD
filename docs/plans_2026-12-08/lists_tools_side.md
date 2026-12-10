@@ -316,3 +316,15 @@ Answers `AI_HANDOFF.md`, "Next up" 5, and `docs/plans_2026-11-29/3_implementatio
   what still lives only there (the static audits against the engine's class reference, the packing scripts,
   the model pipeline). The three Python checks. Commit. `battery.sh full` (about an hour) is the controller's,
   as the plan's closing run.
+
+## After the review of the whole branch
+
+All five tasks were built, each read by a second agent; the branch as a whole was read by a third (one
+important finding: no plain line when Godot is missing; fixed in one wave with four false sentences of the
+documents, and read again) and merged into `main` on 9 December. Where the work differs from the text above, a
+ruling in the plan's ledger decided it; `AI_HANDOFF.md` (the log of 9 December, later) lists them. The ones
+that change what this plan says: tasks 3, 4 and 5 were built in `/home/claude/tools_tree` on
+`claude/lists-tools-side`, not in the review tree; a seed that is not a whole number is refused too
+(`seed_word`), and `tex_modes.py apply` fails in a project without models (`apply_no_models`); the guard refuses
+an empty copy (`empty_keep`); `battery.sh` ends `BATTERY FAILED: Godot not found (...)` when it has no Godot.
+`battery.sh full` ran 29 parts in about 43 minutes, and `perf_shots.sh seeds` about 54.
