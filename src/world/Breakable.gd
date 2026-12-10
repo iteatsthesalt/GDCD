@@ -201,11 +201,14 @@ func explode() -> void:
 		if d > BLAST + a.radius:
 			continue
 		var k := clampf(1.25 - d / BLAST, 0.35, 1.0)
+		var dealt := 0.0
 		if a is Hero:
-			a.take_damage(a.max_hp * 0.18 * k, by, a.global_position - at, {"kb": 11.0})
+			dealt = a.take_damage(a.max_hp * 0.18 * k, by, a.global_position - at, {"kb": 11.0})
 		else:
-			a.take_damage(force * k, by, a.global_position - at, {"kb": 11.0, "stagger": 0.6})
-		a.add_status("burn", 2.5, 2.0 + level.level_scale, by)
+			dealt = a.take_damage(force * k, by, a.global_position - at, {"kb": 11.0, "stagger": 0.6})
+		# the fire follows only a blast that landed: a dodge through it, or a ward that took it all, does not burn
+		if dealt > 0.0:
+			a.add_status("burn", 2.5, 2.0 + level.level_scale, by)
 	level.add_zone(at, 2.0, 3.0, 4.0 + level.level_scale, "burn", Color(1.0, 0.5, 0.15), "all", by)
 	# everything else that can break nearby breaks, and other kegs catch (a beat later, so it runs as a chain)
 	for b in level.breakables.duplicate():

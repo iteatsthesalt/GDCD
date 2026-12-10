@@ -1,0 +1,15 @@
+# Rules of the hero's damage taken, each broken on purpose by tools/ci/fight_test.sh mutants.
+# One a line: file | scene | the FIGHT TEST that must then say FAILED | extra arguments | the sed expression that
+# breaks the rule (last, because it may hold a "|"). The scene runs with --at-only=<test>; a test written
+# "only:judged" runs only "only" and judges the line of "judged". A later --at-time= in the extra arguments wins
+# over the runner's 200 game seconds.
+# the safety nets, asked once the blow is dealt in full
+src/actors/Hero.gd|fightrules|nonlethal_marked||s/^\tif opts\.get("nonlethal", false):$/\tif false:/
+src/actors/Hero.gd|fightrules|kindled_marked||s/if bonus\["flags"\]\.has("kindled_heart") and not kindled_used and not dive:/if bonus["flags"].has("kindled_heart") and not kindled_used and not dive and not statuses.has("weak"):/
+src/actors/Hero.gd|fightrules|kindled_once_per_life||s/^\t\tlife\["kindled"\] = true .*$/\t\tpass/
+# the ward before the armour: without the armour's call no piece wears past the ward (the second blow); with the
+# armour asked before the ward, as it was, a blow the ward takes whole wears a piece (the first blow)
+src/actors/Actor.gd|fightrules|ward_spares_armour||s/^\tdmg = soak_after_ward(dmg, source, opts)$/\tpass/
+src/actors/Actor.gd|fightrules|ward_spares_armour||s/^\tdmg = soak_after_ward(dmg, source, opts)$/\tpass/;s/^\t# a ward takes the damage first$/\tdmg = soak_after_ward(dmg, source, opts)/
+# a keg's fire follows only a blast that landed
+src/world/Breakable.gd|fightrules|keg_dodged||s/^\t\tif dealt > 0\.0:$/\t\tif true:/

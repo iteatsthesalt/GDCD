@@ -520,6 +520,12 @@ func modify_incoming(amount: float, _source, _opts: Dictionary) -> float:
 	return amount
 
 
+## What is worn takes its share of a blow: after every multiplier and the ward, before health is lost.
+## Returns what is left for the body. Nothing is worn here; the hero's armour answers (Hero.soak_after_ward).
+func soak_after_ward(dmg: float, _source, _opts: Dictionary) -> float:
+	return dmg
+
+
 ## Returns the damage actually dealt.
 func take_damage(amount: float, source, kb_dir: Vector3 = Vector3.ZERO, opts: Dictionary = {}) -> float:
 	if not alive:
@@ -551,6 +557,8 @@ func take_damage(amount: float, source, kb_dir: Vector3 = Vector3.ZERO, opts: Di
 			clear_status("shield", false)
 		if dmg <= 0.0:
 			return 0.0
+	# what is worn takes its share of what got past the ward (a blow the ward took whole never reaches it)
+	dmg = soak_after_ward(dmg, source, opts)
 	if shattered:
 		clear_status("freeze")
 		if is_instance_valid(level):
@@ -566,7 +574,7 @@ func take_damage(amount: float, source, kb_dir: Vector3 = Vector3.ZERO, opts: Di
 	damaged.emit(self, dmg, source)
 	on_damaged(dmg, source, opts)
 	if hp <= 0.0:
-		if cheat_death(source, opts):
+		if cheat_death(source, opts, dmg):
 			return dmg
 		hp = 0.0
 		alive = false
@@ -606,8 +614,9 @@ func on_damaged(_amount: float, _source, _opts: Dictionary) -> void:
 	pass
 
 
-## Asked at the moment a blow would kill. Answer true (having put some health back) to live.
-func cheat_death(_source, _opts: Dictionary) -> bool:
+## Asked at the moment a blow would kill. Answer true (having put some health back) to live. `dealt` is what
+## the blow took: after every multiplier, the ward and what is worn.
+func cheat_death(_source, _opts: Dictionary, _dealt: float) -> bool:
 	return false
 
 

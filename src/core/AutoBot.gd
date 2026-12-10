@@ -327,6 +327,11 @@ func _run_scene() -> void:
 			await main.enter_floor(maxi(scene_floor, 1))
 			await _frames(30)
 			await GearRules.all(self)
+		"fightrules":
+			# the hero's damage taken, in its order: multipliers, ward, armour, then the safety nets; the keg and
+			# the dodge (src/core/FightRules.gd; no class_name, so it is loaded by its path). Each test begins its
+			# own life on floor 1
+			await load("res://src/core/FightRules.gd").all(self)
 		"knightrules":
 			# the Knight's body: the owner's own knight in his own plate, with sword and shield (see KnightRules)
 			main.close_all()

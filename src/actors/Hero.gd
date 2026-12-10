@@ -124,6 +124,7 @@ func setup(being_id: String, life_record: Dictionary, lvl: Level) -> void:
 	team = "hero"
 	being = being_id
 	life = life_record
+	kindled_used = bool(life.get("kindled", false))      # the Kindled Heart is once per life: a new place does not light it again
 	level = lvl
 	info = G.BEINGS[being]
 	display_name = String(life.get("name", info["name"]))
@@ -1009,20 +1010,34 @@ func modify_incoming(amount: float, _source, opts: Dictionary) -> float:
 		dmg *= 0.8
 	if state == St.CINEMATIC:
 		return 0.0
-	if opts.get("nonlethal", false):
-		dmg = minf(dmg, maxf(hp - 1.0, 0.0))
 	if not opts.get("dot", false) and bonus["flags"].has("nine_lives") and G.chance(0.12):
 		Fx.text(level.fx, center() + Vector3(0, 1, 0), "shrugged off", Color(0.8, 0.7, 1.0), 34)
 		return 0.0
-	dmg = _gear_soak(dmg, _source, opts)
-	if hp - dmg <= 0.0 and bonus["flags"].has("kindled_heart") and not kindled_used and not dive:
+	return dmg
+
+
+## The armour takes its share of what got past the ward (see _gear_soak).
+func soak_after_ward(dmg: float, source, opts: Dictionary) -> float:
+	return _gear_soak(dmg, source, opts)
+
+
+## The safety nets, asked once the blow has been dealt in full (Sundered, Enraged, the shatter of ice, the ward
+## and the armour all counted): a blow that "never kills you" leaves you where you stood, at most 1 health; then
+## the Kindled Heart, once per life, leaves you at 1.
+func cheat_death(_source, opts: Dictionary, dealt: float) -> bool:
+	if opts.get("nonlethal", false):
+		hp = minf(hp + dealt, 1.0)
+		return true
+	if bonus["flags"].has("kindled_heart") and not kindled_used and not dive:
 		kindled_used = true
+		life["kindled"] = true          # spent for the whole life, not only this place
+		hp = 1.0
 		invulnerable = 2.5
 		add_status("invuln", 2.5)
 		FxLib.play(level, "revive", global_position, {"color": G.C_EMBER})
 		Fx.text(level.fx, center() + Vector3(0, 1.2, 0), "KINDLED HEART", G.C_EMBER_HOT, 50)
-		return max(hp - 1.0, 0.0)
-	return dmg
+		return true
+	return false
 
 
 # --- armour ----------------------------------------------------------------------------------------

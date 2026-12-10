@@ -345,9 +345,9 @@ Both take `--at-being=`; `gearrules` takes `--at-only=rules,gifts,words,forge,so
 (`brawl` alone runs about 150 game seconds, hence the longer `--at-time`).
 
 The saved world, loading, the play log, leaving the game, the shadows, the Knight's body, the screens in windows
-of other shapes and the load probe's own rules have theirs, and the armour, the effects and the self-played runs
-are run as a whole, each by a script in `tools/ci/` that ends with a line saying `-> ok` or `-> FAILED` (set
-`GODOT` to the Godot 4.7.2 binary first):
+of other shapes, the load probe's own rules and the hero's damage taken have theirs, and the armour, the effects
+and the self-played runs are run as a whole, each by a script in `tools/ci/` that ends with a line saying `-> ok`
+or `-> FAILED` (set `GODOT` to the Godot 4.7.2 binary first):
 
 ```
 tools/ci/knight_test.sh     KNIGHT TEST: the Knight is one of the owner's own knights, all of the model, 1.85 m
@@ -372,6 +372,10 @@ tools/ci/screens_test.sh    SCREEN TEST: nine screens (the pause menu, the setti
 tools/ci/perf_rules.sh      PERF TEST: the load probe's own six rules (the scene perfrules), without a renderer; ok
                             only when "PERF TEST rules" says ok, with no script error, nothing left behind at exit
                             and Godot's exit status 0
+tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (the scene fightrules, five tests,
+                            as the knight): a blow that never kills you and the Kindled Heart judged after
+                            Sundered and the shatter of ice, the heart once per life, a ward that takes a blow
+                            whole wears no armour, a keg does not burn through a roll
 tools/ci/gear_test.sh       GEAR TEST: gearrules (12 tests) and gearhub (5 tests) as each of the three beings,
                             six runs; each must exit 0 without a script error or a line with FAILED
 tools/ci/fx_test.sh         FX TEST: fxcensus, fxrules (the knight in full, the nightfox and the unwritten with
@@ -400,9 +404,9 @@ python3 tools/ci/bat_check.py       BAT TEST: the .bat files' line ends (CR LF),
 tools\ci\bat_test.bat               BAT TEST: play.bat and perf_test.bat, ten cases; Windows only, never run yet
 ```
 
-Each of the nine scripts from `knight_test.sh` to `gear_test.sh` takes `mutants`: it breaks every rule on
+Each of the ten scripts from `knight_test.sh` to `gear_test.sh` takes `mutants`: it breaks every rule on
 purpose, one at a time, and checks that the test meant to notice says FAILED. A run killed outright (no trap runs
-after `kill -9`) leaves its mutant in `src/`: so each of the nine, in every mode, first puts back a file its own
+after `kill -9`) leaves its mutant in `src/`: so each of the ten, in every mode, first puts back a file its own
 earlier run left broken (`tools/ci/mutant_guard.sh`, which marks a file as broken while it is) and says so in one
 line, or stops with a line ending `-> FAILED` when the copy to put back is gone or empty. Every self-played run also ends
 with a `LOAD TEST play` line: the number of models read from disk in the middle of play, which must be 0 (each
@@ -415,7 +419,8 @@ with `-s`, and `bat_test.bat`, Windows only) and three modes it does not start: 
 
 ```
 tools/ci/battery.sh quick    the checks that need no Godot, then the short suites without a window: knight,
-                             save, load quick, play log, exit, shadows, screens, the load probe's rules
+                             save, load quick, play log, exit, shadows, screens, the load probe's rules, the
+                             fights
                              (about 3 minutes here; 6 at the first run, from a cold disk)
 tools/ci/battery.sh full     quick, then loading in full, the armour, the effects, the self-played runs, every
                              mode mutants and tools/tex_modes.py check; src/ is copied aside before the mutants

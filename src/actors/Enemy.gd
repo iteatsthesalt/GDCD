@@ -1570,7 +1570,7 @@ func _guard_tick(delta: float) -> void:
 
 
 ## Deathless: the first time it should die it only falls, and gets up again — unless it is burning.
-func cheat_death(_source, _opts: Dictionary) -> bool:
+func cheat_death(_source, _opts: Dictionary, _dealt: float) -> bool:
 	if affix != "deathless" or _risen or statuses.has("burn") or state == St.DEAD:
 		return false
 	_risen = true
