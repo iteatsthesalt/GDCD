@@ -310,6 +310,32 @@ static func boss_slowmo(bot) -> void:
 		"a boss died, then a hit-stop of 0.07 s: time_scale=%.2f at 0.3 s of real time, %.2f 1.5 s later" % [held, after])
 
 
+# --- 6b. the same through the real killing swing: a heavy blow (a crit takes the same way) plays the finisher,
+# whose own slow motion must not cut the boss's short either --------------------------------------------------------
+static func boss_slowmo_heavy(bot) -> void:
+	var hero: Hero = await _floor_of_warden(bot)
+	var w: Enemy = await _warden(bot, hero)
+	w.hp = 1.0          # under any phase line already passed: the blow only kills
+	w.phase = (w.def.get("phases", []) as Array).size()
+	var speed: float = bot.speed
+	bot.speed = 1.0          # the bot holds the clock at its own speed: let the game's own time scale be seen
+	Engine.time_scale = 1.0
+	G.time_fx = true
+	var finishers := int(FxLib.played.get("finisher", 0))
+	hero._strike(w, 10.0, true)
+	G.hitstop(0.07)          # as Hero._do_hit asks it after the swing's strikes
+	var finished := int(FxLib.played.get("finisher", 0)) - finishers
+	await _real(bot, 0.3)
+	var held := Engine.time_scale
+	await _real(bot, 1.5)
+	var after := Engine.time_scale
+	G.time_fx = false
+	bot.speed = speed
+	_ok(bot, "boss_slowmo_heavy", not w.alive and finished == 1 and absf(held - 0.3) <= 0.01 and is_equal_approx(after, 1.0),
+		"the Warden killed by a heavy blow (alive=%s, finisher played %d): time_scale=%.2f at 0.3 s of real time, %.2f 1.5 s later"
+		% [w.alive, finished, held, after])
+
+
 # --- 7. a boss's killing blow does not change its phase ----------------------------------------------------------
 static func phase_not_on_kill(bot) -> void:
 	var hero: Hero = await _floor_of_warden(bot)
@@ -397,6 +423,7 @@ static func all(bot) -> void:
 			only = a.split("=")[1]
 	var tests := {"nonlethal_marked": nonlethal_marked, "kindled_marked": kindled_marked, "ward_spares_armour": ward_spares_armour,
 		"kindled_once_per_life": kindled_once_per_life, "keg_dodged": keg_dodged, "boss_slowmo": boss_slowmo,
+		"boss_slowmo_heavy": boss_slowmo_heavy,
 		"phase_not_on_kill": phase_not_on_kill, "phase_on_dot": phase_on_dot, "title_wins_sinkhole": title_wins_sinkhole,
 		"calm_after_death": calm_after_death}
 	for t in tests:

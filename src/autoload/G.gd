@@ -184,8 +184,10 @@ func hitstop(duration: float = 0.06, scale: float = 0.05) -> void:
 
 func slowmo(scale: float = 0.3, duration: float = 0.5) -> void:
 	## A longer stretch of slow motion that eases back to full speed (perfect dodges, killing blows).
-	if autotest:
+	if not time_fx:
 		return
+	if time_scale_tween and time_scale_tween.is_valid() and time_scale_tween.has_meta("held"):
+		return          # a held slow motion (a boss's death) outlasts the finisher of the blow that brought it
 	if time_scale_tween and time_scale_tween.is_valid():
 		time_scale_tween.kill()
 	Engine.time_scale = clampf(scale, 0.05, 1.0)
@@ -197,12 +199,13 @@ func slowmo(scale: float = 0.3, duration: float = 0.5) -> void:
 
 func hold_slowmo(scale: float, secs: float) -> void:
 	## Slow motion that holds: the time scale stays at `scale` for `secs` of real time whatever hit-stop is asked
-	## meanwhile (a boss's death, which the killing swing's own hit-stop follows), then full speed at once.
+	## or slow motion is asked meanwhile (a boss's death, which the killing swing's hit-stop and finisher follow),
+	## then full speed at once.
 	if time_scale_tween and time_scale_tween.is_valid():
 		time_scale_tween.kill()
 	Engine.time_scale = scale
 	time_scale_tween = create_tween()
-	time_scale_tween.set_meta("held", true)          # hitstop leaves the clock alone while this tween runs
+	time_scale_tween.set_meta("held", true)          # hitstop and slowmo leave the clock alone while this tween runs
 	time_scale_tween.set_ignore_time_scale(true)
 	time_scale_tween.tween_interval(secs)
 	time_scale_tween.tween_callback(func(): Engine.time_scale = 1.0)
