@@ -408,6 +408,28 @@ line, or stops with a line ending `-> FAILED` when the copy to put back is gone 
 with a `LOAD TEST play` line: the number of models read from disk in the middle of play, which must be 0 (each
 one is a moment the game stands still).
 
+All of them run from one command, `tools/ci/battery.sh` (set `GODOT` first; it takes no lock of its own, so run
+it whole where no other Godot runs):
+
+```
+tools/ci/battery.sh quick    the checks that need no Godot, then the short suites without a window: knight,
+                             save, load quick, play log, exit, shadows, screens, the load probe's rules
+                             (about 3 minutes here; 6 at the first run, from a cold disk)
+tools/ci/battery.sh full     quick, then loading in full, the armour, the effects, the self-played runs, every
+                             mode mutants and tools/tex_modes.py check; src/ is copied aside before the mutants
+                             and compared after them (about an hour by the times of its parts; not yet run here
+                             as one command)
+tools/ci/battery.sh slow     what needs xvfb and Mesa's software Vulkan: playlog_test.sh picture and
+                             perf_shots.sh 2 (more than the 25 minutes perf_shots.sh 2 takes alone; not yet
+                             run here as one command)
+```
+
+Each part prints one line with its exit status, how long it took and its own verdict line; a part without a
+verdict line has failed. The last line is `BATTERY ok` or `BATTERY FAILED:` with the parts that failed, and the
+exit status says the same. `tools/ci/selfcheck.sh`, the battery's first part, fails when a script in `tools/ci/`
+is neither run by the battery nor named in its header with the reason, when a runner's mode `mutants` is
+missing from `full`, or when a file there names a folder of one machine.
+
 ## Save file
 
 `user://ashroot_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\ASHROOT`). Settings → "Burn the save" wipes it.

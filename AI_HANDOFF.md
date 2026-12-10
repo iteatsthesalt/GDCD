@@ -57,6 +57,15 @@ be merged: push the PC history into this repository as its own branch, then merg
 
 ### Tests, and how to run them
 
+Every runner and check in `tools/ci/` below runs from one command, `tools/ci/battery.sh quick` (the checks without
+Godot and the short suites without a window; about 3 minutes, 6 from a cold disk), `full` (quick, then loading in full, the armour,
+the effects, the self-played runs, every mode `mutants` with `src/` compared before and after them, and
+`tools/tex_modes.py check`; about an hour, not yet run as one command) or `slow` (`playlog_test.sh picture` and
+`perf_shots.sh 2`, which need xvfb and Mesa's software Vulkan). It ends `BATTERY ok` or `BATTERY FAILED: <the
+parts>`; it takes no lock itself, so start it whole under the one-Godot lock. `tools/ci/selfcheck.sh` (`SELF TEST
+all`, no Godot, the battery's first part) fails when a script in `tools/ci/` is left out of it without a reason in
+its header, when a mode `mutants` is missing from `full`, or when a file there holds a path of this workspace.
+
 | What | Command | Needs |
 |---|---|---|
 | Self-play | `godot --headless --path . -- --autotest --at-time=240 --at-speed=5 --at-seed=71`. It must end with `LOAD TEST play: 0 models read from disk in the middle of play -> ok` and without a script error | nothing |
@@ -94,7 +103,7 @@ time: two ran it out of memory.
 | Plans | `docs/plans_2026-11-29/`: the audit of 29 November and the continuation, implementation and improvement plans. Each begins with a correction about the PC line. `docs/plans_2026-12-06/review_fixes.md`: the plan that answers the three reviews. `docs/plans_2026-12-07/after_reviews.md`: the plan for what those fixes left, in six tasks. `docs/plans_2026-12-08/lists_game_side.md`: the plan for what the two lists of deferred points left on the game's side, in five tasks; `lists_tools_side.md` beside it: the tools' side, in five tasks. |
 | Reviews | `docs/reviews_2026-12-06/`: three reviews of the cloud line's three branches by second readers, word for word, and `deferred.md`, what the reviewers of the fixes set aside. `docs/reviews_2026-12-07/deferred.md`: what the reviewers of the plan after it set aside. Both lists say what became of each point. |
 | Tests that travel with the project | `tools/ci/` and `tools/tex_modes.py` (see the table above). |
-| The cloud workspace's helper scripts | `workspace_scripts/`: the rest of the test battery (the static audits, the stricter look at which effects the game plays, the claims of the effects map), the packing scripts and the model pipeline, as they are. Not portable yet. The armour, the effects and the self-played runs travel with the project: `tools/ci/gear_test.sh`, `fx_test.sh`, `selfplay_test.sh`. |
+| The cloud workspace's helper scripts | `workspace_scripts/`, as they are, not portable yet. What still lives only there: the static audits against the engine's class reference (`static_audits.sh` and `audit_*.py`, with the stricter look at which effects the game plays, `fx_strict.py`, and the claims of the effects map, `map_claims.py`), the packing scripts and the model pipeline. Every test in `tools/ci/`, the armour, the effects and the self-played runs among them, runs from one command: `tools/ci/battery.sh` (see "Tests, and how to run them"). |
 | Google Drive folder (owner's account, private) | "ASHROOT - Godot 4.7.2 third-person build": `START_HERE.md`, this file, the baseline's code and documents, the plans, and a zip of the files added or changed since the baseline: no 3D models, and since 7 December without the 16 changed pictures under `docs/screenshots/`, which make it larger than one upload to that folder can be. |
 | PC line | Drive folder "Claude handoff - ASHROOT and Lumen Rig" holds its HANDOFF document. |
 | Raw Meshy downloads | cloud workspace only, `/home/claude/dl` (3.6 GB). Their download links have lapsed. Not backed up anywhere yet. |
