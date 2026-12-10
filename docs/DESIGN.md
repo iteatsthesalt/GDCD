@@ -5,11 +5,12 @@
 Lastlight → the road south → fall → six floors → Ember Wells bank what you carry → return, spend at the Orrery,
 go down again → die → Memorial → rise at level one into the same world.
 
-In Chaos mode the being you rise as (or switch Chaos on as, or continue when it is not of the party already led)
-leads the party, and its partner is the
-Nightfox (the Knight beside a Nightfox lead). A swap (Tab) changes who you play, not who leads: every place keeps
-the same two. A partner that ends stays ended until the expedition ends (both have ended, or Normal is switched on
-at the Ordeal Board); the other fights on alone. A partner that wakes new takes the lead's Chaos and Luck, and
+In Chaos mode the being you rise as (or switch Chaos on as, or continue, when it is not of the party already led)
+leads the party, and its partner is the Nightfox (the Knight beside a Nightfox lead). A swap (Tab) changes who you
+play, not who leads: every place keeps the same two, and so does switching Chaos off and on again. A partner that
+ends stays ended until the expedition ends, in one of four ways: both have ended; Normal is switched on at the
+Ordeal Board; a Rise from the beings screen; a Continue of a life outside the party. Until then the other fights
+on alone. A partner that wakes new takes the lead's Chaos and Luck, and
 leaves what the next life was promised for the next life. (`Main._partner_of`, `Main._spawn_companion`)
 
 ## Hidden rules

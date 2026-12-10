@@ -9,9 +9,9 @@
 # partner woken takes the lead's Chaos and Luck and not the next life's, an old save gets the old pair; and the
 # bot's pose check waits for a place to be built.
 #
-#   tools/ci/fight_test.sh            one run of the scene "fightrules" (19 tests) as the knight. It is ok when Godot
+#   tools/ci/fight_test.sh            one run of the scene "fightrules" (20 tests) as the knight. It is ok when Godot
 #                                     exits 0, its log holds no script error and no line with FAILED, and it prints
-#                                     "FIGHT TEST all: 19 run, 0 failed -> ok". One line for the run, then
+#                                     "FIGHT TEST all: 20 run, 0 failed -> ok". One line for the run, then
 #                                     "FIGHT TEST everything: 1 runs, <k> failed -> ok|FAILED"
 #   tools/ci/fight_test.sh mutants    break each rule on purpose, one at a time (the lines of fight_mutants.txt),
 #                                     and check that the test meant to notice says FAILED; every file is put back
@@ -49,7 +49,7 @@ if [ "${1:-}" != "mutants" ]; then
     grep -o 'FIGHT TEST .*FAILED.*' "$log" | cut -c1-300 | head -6 | sed 's/^/   !! /'
     echo "FIGHT TEST $sc as $being: exit=$rc script_errors=$errs failed_lines=$fails, \"$want\" $(grep -q -F "$want" "$log" && echo printed || echo 'not printed') -> $verdict"
   }
-  scene fightrules 600 knight 'FIGHT TEST all: 19 run, 0 failed -> ok'
+  scene fightrules 600 knight 'FIGHT TEST all: 20 run, 0 failed -> ok'
   VERDICT=FAILED
   [ "$FAILS" = 0 ] && [ "$RUNS" = 1 ] && VERDICT=ok
   echo "FIGHT TEST everything: $RUNS runs, $FAILS failed -> $VERDICT"

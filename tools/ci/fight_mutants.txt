@@ -37,7 +37,8 @@ src/core/Main.gd|fightrules|partner_stays_ended||s/^\tif (Save\.meta\.get("party
 src/core/Main.gd|fightrules|partner_stays_ended||s/^\t\tended\.append(String(h\.being))$/\t\tpass/
 src/autoload/Save.gd|fightrules|partner_keeps_next||s/^\tif beside\.is_empty():$/\tif true:/
 src/core/Main.gd|fightrules|partner_keeps_next||s/^\t\tSave\.meta\["party_ended"\] = \[\]          # alone,.*$/\t\tpass/
-src/core/Main.gd|fightrules|partner_keeps_next||s/^\t\t\tSave\.meta\["party_lead"\] = String(hero.*$/\t\t\tpass/
+src/core/Main.gd|fightrules|partner_keeps_next||s/^\t\t\t\tSave\.meta\["party_lead"\] = String(hero.*$/\t\t\t\tpass/
+src/core/Main.gd|fightrules|party_lead_through_board||s/^\t\t\tif not _in_party(hero\.life):$/\t\t\tif true:/
 src/core/Main.gd|fightrules|party_old_save||/^func _partner_of/,/return lead$/s/\.get("party_lead", "")/["party_lead"]/
 # the bot's pose check waits for a place to be built
 src/core/AutoBot.gd|fightrules|pose_waits_for_build||s/^\treturn not main\._busy and .*$/\treturn true/

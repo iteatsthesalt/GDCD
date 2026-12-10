@@ -261,7 +261,10 @@ func mode_changed() -> void:
 		Save.meta["party_ended"] = []          # alone, the expedition of two is over: a later Chaos wakes a partner
 	if level is Hub and hero and is_instance_valid(hero):
 		if Save.mode() == G.Mode.CHAOS and (companion == null or not is_instance_valid(companion)):
-			Save.meta["party_lead"] = String(hero.being)          # Chaos switched on: this hero leads
+			# Chaos switched on: this hero leads, unless it is of the party already led (switched off and on after a
+			# swap): then that party wakes again as it was
+			if not _in_party(hero.life):
+				Save.meta["party_lead"] = String(hero.being)
 			# the second hero's models are read here and now, at a menu: written down as that, not as a hitch in play
 			var read_before: int = Assets.load_ms
 			Assets.reads.clear()

@@ -670,6 +670,35 @@ static func party_old_save(bot) -> void:
 	await _party_back(bot, kept)
 
 
+# --- 17b. Chaos switched off and on at the board after a swap: the lead stays, the same two wake ----------------
+static func party_lead_through_board(bot) -> void:
+	var kept := _party_kept()
+	var main = bot.main
+	Save.settings["mode"] = G.Mode.CHAOS
+	main.close_all()
+	main.begin_life("unwritten")
+	main.close_all()
+	await main.enter_hub(false)
+	var first := _party(main)
+	await bot._frames(10)
+	main.hero.set_state(Hero.St.IDLE)          # out of anything that would refuse the swap
+	main._swap()
+	var swapped := _party(main)
+	var begun := int(Save.world["lives_begun"])
+	Save.settings["mode"] = G.Mode.NORMAL          # "Switch mode" twice at the Ordeal Board
+	main.mode_changed()
+	var alone := _party(main)
+	Save.settings["mode"] = G.Mode.CHAOS
+	main.mode_changed()
+	var again := _party(main)
+	var begun_after := int(Save.world["lives_begun"])
+	_ok(bot, "party_lead_through_board", first == "unwritten+nightfox" and swapped == "nightfox+unwritten"
+		and alone == "nightfox+none" and again == "nightfox+unwritten" and begun_after == begun,
+		"Chaos, a new Unwritten in town: %s; Tab: %s; Normal at the board: %s; Chaos again: %s " % [first, swapped,
+		alone, again] + "(lives begun %d -> %d)" % [begun, begun_after])
+	await _party_back(bot, kept)
+
+
 # --- 18. the bot's pose check waits for a place to be built: its models are posed only at the next animation step
 static func pose_waits_for_build(bot) -> void:
 	var main = bot.main
@@ -698,6 +727,7 @@ static func all(bot) -> void:
 		"calm_after_death": calm_after_death, "corpse_keeps_drain": corpse_keeps_drain, "held_over_pit": held_over_pit,
 		"party_keeps_lead": party_keeps_lead, "partner_stays_ended": partner_stays_ended,
 		"partner_keeps_next": partner_keeps_next, "party_old_save": party_old_save,
+		"party_lead_through_board": party_lead_through_board,
 		"pose_waits_for_build": pose_waits_for_build}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
