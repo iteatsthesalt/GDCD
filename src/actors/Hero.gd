@@ -757,7 +757,6 @@ func _strike(e, mult: float, heavy: bool) -> void:
 	var dealt: float = e.take_damage(dmg, self, e.global_position - global_position, opts)
 	if dealt <= 0.0:
 		return
-	_tally("dealt", dealt)
 	tempo += 1
 	combat_t = 0.0
 	hits_run += 1
@@ -1008,7 +1007,7 @@ func _state_dodge(_delta: float) -> Vector3:
 func _drink() -> void:
 	flasks -= 1
 	life["flasks"] = flasks
-	_tally("flasks", 1)
+	add_to_tally("flasks", 1)
 	var amount := max_hp * 0.45 * (1.0 + float(bonus.get("flask_heal_pct", 0.0)))
 	cleanse()                      # a flask also washes off whatever ails you
 	heal(amount)
@@ -1132,7 +1131,7 @@ func patch_gear() -> String:
 func on_damaged(amount: float, source, opts: Dictionary) -> void:
 	if amount <= 0.0:
 		return
-	_tally("taken", amount + minf(hp, 0.0))          # the health lost: a killing blow counts for what was left
+	add_to_tally("taken", amount + minf(hp, 0.0))          # health lost: a killing blow counts for what was left
 	tempo = 0
 	combat_t = 0.0
 	if opts.get("dot", false):
@@ -1167,15 +1166,15 @@ func on_damaged(amount: float, source, opts: Dictionary) -> void:
 
 
 ## Every heal on a hero (a flask, its mending after, a mending zone, lifesteal, Rootbound) counts in the visit's
-## tally for what it put back.
+## tally for what it put back; so do a level gained (gain_xp) and a rest at a well (refill), which set health.
 func heal(amount: float) -> void:
 	var before := hp
 	super.heal(amount)
-	_tally("healed", hp - before)
+	add_to_tally("healed", hp - before)
 
 
 ## The visit's tally (Dungeon.tally, the play log's floor_exit line) gains n under key; the town has none.
-func _tally(key: String, n: float) -> void:
+func add_to_tally(key: String, n: float) -> void:
 	if n == 0.0 or not is_instance_valid(level) or not (level is Dungeon):
 		return
 	var t: Dictionary = (level as Dungeon).tally
@@ -1250,7 +1249,7 @@ func collect(p: Pickup) -> void:
 	match p.kind:
 		"ember":
 			var n := int(round(p.amount * ember_mult))
-			_tally("embers_gained", n)
+			add_to_tally("embers_gained", n)
 			if dive:
 				G.main.dive_embers += n
 			else:
@@ -1277,8 +1276,10 @@ func gain_xp(amount: float) -> void:
 		life["xp"] = float(life["xp"]) - xp_needed()
 		life["level"] = int(life["level"]) + 1
 		var before := max_hp
+		var hp_was := hp
 		recompute()
 		hp = min(max_hp, hp + (max_hp - before) + max_hp * 0.3)
+		add_to_tally("healed", maxf(hp - hp_was - (max_hp - before), 0.0))          # beyond the maximum's growth
 		if is_instance_valid(level) and alive:
 			FxLib.play(level, "level_up", global_position, {"quiet": not human})
 			Fx.text(level.fx, center() + Vector3(0, 1.4, 0), "LEVEL %d" % int(life["level"]), G.C_EMBER_HOT, 60)
@@ -1341,6 +1342,7 @@ func pick_up_weapon() -> void:
 
 
 func refill() -> void:
+	add_to_tally("healed", max_hp - hp)
 	hp = max_hp
 	flasks = max_flasks
 	stamina = max_stamina

@@ -144,6 +144,17 @@ mutant src/autoload/PlayLog.gd 's/^\t\td\["dot"\] = true .*$/\t\tpass/' dot_mark
 mutant src/autoload/Save.gd 's/"bank_after": int(bank\["embers"\]),$/"bank_after": int(bank["embers"]) + amount,/' \
   spend_line
 mutant src/core/Main.gd '/^\t\t"killer_type": String(by\.get("type", "")),$/d' death_fields
+mutant src/core/Main.gd 's/"had_weapon": bool(entry\.get("had_weapon", false)),/"had_weapon": false,/' death_fields
+# what the visit's tally counts: no game time under a pausing menu; the health foes lost to the heroes (arts and
+# damage over time too); a level gained and a rest as healing; a Dive's depths with their depth, each with its own
+# share of the embers kept, and written when the Dive is left for the title
+mutant src/actors/Enemy.gd 's/^\t\t(source as Hero)\.add_to_tally("dealt", .*$/\t\tpass/' floor_exit
+mutant src/world/Dungeon.gd 's/ and not get_tree()\.paused:$/:/' game_s_paused
+mutant src/actors/Hero.gd 's/^\t\tadd_to_tally("healed", maxf(.*$/\t\tpass/' heal_counted
+mutant src/actors/Hero.gd '/^\tadd_to_tally("healed", max_hp - hp)$/d' heal_counted
+mutant src/world/Dungeon.gd '/^\t\tline\["depth"\] = depth$/d' dive_exit
+mutant src/core/Main.gd 's/^\t\tvar kept: int = left if i == .*$/\t\tvar kept: int = 0 if i < 1 else left/' dive_exit
+mutant src/core/Main.gd 's/^\tsettle_dive(0\.0, 0) .*$/\tpass/' dive_title
 
 VERDICT=FAILED
 [ "$KILLED" = "$TOTAL" ] && VERDICT=ok

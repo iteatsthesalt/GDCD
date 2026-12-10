@@ -1518,6 +1518,10 @@ func on_damaged(amount: float, source, opts: Dictionary) -> void:
 	if amount <= 0.0:
 		return
 	_last_dmg = amount
+	# damage the heroes dealt, in the visit's tally: blows, arts and their damage over time alike, as the health it
+	# took (a killing blow counts for what was left)
+	if team == "enemy" and is_instance_valid(source) and source is Hero:
+		(source as Hero).add_to_tally("dealt", amount + minf(hp, 0.0))
 	if _bar:
 		_bar.visible = true
 	if state == St.SLEEP:

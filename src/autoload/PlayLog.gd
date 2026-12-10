@@ -25,13 +25,23 @@ extends Node
 ##       lord true when that foe was a Chaos Lord before the blow
 ##   boss_dead {boss}              stall {ms, floor}              flag {floor, hp, x, z, png, note}
 ##   floor_exit {floor, why, game_s, level_in, level_out, kills, kills_by, elites, dealt, taken, healed, flasks,
-##       embers_gained, embers_banked, embers_lost, gear_broke, lords_met}: once a visit of a floor or a Dive depth,
+##       embers_gained, embers_banked, embers_lost, gear_broke, lords_met, depth (the Dive only)}: once a visit of
+##       a floor or a Dive depth,
 ##       when it ends (Dungeon.close_visit). why: exit (a deeper floor or Dive depth), town, title, death, fell or
-##       dive_end; game_s in game seconds; the party's tally over the visit: foes killed (kills_by {type_id: n},
-##       elites those with an affix), damage dealt by its blows, health lost, health healed, flasks drunk, embers
-##       picked up, banked at a well (or kept from the Dive) and lost with a life, the armour pieces that broke (a
-##       list of slots), the Chaos Lords that waited there. Amounts are whole numbers; level_in and level_out are
-##       the life's level. A visit cut off by quitting the game writes none
+##       dive_end; game_s in game seconds (none while a menu pauses the game, less in slow motion); the party's
+##       tally over the visit:
+##         kills: every foe that died there, whoever ended it (kills_by {type_id: n}, elites those with an affix)
+##         dealt: the health foes lost to the heroes: blows, arts and the damage over time the heroes laid
+##         taken: the health the heroes lost (a killing blow for what was left)
+##         healed: health put back: every heal (a flask and its mending, a mending zone, lifesteal), a rest at a
+##           well, and a level gained (beyond what the new maximum grew by)
+##         flasks drunk; embers picked up, banked at a well, and lost with a life (lost counts what a dead life
+##           carried, though a killer, a lord or a pit may hold it to be won back, then counted again as picked
+##           up); gear_broke the armour pieces that broke (a list of slots); lords_met the Chaos Lords waiting there
+##       Amounts are whole numbers; level_in and level_out are the life's level. In the Dive, floor is -1 and depth
+##       says which; a depth's line is written when the Dive ends, its embers banked and lost being its own share
+##       of what the Dive kept (all lost when the Dive is left for the title). A visit cut off by quitting the game
+##       writes none (in the Dive, none of its depths')
 ##   gear_break {slot, form, floor}    spend {what, cost, bank_after, next_chaos}: embers spent from the bank (what:
 ##       stars, apothecary, forge or other)    lord_crowned {type, affix, floor, embers}    rest {floor}
 ##   first_draw {after, frame_ms, next_ms, floor, flag}: the two frames after a line of BUILT (named in after), in

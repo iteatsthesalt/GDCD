@@ -153,7 +153,7 @@ func close_visit(why: String) -> void:
 	if _visit_closed or tally.is_empty():
 		return
 	_visit_closed = true
-	PlayLog.event("floor_exit", {"floor": floor_index, "why": why,
+	var line := {"floor": floor_index, "why": why,
 		"game_s": int(round(float(tally["game_s"]))),
 		"level_in": int(tally["level_in"]),
 		"level_out": _life_level(),
@@ -168,7 +168,13 @@ func close_visit(why: String) -> void:
 		"embers_banked": int(tally["embers_banked"]),
 		"embers_lost": int(tally["embers_lost"]),
 		"gear_broke": tally["gear_broke"],
-		"lords_met": int(tally["lords_met"])})
+		"lords_met": int(tally["lords_met"])}
+	if dive:
+		# a depth of the Dive: what its embers come to is known only when the Dive ends (Main.settle_dive)
+		line["depth"] = depth
+		G.main.dive_visits.append(line)
+		return
+	PlayLog.event("floor_exit", line)
 
 
 func _build(grid_rooms: Vector2i) -> void:
@@ -1415,8 +1421,10 @@ func _weapon_shrine(pos: Vector3) -> void:
 
 # --- frame ---------------------------------------------------------------------------------------
 func _physics_process(delta: float) -> void:
-	if not tally.is_empty():
-		tally["game_s"] = float(tally["game_s"]) + delta          # game time: none while paused, less in slow motion
+	# game time, less in slow motion. Not while a menu pauses the game: Main runs always, and this place, its child,
+	# runs on under the menu all the same (only this count is held to the pause; what else runs is not this tally's)
+	if not tally.is_empty() and not get_tree().paused:
+		tally["game_s"] = float(tally["game_s"]) + delta
 	var hero = G.player
 	if hero == null or not is_instance_valid(hero) or not _spawn_done:
 		return

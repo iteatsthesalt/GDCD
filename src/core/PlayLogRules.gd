@@ -192,34 +192,42 @@ const EXIT_FIELDS := ["floor", "why", "game_s", "level_in", "level_out", "kills"
 ## PLAY TEST floor_exit: a visit of a floor writes one floor_exit line when it ends, with the visit's tally. A new
 ## life on the scene's floor (floor 0, from the title the scene ends on): three goblins spawned beside the hero and
 ## killed by it (blows through their own take_damage, the hero as their source), two blows of 5 taken from one of
-## them before, one flask drunk, then the town. Goblins are what the mines already read ahead.
+## them before, one flask drunk, then the town. Goblins are what the mines already read ahead. Also: damage dealt is
+## all the health the goblins lost to the hero, a tick of its damage over time included (one goblin takes one
+## before it dies), the health healed is what the flask put back (its mending after is taken off at once), the
+## life's level in and out, and some game time.
 static func _floor_exit(bot, main) -> void:
 	main.life = Save.begin_life(bot.being)
 	await main.enter_floor(0)
-	var hero: Hero = main.hero
-	for i in 400:
-		if hero.state != Hero.St.CINEMATIC:
-			break
-		await bot._frames(2)
+	var hero: Hero = await _landed(bot, main)
 	var level: Dungeon = main.level
+	await _game_s_paused(bot, main, level)
+	var level_in: int = int(main.life.get("level", 1))
 	var goblins: Array = []
+	var goblin_hp := 0.0
 	for i in 3:
 		var at: Vector3 = hero.global_position + Vector3(2.0, 0.0, 0.0).rotated(Vector3.UP, TAU * i / 3.0)
 		goblins.append(level.spawn_enemy("goblin", at, {"room": -1}))
+		goblin_hp += (goblins[i] as Enemy).max_hp
 	# all of it in one frame: nothing else can strike in between
 	var hp_before: float = hero.hp
 	for i in 2:
 		hero.invulnerable = 0.0
 		hero.take_damage(5.0, goblins[0])
 	var lost: float = hp_before - hero.hp
+	(goblins[1] as Enemy).take_damage(3.0, hero, Vector3.ZERO, {"dot": true, "status": "burn"})
 	var killed := 0
 	for g in goblins:
 		(g as Enemy).invulnerable = 0.0
 		(g as Enemy).take_damage(1.0e6, hero)
 		killed += 0 if (g as Enemy).alive else 1
 	var flasks_had: int = hero.flasks
+	var hp_drink: float = hero.hp
 	if flasks_had > 0:
 		hero._drink()
+		hero.clear_status("regen")
+	var drunk: float = hero.hp - hp_drink
+	var level_out: int = int(main.life.get("level", 1))
 	var before: int = _of(read_log(), "floor_exit").size()
 	await main.enter_hub(false)
 	var lines: Array = _of(read_log(), "floor_exit").slice(before)
@@ -235,15 +243,160 @@ static func _floor_exit(bot, main) -> void:
 	good = good and int(line.get("floor", -9)) == 0 and int(line.get("kills", -1)) == 3
 	good = good and kills_by is Dictionary and kills_by.size() == 1 and int(kills_by.get("goblin", 0)) == 3
 	good = good and int(line.get("flasks", -1)) == 1 and int(line.get("taken", -1)) == int(round(lost))
+	good = good and drunk > 0.0 and int(line.get("dealt", -1)) == int(round(goblin_hp))
+	good = good and int(line.get("healed", -1)) == int(round(drunk)) and int(line.get("game_s", 0)) > 0
+	good = good and int(line.get("level_in", -1)) == level_in and int(line.get("level_out", -1)) == level_out
 	var said := ""
 	if not line.is_empty():
-		said = " (why %s, floor %d, kills %d, kills_by %s, flasks %d, taken %d%s)" % [String(line.get("why", "?")),
-			int(line.get("floor", -9)), int(line.get("kills", -1)), JSON.stringify(kills_by),
-			int(line.get("flasks", -1)), int(line.get("taken", -1)),
+		said = (" (why %s, floor %d, kills %d, kills_by %s, flasks %d, taken %d, dealt %d, healed %d, game_s %d,"
+			+ " level %d to %d%s)") % [String(line.get("why", "?")), int(line.get("floor", -9)),
+			int(line.get("kills", -1)), JSON.stringify(kills_by), int(line.get("flasks", -1)),
+			int(line.get("taken", -1)), int(line.get("dealt", -1)), int(line.get("healed", -1)),
+			int(line.get("game_s", -1)), int(line.get("level_in", -1)), int(line.get("level_out", -1)),
 			"" if missing.is_empty() else "; without " + ", ".join(missing)]
-	_ok(bot, "floor_exit", good, ("3 goblins spawned, %d killed by the hero; %.1f health lost to two blows of 5; %d"
-		+ " flask%s to drink; then the town: %d floor_exit line%s%s") % [killed, lost, flasks_had,
-			"" if flasks_had == 1 else "s", lines.size(), "" if lines.size() == 1 else "s", said])
+	_ok(bot, "floor_exit", good, ("3 goblins spawned (%.0f health in all), %d killed by the hero; %.1f health lost to"
+		+ " two blows of 5; %d flask%s to drink, it healed %.1f; level %d to %d; then the town: %d floor_exit line%s%s")
+		% [goblin_hp, killed, lost, flasks_had, "" if flasks_had == 1 else "s", drunk, level_in, level_out,
+			lines.size(), "" if lines.size() == 1 else "s", said])
+
+
+## PLAY TEST game_s_paused: a visit's game time (floor_exit's game_s) does not run while a menu pauses the game:
+## the pause menu open for 30 frames adds nothing to the floor's tally; the 30 frames after it closes add some.
+static func _game_s_paused(bot, main, level: Dungeon) -> void:
+	var menu = main.push(Screens.pause(main))
+	await bot._frames(2)
+	var paused: bool = main.get_tree().paused
+	var at := float(level.tally["game_s"])
+	await bot._frames(30)
+	var in_menu := float(level.tally["game_s"]) - at
+	menu.close()
+	await bot._frames(30)
+	var after := float(level.tally["game_s"]) - at - in_menu
+	_ok(bot, "game_s_paused", paused and in_menu == 0.0 and after > 0.0,
+		"the pause menu open (the game paused: %s) for 30 frames added %.2f s of game time; 30 frames after it, %.2f s"
+		% [paused, in_menu, after])
+
+
+## The hero of the place just entered, once it has landed (nothing hurts it while it falls in).
+static func _landed(bot, main) -> Hero:
+	var hero: Hero = main.hero
+	for i in 400:
+		if hero.state != Hero.St.CINEMATIC:
+			break
+		await bot._frames(2)
+	return hero
+
+
+## PLAY TEST heal_counted: health healed counts the heals that are not a call of Actor.heal: a level gained (what
+## it puts back beyond the new maximum's growth) and a rest at a well (Hero.refill). A visit of floor 0 from the
+## town: a blow, a level gained, a blow, a rest; then the Dive is begun from there, which ends the visit (exit).
+## The Dive goes on in _dive_exit.
+static func _heal_counted(bot, main) -> void:
+	main.life = Save.begin_life(bot.being)
+	await main.enter_floor(0)
+	var hero: Hero = await _landed(bot, main)
+	var level_in: int = int(main.life.get("level", 1))
+	hero.invulnerable = 0.0
+	hero.take_damage(30.0, null)
+	var hp_a: float = hero.hp
+	var max_a: float = hero.max_hp
+	main.life["xp"] = 0.0
+	hero.gain_xp(hero.xp_needed())
+	var leveled: float = (hero.hp - hp_a) - (hero.max_hp - max_a)
+	hero.invulnerable = 0.0
+	hero.take_damage(30.0, null)
+	var hp_b: float = hero.hp
+	hero.refill()
+	var rested: float = hero.hp - hp_b
+	var before: int = _of(read_log(), "floor_exit").size()
+	main._begin_dive()
+	await _settled(bot, main, 1)
+	var lines: Array = _of(read_log(), "floor_exit").slice(before)
+	var line: Dictionary = lines[0] if lines.size() == 1 else {}
+	_ok(bot, "heal_counted", leveled > 0.0 and rested > 0.0 and lines.size() == 1
+		and String(line.get("why", "")) == "exit" and int(line.get("floor", -9)) == 0
+		and int(line.get("healed", -1)) == int(round(leveled + rested))
+		and int(line.get("level_out", -1)) == level_in + 1,
+		("a level gained put back %.1f beyond its growth, a rest %.1f; the visit's floor_exit line%s") % [leveled,
+			rested, (": %s" % JSON.stringify(line)) if not line.is_empty() else "s: %d" % lines.size()])
+
+
+## Until the Dive's depth n stands built and its hero has landed.
+static func _settled(bot, main, n: int) -> void:
+	for i in 600:
+		if main.state == "dive" and not main._busy and main.dive_depth == n and main.hero != null:
+			break
+		await bot._frames(2)
+	await _landed(bot, main)
+
+
+## PLAY TEST dive_exit: each depth of the Dive writes its own floor_exit line, with its depth, and the embers picked
+## up there come to what the Dive's end made of them, depth by depth: a Dive ended by a death keeps half (three
+## quarters from the town's tier 2), and what it did not keep is lost. Depth 1: 10 embers picked up; down to depth
+## 2: 20 more; then the hero dies there. The lines are written when the Dive ends.
+static func _dive_exit(bot, main) -> void:
+	var counts: Array = [10, 20]
+	var gained: Array = []
+	var before: int = _of(read_log(), "floor_exit").size()
+	for d in 2:
+		if d == 1:
+			main.descend()
+			await _settled(bot, main, 2)
+		var hero: Hero = main.hero
+		var p := Pickup.new()
+		p.kind = "ember"
+		p.amount = counts[d]
+		hero.collect(p)
+		p.free()
+		gained.append(int(round(counts[d] * hero.ember_mult)))
+	var keep: float = 0.75 if int(Save.world.get("hub_tier", 0)) >= 2 else 0.5
+	var total: int = int(round((gained[0] + gained[1]) * keep))
+	main.end_dive(true, "death")
+	var lines: Array = _of(read_log(), "floor_exit").slice(before)
+	var wrong := PackedStringArray()
+	if lines.size() != 2:
+		wrong.append("%d lines, not 2" % lines.size())
+	var banked := 0
+	for i in mini(lines.size(), 2):
+		var l: Dictionary = lines[i]
+		var g: int = int(l.get("embers_gained", -1))
+		banked += int(l.get("embers_banked", 0))
+		if int(l.get("depth", -1)) != i + 1 or String(l.get("why", "")) != ["exit", "death"][i] or g != gained[i]:
+			wrong.append("depth %d: %s" % [i + 1, JSON.stringify(l)])
+		elif int(l.get("embers_banked", -1)) + int(l.get("embers_lost", -1)) != g:
+			wrong.append("depth %d banked and lost are not what it gained: %s" % [i + 1, JSON.stringify(l)])
+		elif i == 0 and int(l.get("embers_banked", -1)) != int(round(g * keep)):
+			wrong.append("depth 1 banked %d of %d at a keep of %.2f" % [int(l.get("embers_banked", -1)), g, keep])
+	if lines.size() == 2 and banked != total:
+		wrong.append("the depths banked %d, the Dive %d" % [banked, total])
+	_ok(bot, "dive_exit", wrong.is_empty(), ("embers picked up: %d at depth 1, %d at depth 2; the Dive ended in a"
+		+ " death (keeps %.2f, %d): %s") % [gained[0], gained[1], keep, total, "each depth's line says its own"
+			if wrong.is_empty() else "; ".join(wrong)])
+	await bot._wait(2.0)          # the Dive's summary comes a moment after its end: let it come, then close it
+	main.close_all()
+
+
+## PLAY TEST dive_title: a Dive left for the title (the pause menu's Leave to title) banks nothing: its depth's line
+## is written then, with all its embers lost. A new Dive: 10 embers picked up at depth 1, then the title.
+static func _dive_title(bot, main) -> void:
+	var before: int = _of(read_log(), "floor_exit").size()
+	main._begin_dive()
+	await _settled(bot, main, 1)
+	var hero: Hero = main.hero
+	var p := Pickup.new()
+	p.kind = "ember"
+	p.amount = 10
+	hero.collect(p)
+	p.free()
+	var gained: int = int(round(10 * hero.ember_mult))
+	main.show_title()
+	var lines: Array = _of(read_log(), "floor_exit").slice(before)
+	var line: Dictionary = lines[0] if lines.size() == 1 else {}
+	_ok(bot, "dive_title", lines.size() == 1 and String(line.get("why", "")) == "title"
+		and int(line.get("depth", -1)) == 1 and int(line.get("embers_gained", -1)) == gained
+		and int(line.get("embers_banked", -1)) == 0 and int(line.get("embers_lost", -1)) == gained,
+		"%d embers picked up at depth 1, then the title: %s" % [gained, JSON.stringify(line) if lines.size() == 1
+			else "%d floor_exit lines" % lines.size()])
 
 
 static func _of(events: Array, kind: String) -> Array:
@@ -536,6 +689,10 @@ static func all(bot) -> void:
 	var foe_name := String(foe.display_name)
 	var foe_type := String(foe.type_id)
 	var most: float = float(hero.max_hp)
+	# the life ends carrying the Emberbrand (only its record says so: death_fields reads had_weapon); what the death
+	# does to the sword in the saved world is put back after it, so the later visits find the world as it was
+	var weapon_was: Dictionary = (Save.world["weapon"] as Dictionary).duplicate(true)
+	hero.life["weapon"] = true
 	for i in 8:
 		if not hero.alive:
 			break
@@ -543,6 +700,8 @@ static func all(bot) -> void:
 		hero.take_damage(1.0e6, foe)
 		await bot._frames(2)
 	await bot._frames(4)
+	Save.world["weapon"] = weapon_was
+	Save.mark()
 	# the floor plays on for a moment after the last hero has fallen: a model read then is still a hitch there
 	var dead_state: String = String(main.state)
 	var playing: bool = main.in_play()
@@ -605,8 +764,8 @@ static func all(bot) -> void:
 		death_wrong.append("no death line")
 	if String(death.get("cause", "")) != "wounds":
 		death_wrong.append("cause %s, not wounds" % str(death.get("cause", "absent")))
-	if not (death.get("had_weapon") is bool):
-		death_wrong.append("had_weapon %s" % str(death.get("had_weapon", "absent")))
+	if death.get("had_weapon") != true:
+		death_wrong.append("had_weapon %s, not true" % str(death.get("had_weapon", "absent")))
 	if String(death.get("killer_type", "?")) != foe_type:
 		death_wrong.append("killer_type %s, not %s" % [str(death.get("killer_type", "absent")), foe_type])
 	if death.get("lord") != false:
@@ -627,5 +786,8 @@ static func all(bot) -> void:
 	_ok(bot, "version", project_v != "" and logged_v == project_v and shown_v == project_v,
 		"the project is version %s; the launch line says %s; the title screen shows %s" % [project_v, logged_v, shown_v if shown_v != "" else "none"])
 	await _floor_exit(bot, main)
+	await _heal_counted(bot, main)
+	await _dive_exit(bot, main)
+	await _dive_title(bot, main)
 	var gaps := "" if left_out.is_empty() else ", %d left out: %s" % [left_out.size(), "; ".join(PackedStringArray(left_out))]
 	bot.say("PLAY TEST all: %d run, %d failed%s -> %s" % [ran, failed, gaps, "ok" if failed == 0 else "FAILED"])

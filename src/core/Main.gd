@@ -17,6 +17,7 @@ var diving := false
 var dive_depth := 0
 var dive_embers := 0
 var dive_xp := 0.0
+var dive_visits: Array = []      # the floor_exit lines of the Dive's depths left so far, written when it ends
 var pad_active := false
 var pad_id := 0                  # device id of the controller last used
 var mouse_look := false          # the mouse is turning the camera (and is hidden) right now
@@ -329,6 +330,7 @@ func _clear_level() -> void:
 func show_title() -> void:
 	close_all()
 	_close_visit("title")
+	settle_dive(0.0, 0)          # left from the Dive (if it was one): its embers were never banked
 	_clear_level()
 	state = "title"
 	PlayLog.event("title_enter")          # not play: the time from here on is not the last place's
@@ -714,6 +716,23 @@ func _enter_dive_depth() -> void:
 	banner("THE DIVE", "Depth %d" % dive_depth)
 
 
+## The Dive is over: the floor_exit lines of its depths (Dungeon.close_visit keeps them in dive_visits) are written,
+## in order, now that it is known what became of their embers. Each depth keeps its share of the embers it gave,
+## at the Dive's rate, keep (rounded; the last depth's share is what rounding left of banked), and loses the rest.
+## Leaving to the title from the Dive keeps nothing. A game quit in the Dive writes none of them.
+func settle_dive(keep: float, banked: int) -> void:
+	var left := banked
+	for i in dive_visits.size():
+		var line: Dictionary = dive_visits[i]
+		var gained: int = int(line["embers_gained"])
+		var kept: int = left if i == dive_visits.size() - 1 else mini(int(round(gained * keep)), left)
+		line["embers_banked"] = kept
+		line["embers_lost"] = gained - kept
+		left -= kept
+		PlayLog.event("floor_exit", line)
+	dive_visits.clear()
+
+
 ## The Dive ends: on foot (why dive_end), or the hero died there (why death or fell, from the Dungeon). Its depth's
 ## visit is closed with what the Dive's embers came to.
 func end_dive(died: bool, why: String = "dive_end") -> void:
@@ -724,12 +743,8 @@ func end_dive(died: bool, why: String = "dive_end") -> void:
 	if died:
 		keep = 0.75 if int(Save.world.get("hub_tier", 0)) >= 2 else 0.5
 	var banked := int(round(dive_embers * keep))
-	if level != null and is_instance_valid(level) and level is Dungeon:
-		var tally: Dictionary = (level as Dungeon).tally
-		if not tally.is_empty():
-			tally["embers_banked"] = int(tally["embers_banked"]) + banked
-			tally["embers_lost"] = int(tally["embers_lost"]) + dive_embers - banked
 	_close_visit(why)
+	settle_dive(keep, banked)
 	Save.bank["embers"] = int(Save.bank["embers"]) + banked
 	Save.bank["deposited_total"] = int(Save.bank["deposited_total"]) + banked
 	# experience comes back with you

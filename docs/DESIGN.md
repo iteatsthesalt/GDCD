@@ -33,12 +33,12 @@ leaves what the next life was promised for the next life. (`Main._partner_of`, `
 | Emberbrand | ×1.6 damage, burn on hit, lost on death | `Hero.recompute` |
 | Enemy scaling | health ×(1 + 0.25 per floor level), damage ×(1 + 0.13 per floor level) | `Tune.FOE_SCALE`, read by `Enemy.setup` |
 | Floor levels | 1, 2, 4, 6, 8, 10, +4 per completed cycle | `G.FLOORS`, `Dungeon.setup_floor` |
-| Heat (0–4) | enemy health +50% each, ember gain +10% each | `Enemy.setup`, `Hero.recompute` |
+| Heat (0–4) | enemy health +50% each, ember gain +10% each | `Tune.FOE_SCALE` (read by `Enemy.setup`), `Hero.recompute` |
 | Chaos mode | two beings, 2 melee attackers at once, +1–2 enemies per room, neighbours wake too, embers +25% | `Dungeon`, `Main` |
 | Elites | 5% + 3% per floor + 4% per Chaos point; health ×2.2, damage ×1.25, one affix | `Dungeon._spawn_all` |
 | Affixes | ten: Burning, Rimebound, Charged, Spore-ridden, Runed, Vampiric, Volatile, Deathless, Warded, Quickened (what each does is under Effects below and in `docs/EFFECTS.md`) | `Enemy.AFFIXES` |
 | Chaos / Luck | spending in one life: Chaos = spent / 900, Luck = spent / 1300, both capped at 3, applied to the next life | `Save.spend` |
-| Chaos effect | enemy damage +8% per point, extra enemies, more elites, ember gain +12% per point | `Enemy.setup`, `Dungeon` |
+| Chaos effect | enemy damage +8% per point, extra enemies, more elites, ember gain +12% per point | `Tune.FOE_SCALE` (read by `Enemy.setup`), `Dungeon` |
 | Luck effect | +2% crit per point, better chests, more flasks, faster sword rediscovery | `Hero.recompute`, `Dungeon` |
 | Town tiers | 400 / 1,600 / 5,000 embers spent in total | `Save.spend`, `Hub` |
 | Stars | cost = 30 × tier^1.5 (notables ×1.8, keystones ×4, bridges ×1.25) | `Stars._cost` |
