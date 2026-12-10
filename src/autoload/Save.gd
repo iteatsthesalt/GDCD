@@ -399,8 +399,10 @@ func living_of(being: String):
 	return null
 
 
-func begin_life(being: String) -> Dictionary:
-	## Rise from Ashes: a new level-one incarnation of the same being enters the unchanged world.
+func begin_life(being: String, beside: Dictionary = {}) -> Dictionary:
+	## Rise from Ashes: a new level-one incarnation of the same being enters the unchanged world. With `beside` (the
+	## life it wakes beside, a Chaos partner's lead) it takes that life's Chaos and Luck, and what the next life is
+	## promised (next_chaos, next_luck, the spending window) is left for it.
 	var info: Dictionary = G.BEINGS[being]
 	meta["incarnations"][being] = int(meta["incarnations"].get(being, 0)) + 1
 	world["lives_begun"] = int(world["lives_begun"]) + 1
@@ -426,10 +428,14 @@ func begin_life(being: String) -> Dictionary:
 		"deepest": 0,
 		"embers_banked": 0,
 	}
-	# the Chaos and Luck earned by spending are consumed by this life
-	meta["next_chaos"] = 0.0
-	meta["next_luck"] = 0.0
-	bank["spent_window"] = 0
+	if beside.is_empty():
+		# the Chaos and Luck earned by spending are consumed by this life
+		meta["next_chaos"] = 0.0
+		meta["next_luck"] = 0.0
+		bank["spent_window"] = 0
+	else:
+		life["chaos"] = float(beside.get("chaos", 0.0))
+		life["luck"] = float(beside.get("luck", 0.0))
 	data["lives"].append(life)
 	mark()
 	PlayLog.event("life_begin", {"being": being})

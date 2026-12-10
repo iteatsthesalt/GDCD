@@ -5,11 +5,13 @@
 # (through a heavy killing blow's finisher too), its killing blow changes no phase while damage over time does, Leave to title wins over a fall through the
 # sinkhole, and the last hero's death takes its screen effects with it. Then pits: a pit's corpse writes what it
 # drains from you into the pit's record, a hero held over a pit (frozen, stunned, frightened) falls, and the fall
-# stops out of sight.
+# stops out of sight. Then the Chaos party: its lead stays through a swap, a partner that has ended stays ended, a
+# partner woken takes the lead's Chaos and Luck and not the next life's, an old save gets the old pair; and the
+# bot's pose check waits for a place to be built.
 #
-#   tools/ci/fight_test.sh            one run of the scene "fightrules" (14 tests) as the knight. It is ok when Godot
+#   tools/ci/fight_test.sh            one run of the scene "fightrules" (19 tests) as the knight. It is ok when Godot
 #                                     exits 0, its log holds no script error and no line with FAILED, and it prints
-#                                     "FIGHT TEST all: 14 run, 0 failed -> ok". One line for the run, then
+#                                     "FIGHT TEST all: 19 run, 0 failed -> ok". One line for the run, then
 #                                     "FIGHT TEST everything: 1 runs, <k> failed -> ok|FAILED"
 #   tools/ci/fight_test.sh mutants    break each rule on purpose, one at a time (the lines of fight_mutants.txt),
 #                                     and check that the test meant to notice says FAILED; every file is put back
@@ -47,7 +49,7 @@ if [ "${1:-}" != "mutants" ]; then
     grep -o 'FIGHT TEST .*FAILED.*' "$log" | cut -c1-300 | head -6 | sed 's/^/   !! /'
     echo "FIGHT TEST $sc as $being: exit=$rc script_errors=$errs failed_lines=$fails, \"$want\" $(grep -q -F "$want" "$log" && echo printed || echo 'not printed') -> $verdict"
   }
-  scene fightrules 600 knight 'FIGHT TEST all: 14 run, 0 failed -> ok'
+  scene fightrules 600 knight 'FIGHT TEST all: 19 run, 0 failed -> ok'
   VERDICT=FAILED
   [ "$FAILS" = 0 ] && [ "$RUNS" = 1 ] && VERDICT=ok
   echo "FIGHT TEST everything: $RUNS runs, $FAILS failed -> $VERDICT"

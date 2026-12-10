@@ -1297,6 +1297,13 @@ func _pose_offset(m: CharModel) -> float:
 	return most
 
 
+## Whether the status tick may check the poses now: not while a place is being built, nor in the two frames after
+## (PlayLog._unwatched): there every model still stands in its rest pose, because AnimationPlayer.play poses it only
+## at the next animation step (bug hunt M8).
+func pose_check_due() -> bool:
+	return not main._busy and PlayLog._unwatched <= 0
+
+
 ## Every rigged thing in this place that is standing in its rest pose (not animated). Empty when
 ## all is well.
 func _pose_check(lvl) -> String:
@@ -1413,7 +1420,7 @@ func _play(delta: float) -> void:
 			if bad != "":
 				say("ANIM CHECK FAILED in %s: %s" % [main.place_name(), bad])
 			# and every skeleton must actually be posed by its clip, not left standing in its T-pose
-			var stiff := _pose_check(lvl)
+			var stiff := _pose_check(lvl) if pose_check_due() else ""
 			if stiff != "":
 				say("POSE CHECK FAILED in %s: %s" % [main.place_name(), stiff])
 			if OS.get_cmdline_user_args().has("--at-debug"):

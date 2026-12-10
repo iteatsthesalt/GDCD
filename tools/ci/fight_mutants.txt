@@ -28,3 +28,16 @@ src/actors/Hero.gd|fightrules|calm_after_death||s/^\t\tG\.main\.post\.calm()$/\t
 src/actors/Enemy.gd|fightrules|corpse_keeps_drain||s/^\t\t\t\t\tget_meta("pit")\["embers"\] = held_embers$/\t\t\t\t\tpass/
 src/actors/Hero.gd|fightrules|held_over_pit||s/^\t\t_pit_check()          # held does not hold you up.*$/\t\tpass/
 src/actors/Hero.gd|fightrules|held_over_pit:fall_ends||s/^\t\tif state_t > 1\.5:$/\t\tif false:/
+# the Chaos party: the lead stays the lead through a swap (and a Continue of its partner); a partner that has
+# ended is not woken again, and stays ended; a partner woken takes the lead's Chaos and Luck; switching Normal on
+# ends the expedition and switching Chaos on makes the hero the lead; an old save, without a lead, has the old pair
+src/core/Main.gd|fightrules|party_keeps_lead||s/^\t\treturn lead$/\t\tpass/
+src/core/Main.gd|fightrules|party_keeps_lead||s/^\tif not _in_party(life):$/\tif true:/
+src/core/Main.gd|fightrules|partner_stays_ended||s/^\tif (Save\.meta\.get("party_ended".*has(partner):$/\tif false:/
+src/core/Main.gd|fightrules|partner_stays_ended||s/^\t\tended\.append(String(h\.being))$/\t\tpass/
+src/autoload/Save.gd|fightrules|partner_keeps_next||s/^\tif beside\.is_empty():$/\tif true:/
+src/core/Main.gd|fightrules|partner_keeps_next||s/^\t\tSave\.meta\["party_ended"\] = \[\]          # alone,.*$/\t\tpass/
+src/core/Main.gd|fightrules|partner_keeps_next||s/^\t\t\tSave\.meta\["party_lead"\] = String(hero.*$/\t\t\tpass/
+src/core/Main.gd|fightrules|party_old_save||/^func _partner_of/,/return lead$/s/\.get("party_lead", "")/["party_lead"]/
+# the bot's pose check waits for a place to be built
+src/core/AutoBot.gd|fightrules|pose_waits_for_build||s/^\treturn not main\._busy and .*$/\treturn true/

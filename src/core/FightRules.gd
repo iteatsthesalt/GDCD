@@ -4,7 +4,10 @@ extends RefCounted
 ## that does not burn through a dodge. Then bosses, time and the screen: a boss's death holds its slow motion, its
 ## killing blow changes no phase while damage over time does, Leave to title wins over a fall through the sinkhole,
 ## and the last hero's death takes its screen effects with it. Then pits: a pit's corpse writes what it drains from
-## you into the pit's record, a hero held over a pit falls, and the fall stops out of sight. Each prints one
+## you into the pit's record, a hero held over a pit falls, and the fall stops out of sight. Then the Chaos party:
+## its lead stays through a swap, a partner that has ended stays ended, a partner woken takes the lead's Chaos and
+## Luck and not the next life's, an old save gets the old pair; and the bot's pose check waits for a place to be
+## built. Each prints one
 ## "FIGHT TEST <name>: ... -> ok" line (or FAILED); see AutoBot's scene "fightrules" and tools/ci/fight_test.sh. No class_name: AutoBot loads it by its path.
 
 static var failed := 0
@@ -495,6 +498,192 @@ static func held_over_pit(bot) -> void:
 	await _fresh(bot)
 
 
+## What a Chaos test changes and puts back: the mode, the party's lead and ended beings, and what the next life
+## wakes with.
+static func _party_kept() -> Dictionary:
+	var kept := {"mode": Save.mode(), "next_chaos": Save.meta.get("next_chaos", 0.0),
+		"next_luck": Save.meta.get("next_luck", 0.0), "spent_window": Save.bank.get("spent_window", 0)}
+	for k in ["party_lead", "party_ended"]:
+		if Save.meta.has(k):
+			kept[k] = Save.meta[k]
+	return kept
+
+
+static func _party_back(bot, kept: Dictionary) -> void:
+	Save.settings["mode"] = kept["mode"]
+	Save.meta["next_chaos"] = kept["next_chaos"]
+	Save.meta["next_luck"] = kept["next_luck"]
+	Save.bank["spent_window"] = kept["spent_window"]
+	for k in ["party_lead", "party_ended"]:
+		if kept.has(k):
+			Save.meta[k] = kept[k]
+		else:
+			Save.meta.erase(k)
+	await _fresh(bot)
+
+
+## The beings of the party as it stands: "hero+companion" ("none" for a missing companion).
+static func _party(main) -> String:
+	var c: String = "none"
+	if main.companion != null and is_instance_valid(main.companion):
+		c = String(main.companion.being)
+	return "%s+%s" % [String(main.hero.being), c]
+
+
+static func _living_count(being: String) -> int:
+	return Save.living().filter(func(l): return String(l["being"]) == being).size()
+
+
+## Until the place being built (enter_hub or enter_floor, not awaited) is done.
+static func _built(bot) -> void:
+	var frames := 0
+	while bot.main._busy and frames < 600:
+		await bot.get_tree().process_frame
+		frames += 1
+
+
+# --- 14. Chaos as the Unwritten: after a swap (Tab), the next place keeps the Unwritten and the Nightfox ----------
+static func party_keeps_lead(bot) -> void:
+	var kept := _party_kept()
+	var main = bot.main
+	Save.settings["mode"] = G.Mode.CHAOS
+	main.close_all()
+	main.begin_life("unwritten")          # as Rise from ashes; its Rise screen is closed and the town entered
+	main.close_all()
+	await main.enter_hub(false)
+	var first := _party(main)
+	var begun := int(Save.world["lives_begun"])
+	var knights := _living_count("knight")
+	await bot._frames(10)
+	main.hero.set_state(Hero.St.IDLE)          # out of anything that would refuse the swap
+	main._swap()
+	var swapped := _party(main)
+	await main.enter_hub(false)
+	var after := _party(main)
+	var begun_after := int(Save.world["lives_begun"])
+	var knights_after := _living_count("knight")
+	main.to_title()
+	main.continue_life(main.last_life())
+	await _built(bot)
+	var continued := _party(main)
+	var pair := func(p: String) -> bool: return p == "unwritten+nightfox" or p == "nightfox+unwritten"
+	_ok(bot, "party_keeps_lead", first == "unwritten+nightfox" and swapped == "nightfox+unwritten"
+		and pair.call(after) and pair.call(continued) and begun_after == begun and knights_after == knights,
+		"Chaos, a new Unwritten in town: %s; Tab: %s; the town again: %s (lives begun %d -> %d, " % [first, swapped,
+		after, begun, begun_after] + "living Knights %d -> %d); " % [knights, knights_after]
+		+ "to the title and Continue: %s" % continued)
+	await _party_back(bot, kept)
+
+
+# --- 15. Chaos: a partner that has ended stays ended at the next place, and takes nothing of the next life ---------
+static func partner_stays_ended(bot) -> void:
+	var kept := _party_kept()
+	var main = bot.main
+	Save.settings["mode"] = G.Mode.CHAOS
+	main.close_all()
+	main.begin_life("knight")
+	main.close_all()
+	await main.enter_floor(1)
+	await bot._frames(30)
+	var first := _party(main)
+	Save.meta["next_chaos"] = 1.5
+	var begun := int(Save.world["lives_begun"])
+	var died := false
+	if main.companion != null:
+		var c: Hero = main.companion
+		_bare(c)
+		_hit(c, c.max_hp * 10.0)
+		died = not c.alive
+	await bot._frames(10)
+	var hero_lives: bool = main.hero.alive
+	await main.enter_floor(1)
+	await bot._frames(10)
+	var next_chaos := float(Save.meta.get("next_chaos", 0.0))
+	var begun_after := int(Save.world["lives_begun"])
+	_ok(bot, "partner_stays_ended", first == "knight+nightfox" and died and hero_lives and main.companion == null
+		and is_equal_approx(next_chaos, 1.5) and begun_after == begun,
+		"Chaos, %s on floor 2, next_chaos 1.5; the companion killed (died=%s, the Knight lives=%s); floor 2 again: %s, "
+		% [first, died, hero_lives, _party(main)]
+		+ "next_chaos %.2f, lives begun %d -> %d" % [next_chaos, begun, begun_after])
+	await _party_back(bot, kept)
+
+
+# --- 16. Chaos switched on at the Ordeal Board: the partner takes the lead's Chaos and Luck, not the next life's --
+static func partner_keeps_next(bot) -> void:
+	var kept := _party_kept()
+	var main = bot.main
+	Save.settings["mode"] = G.Mode.NORMAL
+	main.close_all()
+	main.begin_life("knight")
+	main.close_all()
+	await main.enter_hub(false)
+	main.life["chaos"] = 0.7
+	main.life["luck"] = 0.4
+	# no living Nightfox for the while: the partner is woken new, as it is the first time Chaos is switched on
+	var asleep: Array = Save.living().filter(func(l): return String(l["being"]) == "nightfox")
+	for l in asleep:
+		l["alive"] = false
+	Save.meta["next_chaos"] = 1.5
+	Save.meta["next_luck"] = 0.8
+	Save.bank["spent_window"] = 1350
+	# as a Chaos expedition left them, led by another being, whose Nightfox ended; then Normal was switched on at
+	# the board: that ends it (no ended partner is kept), and switching Chaos on makes this hero the lead
+	Save.meta["party_lead"] = "unwritten"
+	Save.meta["party_ended"] = ["nightfox"]
+	main.mode_changed()
+	var alone := _party(main)
+	Save.settings["mode"] = G.Mode.CHAOS
+	main.mode_changed()
+	var woken := _party(main)
+	var chaos := -1.0
+	var luck := -1.0
+	if main.companion != null:
+		chaos = float(main.companion.life.get("chaos", -1.0))
+		luck = float(main.companion.life.get("luck", -1.0))
+	var nc := float(Save.meta.get("next_chaos", 0.0))
+	var nl := float(Save.meta.get("next_luck", 0.0))
+	var sw := int(Save.bank.get("spent_window", 0))
+	for l in asleep:
+		l["alive"] = true
+	_ok(bot, "partner_keeps_next", alone == "knight+none" and woken == "knight+nightfox" and is_equal_approx(chaos, 0.7)
+		and is_equal_approx(luck, 0.4) and is_equal_approx(nc, 1.5) and is_equal_approx(nl, 0.8) and sw == 1350,
+		"Normal (switched on after a Chaos expedition whose Nightfox ended), a Knight with Chaos 0.7 and Luck 0.4 "
+		+ "in town (%s); next 1.5 and 0.8, 1350 spent; Chaos switched on: "
+		% alone + "%s, the partner wakes with Chaos %.2f Luck %.2f; next %.2f and %.2f, %d spent"
+		% [woken, chaos, luck, nc, nl, sw])
+	await _party_back(bot, kept)
+
+
+# --- 17. an old save, without a party lead or ended beings: Chaos gives the old pair -----------------------------
+static func party_old_save(bot) -> void:
+	var kept := _party_kept()
+	var main = bot.main
+	await _fresh(bot)
+	Save.meta.erase("party_lead")
+	Save.meta.erase("party_ended")
+	Save.settings["mode"] = G.Mode.CHAOS
+	var old := not Save.meta.has("party_lead") and not Save.meta.has("party_ended")
+	await main.enter_hub(false)
+	var party := _party(main)
+	_ok(bot, "party_old_save", old and party == "knight+nightfox",
+		"no party lead or ended beings in the save (%s), Chaos, the town: %s" % [old, party])
+	await _party_back(bot, kept)
+
+
+# --- 18. the bot's pose check waits for a place to be built: its models are posed only at the next animation step
+static func pose_waits_for_build(bot) -> void:
+	var main = bot.main
+	var unwatched: int = PlayLog._unwatched
+	PlayLog._unwatched = 2          # as a line of BUILT sets it
+	var building: bool = bot.pose_check_due()
+	PlayLog._unwatched = 0
+	var busy: bool = main._busy
+	var built: bool = bot.pose_check_due()
+	PlayLog._unwatched = unwatched
+	_ok(bot, "pose_waits_for_build", not building and not busy and built,
+		"two frames after a build: due=%s; none, not busy (%s): due=%s" % [building, busy, built])
+
+
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
@@ -506,7 +695,10 @@ static func all(bot) -> void:
 		"kindled_once_per_life": kindled_once_per_life, "keg_dodged": keg_dodged, "boss_slowmo": boss_slowmo,
 		"boss_slowmo_heavy": boss_slowmo_heavy,
 		"phase_not_on_kill": phase_not_on_kill, "phase_on_dot": phase_on_dot, "title_wins_sinkhole": title_wins_sinkhole,
-		"calm_after_death": calm_after_death, "corpse_keeps_drain": corpse_keeps_drain, "held_over_pit": held_over_pit}
+		"calm_after_death": calm_after_death, "corpse_keeps_drain": corpse_keeps_drain, "held_over_pit": held_over_pit,
+		"party_keeps_lead": party_keeps_lead, "partner_stays_ended": partner_stays_ended,
+		"partner_keeps_next": partner_keeps_next, "party_old_save": party_old_save,
+		"pose_waits_for_build": pose_waits_for_build}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)

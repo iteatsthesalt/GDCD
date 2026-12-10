@@ -257,8 +257,11 @@ func boons_changed() -> void:
 
 
 func mode_changed() -> void:
+	if Save.mode() == G.Mode.NORMAL:
+		Save.meta["party_ended"] = []          # alone, the expedition of two is over: a later Chaos wakes a partner
 	if level is Hub and hero and is_instance_valid(hero):
 		if Save.mode() == G.Mode.CHAOS and (companion == null or not is_instance_valid(companion)):
+			Save.meta["party_lead"] = String(hero.being)          # Chaos switched on: this hero leads
 			# the second hero's models are read here and now, at a menu: written down as that, not as a hitch in play
 			var read_before: int = Assets.load_ms
 			Assets.reads.clear()
@@ -267,8 +270,10 @@ func mode_changed() -> void:
 			# read in play: after the heroes are swapped (Tab) the Armourer's forge opens on this hero and mends that
 			# piece, and this read-ahead is what keeps the mend from reading a model in the middle of play
 			read_later()
-			PlayLog.event("companion_wake", {"being": String(companion.being), "load_ms": Assets.load_ms - read_before, "files": _files_read()})
-			toast("%s wakes beside you." % companion.display_name, G.C_TEAL)
+			if companion != null:          # none when the partner has ended on this expedition
+				PlayLog.event("companion_wake", {"being": String(companion.being),
+					"load_ms": Assets.load_ms - read_before, "files": _files_read()})
+				toast("%s wakes beside you." % companion.display_name, G.C_TEAL)
 		elif Save.mode() == G.Mode.NORMAL and companion and is_instance_valid(companion):
 			level.heroes.erase(companion)
 			companion.queue_free()
@@ -383,8 +388,21 @@ func to_title() -> void:
 	show_title()
 
 
+## Who walks beside that being in Chaos. The party's lead (Save.meta["party_lead"]) stays its lead through a swap
+## (Tab): beside any other being it is the lead. Without a lead (an old save), and beside the lead, the old pair:
+## the Knight beside the Nightfox, the Nightfox beside anyone else.
 func _partner_of(being: String) -> String:
+	var lead: String = String(Save.meta.get("party_lead", ""))
+	if lead != "" and being != lead:
+		return lead
 	return "knight" if being == "nightfox" else "nightfox"
+
+
+## Whether that life is one of the Chaos party already led: the lead's own, or its partner's.
+func _in_party(l: Dictionary) -> bool:
+	var lead: String = String(Save.meta.get("party_lead", ""))
+	var being: String = String(l["being"])
+	return lead != "" and (being == lead or being == _partner_of(lead))
 
 
 func _spawn_hero(l: Dictionary, pos: Vector3, is_human: bool) -> Hero:
@@ -403,9 +421,14 @@ func _spawn_hero(l: Dictionary, pos: Vector3, is_human: bool) -> Hero:
 
 func _spawn_companion(pos: Vector3) -> void:
 	var partner := _partner_of(String(life["being"]))
+	# a partner that has ended stays ended until this expedition ends: it is not woken again at the next place
+	if (Save.meta.get("party_ended", []) as Array).has(partner):
+		return
 	var pl = Save.living_of(partner)
 	if pl == null:
-		pl = Save.begin_life(partner)
+		# it wakes with the Chaos and Luck of the life it walks beside (the lead's: a partner that is woken new is never
+		# the lead, whose life is there or has ended); the next life's are left for the next life
+		pl = Save.begin_life(partner, life)
 		_tower_perk(pl)
 	pl["floor"] = life.get("floor", -1)
 	companion = _spawn_hero(pl, pos, false)
@@ -438,6 +461,9 @@ func begin_life(being: String) -> void:
 	life = Save.begin_life(being)
 	_tower_perk(life)
 	Save.meta["last_life"] = life["id"]
+	# a new expedition: this being leads the Chaos party, and nobody of it has ended yet
+	Save.meta["party_lead"] = being
+	Save.meta["party_ended"] = []
 	Save.meta["seen_intro"] = true
 	Save.mark()
 	var lines: Array
@@ -465,6 +491,11 @@ func continue_life(l: Dictionary) -> void:
 	close_all()
 	life = l
 	Save.meta["last_life"] = life["id"]
+	# a life of the party already led (Continue after a swap, or the partner that fought on) goes on with that party
+	# and whoever of it has ended; any other life leads a party of its own
+	if not _in_party(life):
+		Save.meta["party_lead"] = String(life["being"])
+		Save.meta["party_ended"] = []
 	var f: int = int(life.get("floor", -1))
 	if f < 0:
 		enter_hub(false)
@@ -740,6 +771,10 @@ func on_hero_death(h, entry: Dictionary) -> void:
 	if other and is_instance_valid(other) and other.alive:
 		# Chaos: one ended, the other fights on
 		toast("%s has ended. %s fights on." % [String(entry.get("name", "")), other.display_name], Color(1.0, 0.4, 0.4), 5.0)
+		# and it stays ended until this expedition ends: no new life of that being is woken at the next place
+		var ended: Array = (Save.meta.get("party_ended", []) as Array).duplicate()
+		ended.append(String(h.being))
+		Save.meta["party_ended"] = ended
 		if was_active:
 			hero = other
 			hero.human = true
