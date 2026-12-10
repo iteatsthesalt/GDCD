@@ -1722,6 +1722,10 @@ func _affix_tick(delta: float) -> void:
 				_pull -= take
 				hero.life["embers"] = carried - take
 				held_embers += take
+				# into the pit's record as it is taken, or leaving the floor would lose what was drunk
+				if has_meta("pit"):
+					get_meta("pit")["embers"] = held_embers
+					Save.mark()
 				max_hp += take * 0.5
 				hp += take * 0.5
 				base_dmg += take * 0.02

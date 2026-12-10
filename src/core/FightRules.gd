@@ -3,8 +3,9 @@ extends RefCounted
 ## the armour, then the safety nets (a blow that "never kills you", the Kindled Heart, once per life), and a keg
 ## that does not burn through a dodge. Then bosses, time and the screen: a boss's death holds its slow motion, its
 ## killing blow changes no phase while damage over time does, Leave to title wins over a fall through the sinkhole,
-## and the last hero's death takes its screen effects with it. Each prints one "FIGHT TEST <name>: ... -> ok" line (or FAILED); see
-## AutoBot's scene "fightrules" and tools/ci/fight_test.sh. No class_name: AutoBot loads it by its path.
+## and the last hero's death takes its screen effects with it. Then pits: a pit's corpse writes what it drains from
+## you into the pit's record, a hero held over a pit falls, and the fall stops out of sight. Each prints one
+## "FIGHT TEST <name>: ... -> ok" line (or FAILED); see AutoBot's scene "fightrules" and tools/ci/fight_test.sh. No class_name: AutoBot loads it by its path.
 
 static var failed := 0
 static var ran := 0
@@ -414,6 +415,86 @@ static func calm_after_death(bot) -> void:
 	await _fresh(bot)
 
 
+# --- 11. a pit's corpse writes what it drains from you into the pit's record, as it takes it ----------------------
+static func corpse_keeps_drain(bot) -> void:
+	var hero: Hero = await _fresh(bot)
+	_bare(hero)
+	var lvl: Dungeon = bot.main.level
+	var pos := lvl.random_open_near(hero.global_position + hero.facing * 3.0, 0.5)          # 2.5 to 3.5 m away
+	var pit := {"floor": lvl.floor_index, "x": pos.x, "z": pos.z, "being": "knight", "name": "Test I", "level": 1,
+		"embers": 50}
+	Save.world["pits"].append(pit)
+	# as Dungeon._world_memory raises it
+	var e: Enemy = lvl.spawn_enemy("corpse", pos, {"room": lvl.room_at(pos), "corpse": pit,
+		"model": G.BEINGS["knight"]["model"]})
+	e.set_meta("pit", pit)
+	hero.life["embers"] = 400
+	# the hero stands there 3 s, untouchable (the corpse fights), always within the 7.5 m it drinks from
+	var held := 0.0
+	var near := true
+	while held < 3.0:
+		hero.invulnerable = maxf(hero.invulnerable, 0.2)
+		await bot.get_tree().process_frame
+		held += bot.get_process_delta_time()
+		near = near and G.flat_dist(hero.global_position, e.global_position) < 7.5
+	var kept := int(pit.get("embers", 0))
+	var drunk := e.held_embers
+	var carried := int(hero.life.get("embers", 0))
+	lvl.enemies.erase(e)
+	e.queue_free()
+	Save.world["pits"] = Save.world["pits"].filter(func(p): return p != pit)
+	_ok(bot, "corpse_keeps_drain", near and kept == drunk and drunk > 50 and kept + carried == 450,
+		"a corpse holding 50, a hero with 400 by it for 3 s (near all along=%s): record %d, corpse %d, hero %d"
+		% [near, kept, drunk, carried])
+
+
+## The first pit cell of the floor, as a point at its middle (Dungeon's cells are 4 m), or Vector3.INF if it has none.
+static func _first_pit(lvl: Dungeon) -> Vector3:
+	for cy in lvl.H:
+		for cx in lvl.W:
+			if lvl.cell(cx, cy) == Dungeon.PIT:
+				return Vector3(cx * 4.0 + 2.0, 0.0, cy * 4.0 + 2.0)
+	return Vector3.INF
+
+
+# --- 12. a hero held over a pit (frozen, stunned, frightened) falls at once; 13. the fall stops out of sight ------
+static func held_over_pit(bot) -> void:
+	var pits_before: Array = (Save.world["pits"] as Array).duplicate()
+	var said: Array = []
+	var good := true
+	var case_i := 0
+	for status in ["freeze", "stun", "fear"]:
+		var hero: Hero = await _fresh(bot)
+		_bare(hero)
+		var lvl: Dungeon = bot.main.level
+		var spot := _first_pit(lvl)
+		if spot == Vector3.INF:
+			_ok(bot, "held_over_pit", false, "floor %d has no pit cell" % lvl.floor_index)
+			Save.world["pits"] = pits_before
+			await _fresh(bot)
+			return
+		var took := hero.add_status(status, 3.0)
+		hero.global_position = spot
+		var on_pit := lvl.is_pit(hero.global_position)
+		var frames := 0
+		while frames < 10 and hero.state != Hero.St.FALLING:
+			await bot.get_tree().physics_frame
+			frames += 1
+		var fell := hero.state == Hero.St.FALLING
+		good = good and took and on_pit and fell
+		said.append("%s (took=%s, on the pit=%s): falling=%s after %d frames" % [status, took, on_pit, fell, frames])
+		if case_i == 0:
+			await bot._wait(3.0)
+			var y := hero.global_position.y
+			var going := hero.is_physics_processing()
+			_ok(bot, "fall_ends", fell and y > -40.0 and not going,
+				"frozen over a pit, 3 s after the fall began: height %.1f m, still processing=%s" % [y, going])
+		case_i += 1
+	Save.world["pits"] = pits_before          # the falls left pits (and corpses) on the floor the next tests use
+	_ok(bot, "held_over_pit", good, ", ".join(said))
+	await _fresh(bot)
+
+
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
@@ -425,7 +506,7 @@ static func all(bot) -> void:
 		"kindled_once_per_life": kindled_once_per_life, "keg_dodged": keg_dodged, "boss_slowmo": boss_slowmo,
 		"boss_slowmo_heavy": boss_slowmo_heavy,
 		"phase_not_on_kill": phase_not_on_kill, "phase_on_dot": phase_on_dot, "title_wins_sinkhole": title_wins_sinkhole,
-		"calm_after_death": calm_after_death}
+		"calm_after_death": calm_after_death, "corpse_keeps_drain": corpse_keeps_drain, "held_over_pit": held_over_pit}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)

@@ -420,6 +420,11 @@ func _physics_process(delta: float) -> void:
 		_fall_v += 26.0 * delta
 		global_position.y -= _fall_v * delta
 		model_pivot.rotation.x += delta * 4.0
+		if state_t > 1.5:
+			# out of sight by now: it stops where it is (in Chaos the partner fights on and nothing frees this one,
+			# which would otherwise fall for the rest of the visit)
+			set_physics_process(false)
+			visible = false
 		return
 	if state == St.CINEMATIC:
 		return
@@ -447,9 +452,11 @@ func _physics_process(delta: float) -> void:
 			set_state(St.IDLE)
 		_queued = ""
 		move_body(Vector3.ZERO, delta)
+		_pit_check()          # held does not hold you up: knocked onto a pit, you fall now, not when it wears off
 		return
 	if statuses.has("fear"):
 		_run_scared(delta)
+		_pit_check()
 		return
 	var intent := _read_human() if human else _read_ai(delta)
 	move_input = intent["move"]
@@ -486,14 +493,21 @@ func _physics_process(delta: float) -> void:
 	unstick_check(vel.length() > 1.0, delta)
 	if human:
 		_update_interact(intent, delta)
-	if level.is_pit(global_position) and state != St.DODGE:
-		if human:
-			fall_into(global_position)
-		else:
-			# The companion never falls. If a dodge or a blow leaves it over a pit it steps back
-			# onto solid ground, so swapping to it can never drop you.
-			global_position = level.random_open_near(global_position, 4.5)
+	_pit_check()
 	lantern.light_energy = LANTERN + sin(Time.get_ticks_msec() * 0.006) * 0.12
+
+
+## Over a pit and not rolling across it: the human falls. Asked every frame the hero acts, the frames it is held
+## (frozen, stunned, stopped in time) or frightened included.
+func _pit_check() -> void:
+	if not level.is_pit(global_position) or state == St.DODGE:
+		return
+	if human:
+		fall_into(global_position)
+	else:
+		# The companion never falls. If a dodge or a blow leaves it over a pit it steps back
+		# onto solid ground, so swapping to it can never drop you.
+		global_position = level.random_open_near(global_position, 4.5)
 
 
 func _state_idle(intent: Dictionary, delta: float) -> Vector3:

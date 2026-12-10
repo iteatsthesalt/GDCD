@@ -43,7 +43,7 @@ go down again → die → Memorial → rise at level one into the same world.
 | Lock-on | foes within 22 m with a clear line; straight ahead beats near; lost after 2 s out of sight or beyond 25 m | `CameraRig.find_lock`, `_track_lock` |
 | Aim assist | not locked: a swing turns to the foe nearest the point 1.5 m along its aim, within 4.2 m | `Hero._try_attack` |
 | Spacing | between attacks a foe is eased out of the hero's own footprint (attacks themselves are not touched) | `Enemy.move_body` |
-| Pits | walking in, or ending a dodge on one, is a fall (a dodge covers about 3.8 m, the Nightfox's 4.8 m; a pit is 4 m or 8 m across); the forward step of an attack and the Nightfox's pounce stop about a metre short of the edge | `Hero._physics_process`, `Hero._hold_at_edge` |
+| Pits | walking in, or ending a dodge on one, is a fall, at once even while frozen, stunned or frightened (a dodge covers about 3.8 m, the Nightfox's 4.8 m; a pit is 4 m or 8 m across); the forward step of an attack and the Nightfox's pounce stop about a metre short of the edge | `Hero._physics_process`, `Hero._pit_check`, `Hero._hold_at_edge` |
 
 ## Effects: the rules and their numbers
 
