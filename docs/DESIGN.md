@@ -58,7 +58,7 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Chaos mode | two beings, 2 melee attackers at once, rooms' budgets ×1.3, neighbours wake too, embers +25% | `Tune.ENCOUNTER`, `Dungeon`, `Main` |
 | Elites | 5% + 3% per floor + 4% per Chaos point; health ×2.2, damage ×1.25, one affix | `Dungeon._spawn_all` |
 | Affixes | ten: Burning, Rimebound, Charged, Spore-ridden, Runed, Vampiric, Volatile, Deathless, Warded, Quickened (what each does is under Effects below and in `docs/EFFECTS.md`) | `Enemy.AFFIXES` |
-| Chaos / Luck | spending in one life: Chaos = spent / 900, Luck = spent / 1300, both capped at 3, applied to the next life | `Save.spend` |
+| Chaos / Luck | spending in one life: Chaos = spent / 900, Luck = spent / 1300, both capped at 3, applied to the next life; what is spent at the Armourer's forge is upkeep and does not count (it counts toward the town tiers) | `Save.spend` |
 | Chaos effect | enemy damage +8% per point, rooms' budgets +10% per point, more elites, ember gain +12% per point | `Tune.FOE_SCALE` (read by `Enemy.setup`), `Tune.ENCOUNTER`, `Dungeon` |
 | Luck effect | +2% crit per point, better chests, more flasks, faster sword rediscovery | `Hero.recompute`, `Dungeon` |
 | Town tiers | 400 / 1,600 / 5,000 embers spent in total | `Save.spend`, `Hub` |
@@ -92,7 +92,7 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Ember Art | fills to 100: +3.5 a light blow, +7 a heavy one, +4 more for a crit, +14 for a perfect dodge. Cinderstorm 4.5 s, Gloamstep 6 s, Unmaking 3.2 s | `Hero.charge_art`, `Hero.ARTS` |
 | Perfect dodge | a blow passing through a roll: +15 stamina, Emboldened for 2.5 s, +14 art; at most once every 1.2 s | `Hero.on_evade` |
 | Flask | 45% of health at once, washes off every affliction, then Mending: 1.2% of health a second for 5 s | `Hero._drink` |
-| Ember Well | resting: full health and flasks, afflictions gone, Blessed for 45 s and a ward worth a quarter of your health | `Hero.refill` |
+| Ember Well | resting: full health and flasks, afflictions gone, Blessed for 45 s and a ward worth a quarter of your health; and, but in the Dive, the worst piece of armour patched as the well's Patch does (that button stays, for the next piece) | `Hero.rest`, `Hero.refill` |
 | Where a boss falls | healing ground, 3.2 m in radius, for 8 s: 7% of your health a second (at least 14) | `Enemy.on_death` |
 | Spore-sickness | builds while you stand in a spore cloud, fades out of it; past a little over half the air swims and phantoms appear until it has fallen back under a third | `Hero._feel`, `Zone` |
 | Chaos Lord waking | Terrified for 2.5 s (1.5 s on a hero) if you are within 9 m | `Enemy.wake` |
@@ -112,6 +112,8 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Durability, how a blow is shared, wear, temper, prices | the constants at the top of `src/core/Gear.gd` |
 | What each piece gives and is called, the three forms, what a whole set does | `Gear.SETS` |
 | Where a blow lands (chest 40, shoulders 25, limbs 20, head 15) | `Gear.STRUCK` |
+| Upkeep: on a floor of level n each blow wears a piece ×1 / (1 + 0.13 × (n - 1)), the inverse of the foes' damage by level, so it lasts about as many blows on every floor; a new life finds every broken piece it wears put back together at 30% of its durability; resting at a well patches the worst piece; spending at the forge stirs no Chaos | `Tune.UPKEEP` (read by `Hero._gear_soak`, `Gear.take_blow`, `Gear.rise_patch`, `Save.begin_life`), `Hero.rest`, `Save.spend` |
+| A broken piece named on coming into the town ("Ashen Helm is broken: +12 health is gone until the Armourer mends it.", the first in `Gear.SLOTS` order) | `Main.enter_hub` |
 | Where a piece sits on the body | `tools/armour_fit.py` (the `FITS` table), which writes `data/armour_fit.json` |
 | How the third forms look (which material, how large its pattern, how much it glows) | `GearRig.CLAD` |
 | What the player is told | `Gear.broke_text`, `Gear.failing_text`, `Hero._gear_break`, `Hero._gear_warn` |

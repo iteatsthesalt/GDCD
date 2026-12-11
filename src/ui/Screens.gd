@@ -419,14 +419,18 @@ static func well(main, hero, dungeon) -> Modal:
 			bank_btn.disabled = true
 			set_info.call())
 		m.add(bank_btn)
-	var rest := UI.button("Rest  ·  refill health and flasks (once per visit)", Callable(), 26, 840)
+	# resting also patches the worst piece of armour (Hero.rest), but not in the Dive, whose armour is a copy
+	var rest_text := "Rest  ·  refill health and flasks (once per visit)"
+	if not dungeon.dive and not hero.gear.is_empty():
+		rest_text = "Rest  ·  refill health and flasks, patch the worst armour (once per visit)"
+	var rest := UI.button(rest_text, Callable(), 26, 840)
 	rest.disabled = dungeon.has_meta("rested")
 	rest.pressed.connect(func():
 		dungeon.set_meta("rested", true)
 		PlayLog.event("rest", {"floor": dungeon.floor_index})
-		hero.refill()
+		hero.rest()
 		if main.companion and is_instance_valid(main.companion) and main.companion.alive:
-			main.companion.refill()
+			main.companion.rest()
 		Sfx.play("flask", -2.0)
 		rest.disabled = true
 		main.hud.toast("Rested.", Color(0.6, 1.0, 0.6)))

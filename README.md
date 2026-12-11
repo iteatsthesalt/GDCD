@@ -196,9 +196,13 @@ forge, the same squares on the HUD, but no separate models, so nothing hangs loo
   and wears down. Poison, fire, bleeding and falls go past armour.
 * **It breaks apart.** Below 30% a piece hangs loose and you are told. At nothing it comes off the body and
   flies, and what it gave you (health, stamina, crit, speed, embers ...) is gone. It stays broken across floors
-  and across lives until it is mended.
+  until it is mended; a new life finds it put back together at 30%, and coming into the town you are told which
+  piece is broken. Deeper foes hit harder, but each blow wears a piece the less, so it lasts about as long on
+  every floor.
 * **The Armourer's Forge** in Lastlight (west of the plaza) mends pieces, reforges them into their next form, and
-  lets you change between the forms you have forged. An Ember Well can patch the worst piece once a visit.
+  lets you change between the forms you have forged. What you spend there does not stir the next life's Chaos.
+  Resting at an Ember Well patches the worst piece (not in the Dive), and the well's Patch the next worst, once a
+  visit.
 * **Three forms a piece**, unique to its being, earned by kills while it is worn: the Knight's Ashen, Cinder and
   Dawn plate; the Nightfox's Moonsteel, Eclipse and Starfall; the Unwritten's Graftshell, Bloomshell and Written.
 * The four squares beside the health bar are the four pieces: whole, failing (pulsing), or broken (struck through).
@@ -389,13 +393,15 @@ tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (t
                             title wins over the sinkhole, the last hero's death lets go of its screen effects;
                             a menu that pauses the game stops the world under it (a floor, the town, each menu)
 tools/ci/balance_test.sh    BALANCE TEST: the numbers of src/core/Tune.gd are the ones the game uses (the scene
-                            balancerules, 27 tests, as the knight): a foe's health, damage, experience and
+                            balancerules, 32 tests, as the knight): a foe's health, damage, experience and
                             embers by its floor level, the Chaos Lord governor (at most two lords a floor, no
                             champion or boss lords, a lord's strength, the crowning where it kills, old saves
                             merged, a champion's hoard, a lord's room marked and named), the Emberbrand and its
                             Warden, and the rooms' budgets (each room within its budget, one brute room at most
                             on a floor of level 2 or 3, no pack never chosen, a role for every foe, at most 12
-                            foes a room, the floor built as planned)
+                            foes a room, the floor built as planned), and armour upkeep (wear scaled by depth,
+                            the forge stirs no Chaos, a new life patches broken pieces, a rest at a well
+                            patches, a toast names a broken piece in the town)
 tools/ci/gear_test.sh       GEAR TEST: gearrules (12 tests) and gearhub (5 tests) as each of the three beings,
                             six runs; each must exit 0 without a script error or a line with FAILED
 tools/ci/fx_test.sh         FX TEST: fxcensus, fxrules (the knight in full, the nightfox and the unwritten with

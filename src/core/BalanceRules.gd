@@ -45,6 +45,17 @@ extends RefCounted
 ##                       room; level 1 in Normal: every room holds a whole pack
 ##   foe_cap             a deep Dive room of the mine (level 17, Chaos mode, Chaos 3): never more than 12 foes
 ##   floor_follows_plan  the floor the hero stands on: each room's foes are what Dungeon.plan_rooms gives for it
+##
+## Armour upkeep (Tune.UPKEEP; Gear.take_blow, Gear.rise_patch, Hero.rest, Save.spend, Main.enter_hub):
+##   wear_by_depth   one blow wears ×1 / (1 + 0.13 × 9) at level 10 against level 1; a hero's real blow on a floor of
+##                   level 4 wears ×1 / (1 + 0.13 × 3)
+##   forge_no_chaos  200 spent at the forge raises no Chaos, Luck or spending window; 200 on the stars does; both
+##                   count to the town's tiers
+##   rise_patched    a new life finds every broken piece it wears at 30%, the others as they were; a partner too
+##   rest_patches    a rest at a well patches the worst piece as the Patch button does and fills health; not in the
+##                   Dive; the well's Rest button says it patches
+##   broken_toast    the town entered with the helm and the cuirass broken: one toast names the helm, none the
+##                   cuirass
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -631,7 +642,9 @@ static func all(bot) -> void:
 		"warden_gate": warden_gate, "warden_wakes_armed": warden_wakes_armed, "warden_floor_built": warden_floor_built,
 		"warden_wakes_hurt": warden_wakes_hurt, "bar_note_clear": bar_note_clear, "budget_rooms": budget_rooms,
 		"brute_once": brute_once, "no_dead_packs": no_dead_packs, "roles_complete": roles_complete,
-		"budget_extremes": budget_extremes, "foe_cap": foe_cap, "floor_follows_plan": floor_follows_plan}
+		"budget_extremes": budget_extremes, "foe_cap": foe_cap, "floor_follows_plan": floor_follows_plan,
+		"wear_by_depth": wear_by_depth, "forge_no_chaos": forge_no_chaos, "rise_patched": rise_patched,
+		"rest_patches": rest_patches, "broken_toast": broken_toast}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)
@@ -902,3 +915,190 @@ static func floor_follows_plan(bot) -> void:
 	_ok(bot, t, wrong.is_empty() and ids.size() > 0 and foes > 0, "floor %d (level %d, %s): %d rooms, %d foes as"
 		% [level.floor_index, level.level_scale, level.biome, ids.size(), foes] + " Dungeon.plan_rooms gives them%s"
 		% ("" if wrong.is_empty() else "; " + "; ".join(wrong)))
+
+
+# --- 5. armour upkeep: Tune.UPKEEP (Gear.take_blow, Gear.rise_patch, Hero.rest, Save.spend, Main.enter_hub) ------
+
+## Gear's script, its static functions called through an untyped handle: a test that runs before take_blow takes a
+## depth_k says FAILED for that reason, and is not a script error.
+static func _gear():
+	return load("res://src/core/Gear.gd")
+
+
+## How many arguments one of Gear's functions takes.
+static func _gear_args(fn: String) -> int:
+	for m in (_gear() as Script).get_script_method_list():
+		if String(m["name"]) == fn:
+			return (m["args"] as Array).size()
+	return 0
+
+
+## The same blow and roll wear by 1 / (1 + 0.13 × (n - 1)) at floor level n: at the depth_k of level 10 against that of
+## level 1, the ratio 1 / (1 + 0.13 × 9); and a hero's real blow on a floor of level 4 wears by the same rule.
+static func wear_by_depth(bot) -> void:
+	var t := "wear_by_depth"
+	var depth: float = float(_tune("UPKEEP").get("wear_depth", 0.0))
+	var args: int = _gear_args("take_blow")
+	if depth <= 0.0 or args < 7:
+		_ok(bot, t, false, "Tune.gd's UPKEEP wear_depth %.2f, Gear.take_blow takes %d arguments (want a depth_k, the"
+			% [depth, args] + " seventh)")
+		return
+	var g = _gear()
+	var w1: float = g.take_blow("knight", Gear.fresh(), 20.0, false, 0.0, "", 1.0 / (1.0 + depth * 0.0))["wear"]
+	var w10: float = g.take_blow("knight", Gear.fresh(), 20.0, false, 0.0, "", 1.0 / (1.0 + depth * 9.0))["wear"]
+	# the rule's own numbers, written out: 1 / (1 + 0.13 × 9) = 0.4608
+	var ratio_ok: bool = w1 > 0.0 and absf(w10 / w1 - 1.0 / (1.0 + 0.13 * 9.0)) < 0.001
+	# a hero's real blow on the chest, on the Crimson Ossuary (floor 2, level 4)
+	await _fresh(bot)
+	var main = bot.main
+	await main.enter_floor(2)
+	await bot._frames(30)
+	var hero: Hero = main.hero
+	var level: Dungeon = main.level
+	hero.gear_aim = "chest"
+	hero.drop_statuses()          # no ward or mark between the blow and the armour
+	hero.set_state(Hero.St.IDLE)          # landing on a floor below the first is a cinematic, which takes no blow
+	hero.invulnerable = 0.0
+	hero.hp = hero.max_hp
+	var share: float = Gear.soak_share(hero.being, hero.gear, "chest")
+	var d0: float = Gear.dur(hero.gear, "chest")
+	var dealt: float = hero.take_damage(10.0, null, Vector3.ZERO, {})
+	var worn: float = d0 - Gear.dur(hero.gear, "chest")
+	hero.gear_aim = ""
+	var came: float = 10.0 * (1.0 - hero.resist)
+	var heavy: float = Gear.HEAVY_WEAR if came >= hero.max_hp * 0.2 else 1.0
+	# the rule's own numbers, written out: at level 4, × 1 / (1 + 0.13 × 3) = 0.7194
+	var want: float = (came * share * Gear.WEAR + Gear.WEAR_FLAT) * heavy / (1.0 + 0.13 * 3.0)
+	var good: bool = ratio_ok and level.level_scale == 4 and absf(worn - want) < 0.05
+	_ok(bot, t, good, ("one blow of 20 on a new chest wears %.3f at the depth_k of level 1, %.3f at level 10: ×%.4f"
+		+ " (0.4608); a blow of 10 on the chest of %s on a floor of level %d (4), %.2f of it dealt, wore %.3f"
+		+ " (%.3f)") % [w1, w10, w10 / w1 if w1 > 0.0 else 0.0, hero.display_name, level.level_scale, dealt, worn,
+			want])
+
+
+## The forge is upkeep, not ambition: what is spent there builds the town (spent_total) and stirs no Chaos or Luck;
+## the same spent on the stars does.
+static func forge_no_chaos(bot) -> void:
+	var t := "forge_no_chaos"
+	var bank_was: Dictionary = Save.bank.duplicate(true)
+	var meta_was := [Save.meta.get("next_chaos", 0.0), Save.meta.get("next_luck", 0.0)]
+	var tier_was = Save.world.get("hub_tier", 0)
+	Save.bank["embers"] = 1000
+	Save.bank["spent_window"] = 0
+	Save.meta["next_chaos"] = 0.0
+	Save.meta["next_luck"] = 0.0
+	var total0: int = int(Save.bank["spent_total"])
+	Save.spend(200, "forge")
+	var forged := [float(Save.meta["next_chaos"]), float(Save.meta["next_luck"]), int(Save.bank["spent_window"])]
+	Save.spend(200, "stars")
+	var starred := [float(Save.meta["next_chaos"]), float(Save.meta["next_luck"]), int(Save.bank["spent_window"])]
+	var grew: int = int(Save.bank["spent_total"]) - total0
+	for k in bank_was:
+		Save.bank[k] = bank_was[k]
+	Save.meta["next_chaos"] = meta_was[0]
+	Save.meta["next_luck"] = meta_was[1]
+	Save.world["hub_tier"] = tier_was
+	# the rule's own numbers, written out: 200 on the stars is Chaos 200 / 900, Luck 200 / 1300
+	var good: bool = forged == [0.0, 0.0, 0] and absf(starred[0] - 200.0 / 900.0) < 0.0001 \
+		and absf(starred[1] - 200.0 / 1300.0) < 0.0001 and starred[2] == 200 and grew == 400
+	_ok(bot, t, good, ("200 spent at the forge: Chaos %.3f, Luck %.3f, the window %d (0, 0, 0); then 200 on the stars:"
+		+ " Chaos %.3f (0.222), Luck %.3f (0.154), the window %d (200); spent in all %d more (400)") % [forged[0],
+			forged[1], forged[2], starred[0], starred[1], starred[2], grew])
+
+
+## A new life of a being finds every broken piece it wears put back together at 30% of its durability, and the
+## pieces that were not broken as they were; a Chaos partner that wakes beside it too.
+static func rise_patched(bot) -> void:
+	var t := "rise_patched"
+	if Save.meta.has("gear"):
+		(Save.meta["gear"] as Dictionary).erase("knight")
+		(Save.meta["gear"] as Dictionary).erase("nightfox")
+	var st: Dictionary = Gear.state("knight")
+	st["chest"]["dur"][0] = 0.0
+	st["head"]["dur"][0] = 40.0
+	var fox: Dictionary = Gear.state("nightfox")
+	fox["limbs"]["dur"][0] = 0.0
+	var lives_was: Array = (Save.data["lives"] as Array).duplicate()
+	var born_was: Dictionary = (Save.meta["incarnations"] as Dictionary).duplicate()
+	var begun_was = Save.world["lives_begun"]
+	var promised := [Save.meta.get("next_chaos", 0.0), Save.meta.get("next_luck", 0.0), Save.bank["spent_window"]]
+	var lead: Dictionary = Save.begin_life("knight")
+	Save.begin_life("nightfox", lead)
+	var got := [Gear.dur(st, "chest"), Gear.dur(st, "head"), Gear.dur(st, "shoulders"), Gear.dur(st, "limbs"),
+		Gear.dur(fox, "limbs")]
+	# the two lives were only for the test: the save is put back as it was
+	Save.data["lives"] = lives_was
+	Save.meta["incarnations"] = born_was
+	Save.world["lives_begun"] = begun_was
+	Save.meta["next_chaos"] = promised[0]
+	Save.meta["next_luck"] = promised[1]
+	Save.bank["spent_window"] = promised[2]
+	(Save.meta["gear"] as Dictionary).erase("knight")
+	(Save.meta["gear"] as Dictionary).erase("nightfox")
+	# the rule's own numbers, written out: 0.3 × the chest's 130 = 39, 0.3 × the claws' 90 = 27
+	var want := [39.0, 40.0, 100.0, 90.0, 27.0]
+	var good := true
+	for i in want.size():
+		good = good and absf(float(got[i]) - float(want[i])) < 0.001
+	_ok(bot, t, good, ("a new life of the Knight with the chest broken and the helm at 40: chest %.1f (39), helm %.1f"
+		+ " (40), pauldrons %.1f (100), greaves %.1f (90); the Nightfox waking beside it with its claws broken: %.1f"
+		+ " (27)") % got)
+
+
+## Resting at a well patches the worst piece as the well's Patch does, and fills health; in the Dive (whose armour
+## is a copy) it patches nothing. The well's Rest button says it patches.
+static func rest_patches(bot) -> void:
+	var t := "rest_patches"
+	var hero: Hero = await _fresh(bot)
+	if _missing(bot, t, hero, "rest"):
+		return
+	var h = hero
+	hero.gear["chest"]["dur"][0] = Gear.dur_max("chest", 1) * 0.1          # 13 of 130: the worst piece
+	hero.gear_changed()
+	hero.hp = hero.max_hp * 0.5
+	var want: Dictionary = hero.gear.duplicate(true)
+	var slot: String = Gear.patch(want)
+	h.rest()
+	var chest: float = Gear.dur(hero.gear, "chest")
+	var full: bool = is_equal_approx(hero.hp, hero.max_hp)
+	hero.gear["chest"]["dur"][0] = 13.0
+	hero.dive = true
+	h.rest()
+	var dived: float = Gear.dur(hero.gear, "chest")
+	hero.dive = false
+	# the well's screen says so on its Rest
+	bot.main.open_well(hero, bot.main.level)
+	await bot._frames(2)
+	var says := ""
+	for b in bot.main.modals[-1].find_children("*", "Button", true, false):
+		if String((b as Button).text).begins_with("Rest"):
+			says = String((b as Button).text)
+	bot.main.close_all()
+	await bot._frames(2)
+	# the rule's own numbers, written out: 13 + half of 130 = 78
+	var good: bool = slot == "chest" and absf(chest - Gear.dur(want, "chest")) < 0.001 and absf(chest - 78.0) < 0.001 \
+		and full and absf(dived - 13.0) < 0.001 and says.contains("patch the worst armour")
+	_ok(bot, t, good, ("the chest at 13 of 130, health at half: after a rest the chest %.1f (78, as the well's Patch"
+		+ " leaves it: %.1f), health full %s; in the Dive the chest %.1f after a rest (13); the well's button '%s'")
+		% [chest, Gear.dur(want, "chest"), full, dived, says])
+
+
+## Coming into the town with pieces broken, the player is told of the first: which, what it gave and who mends it.
+static func broken_toast(bot) -> void:
+	var t := "broken_toast"
+	var hero: Hero = await _fresh(bot)
+	var main = bot.main
+	var st: Dictionary = Gear.state(hero.being)
+	st["head"]["dur"][0] = 0.0
+	st["chest"]["dur"][0] = 0.0
+	var piece: String = Gear.worn_name(hero.being, st, "head")
+	var other: String = Gear.worn_name(hero.being, st, "chest")
+	(main.hud._toasts as Array).clear()
+	await main.enter_hub(false)
+	await bot._frames(2)
+	var said: Array = (main.hud._toasts as Array).map(func(x): return String(x[0]))
+	var named: Array = said.filter(func(s): return String(s).contains(piece))
+	var also: Array = said.filter(func(s): return String(s).contains(other))
+	Gear.repair_all(st)
+	_ok(bot, t, named.size() == 1 and also.is_empty(), ("the town entered with the %s and the %s broken: the toasts %s;"
+		+ " want one naming the first (Gear.SLOTS order), and none the second") % [piece, other, str(said)])

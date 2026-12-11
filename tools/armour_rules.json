@@ -13,6 +13,7 @@
   0.8,
   1.2
  ],
+ "rise_patch": 0.3,
  "sets": {
   "knight": {
    "forms": [
@@ -444,6 +445,7 @@
    70
   ]
  },
+ "wear_depth": 0.13,
  "wear_per_blow": 2.0,
  "wear_per_point": 2.0
 }

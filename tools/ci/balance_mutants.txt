@@ -84,3 +84,25 @@ src/core/Tune.gd|balancerules|foe_cap||s/"max_foes": 12,/"max_foes": 99,/
 src/core/Tune.gd|balancerules|budget_extremes||s/"max_foes": 12,/"max_foes": 99,/
 # a floor's foes are its plan's, from the floor's own seed (not drawn from G.rng)
 src/world/Dungeon.gd|balancerules|floor_follows_plan||s/= rng\.randi() if dive else /= G.rng.randi() if true else /
+# armour upkeep: the forge is upkeep, its spending stirs no Chaos or Luck
+src/autoload/Save.gd|balancerules|forge_no_chaos||s/if what != "forge":/if true:/
+# the wear of a blow is scaled by the floor's depth_k
+src/core/Gear.gd|balancerules|wear_by_depth||/^\twear \*= depth_k$/d
+# the hero gives take_blow the depth_k of the floor's level
+src/actors/Hero.gd|balancerules|wear_by_depth||s/\* float(depth - 1))/* 0.0)/
+# a new life finds a broken piece at Tune.UPKEEP's rise_patch (0.3) of its durability
+src/core/Tune.gd|balancerules|rise_patched||s/"rise_patch": 0\.3,/"rise_patch": 0.0,/
+# only a broken piece is put back together on rising, the others are left as they are
+src/core/Gear.gd|balancerules|rise_patched||s/if broken(st, slot):/if form(st, slot) > 0:/
+# a new life calls rise_patch on its being's set
+src/autoload/Save.gd|balancerules|rise_patched||s/if Gear.has_set(being):$/if false:/
+# a rest at a well patches the worst piece
+src/actors/Hero.gd|balancerules|rest_patches||s/^\t\tpatch_gear()$/\t\tpass/
+# but not in the Dive, whose armour is a copy
+src/actors/Hero.gd|balancerules|rest_patches||s/if not dive:          # the Dive's/if true:          # the Dive's/
+# the well's Rest button says it patches, outside the Dive
+src/ui/Screens.gd|balancerules|rest_patches||s/if not dungeon.dive and not hero.gear.is_empty():/if false:/
+# entering the town with a piece broken toasts it
+src/core/Main.gd|balancerules|broken_toast||/hud\.toast(broke_note, /d
+# the first broken piece in Gear.SLOTS order is the one named
+src/core/Main.gd|balancerules|broken_toast||s/if broken_slot == "" and not/if not/

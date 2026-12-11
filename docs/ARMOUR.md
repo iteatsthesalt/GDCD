@@ -10,17 +10,17 @@ The Knight is the exception in how it looks, not in how it works. His body is on
 
 - **Where a blow lands.** One of four places, out of 100: chest 40, shoulders 25, limbs 20, head 15.
 - **What a piece does with it.** If a whole piece is worn where the blow lands, it takes a share of the blow on itself (the tables below) and the hero is spared that much. A place with nothing whole on it takes the whole blow.
-- **Wear.** A piece loses 2 durability for every point it takes on itself, and 2 more for every blow it takes at all. A heavy blow (one worth a fifth of the hero's health or more) wears it 1.5 times as fast.
+- **Wear.** A piece loses 2 durability for every point it takes on itself, and 2 more for every blow it takes at all. A heavy blow (one worth a fifth of the hero's health or more) wears it 1.5 times as fast. Deeper foes hit harder, so on a floor of level n each blow wears it 1 / (1 + 0.13 × (n - 1)) as much (the town and the first floor are level 1): a piece lasts about as many blows on every floor.
 - **What goes past it.** Poison, burning, bleeding and falls do not touch armour and are not reduced by it.
 - **Failing.** Under 30% of its durability a piece hangs loose on the body, its square on the HUD pulses red, and you are told.
 - **Breaking.** At nothing the piece comes off as a flying model, with a burst, a sound and its name over it. It gives nothing and takes nothing until it is mended. If it would have taken more than it had left, it takes only what it had.
 - **Temper.** A kill tempers every piece that is worn and whole: 1 for an ordinary foe, 3 for an elite or a champion, 10 for a boss or a Chaos Lord. A piece needs 30 to be reforged into its second form and 70 more into its third.
-- **The Armourer's Forge** (Lastlight, west of the plaza). Paid from the bank:
+- **The Armourer's Forge** (Lastlight, west of the plaza). Paid from the bank. The forge is upkeep: what is spent there counts toward the town's growth but not toward the next life's Chaos or Luck.
   - *Mend*: 0.5, 0.8 or 1.2 embers for each point of durability missing on a first, second or third form, never less than 5.
   - *Reforge*: 150 embers into the second form, 400 into the third. The new form is made whole and put on; the old one stays yours as it was.
   - *Change*: wear any form you have forged. Free. Each form keeps its own wear, so a broken second form can be changed for the first.
-- **Ember Wells.** Once a visit a well patches the worst worn piece: it gets back 50% of its durability (a broken piece is put back on at that).
-- **Whose it is.** The gear belongs to the being, not to the life. A new incarnation finds it as the last one left it, broken pieces included. The Dive wears a copy: nothing that happens to armour there is kept.
+- **Ember Wells.** Once a visit a well patches the worst worn piece: it gets back 50% of its durability (a broken piece is put back on at that). Resting at the well does it too, and the well's own Patch then does the next worst piece. In the Dive a rest patches nothing.
+- **Whose it is.** The gear belongs to the being, not to the life. A new incarnation finds it as the last one left it, but for a broken piece it wears: its rising puts that back together at 30% of its durability. Coming into the town with a piece broken, you are told which, and what it gave. The Dive wears a copy: nothing that happens to armour there is kept.
 
 ## The Ashen Knight (Aldric): the Ashen Plate
 

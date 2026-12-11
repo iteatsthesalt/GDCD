@@ -53,8 +53,10 @@ def main():
     w("- **What a piece does with it.** If a whole piece is worn where the blow lands, it takes a share of the blow on itself "
       "(the tables below) and the hero is spared that much. A place with nothing whole on it takes the whole blow.")
     w("- **Wear.** A piece loses %s durability for every point it takes on itself, and %s more for every blow it takes at all. "
-      "A heavy blow (one worth a fifth of the hero's health or more) wears it %s times as fast."
-      % (num(r["wear_per_point"]), num(r["wear_per_blow"]), num(r["heavy_wear"])))
+      "A heavy blow (one worth a fifth of the hero's health or more) wears it %s times as fast. "
+      "Deeper foes hit harder, so on a floor of level n each blow wears it 1 / (1 + %s × (n - 1)) as much "
+      "(the town and the first floor are level 1): a piece lasts about as many blows on every floor."
+      % (num(r["wear_per_point"]), num(r["wear_per_blow"]), num(r["heavy_wear"]), num(r["wear_depth"])))
     w("- **What goes past it.** Poison, burning, bleeding and falls do not touch armour and are not reduced by it.")
     w("- **Failing.** Under %s of its durability a piece hangs loose on the body, its square on the HUD pulses red, and you are told."
       % pct(r["low"]))
@@ -63,16 +65,20 @@ def main():
     w("- **Temper.** A kill tempers every piece that is worn and whole: %d for an ordinary foe, %d for an elite or a champion, "
       "%d for a boss or a Chaos Lord. A piece needs %d to be reforged into its second form and %d more into its third."
       % (r["temper"]["kill"], r["temper"]["elite"], r["temper"]["boss"], r["temper"]["need"][0], r["temper"]["need"][1]))
-    w("- **The Armourer's Forge** (Lastlight, west of the plaza). Paid from the bank:")
+    w("- **The Armourer's Forge** (Lastlight, west of the plaza). Paid from the bank. The forge is upkeep: "
+      "what is spent there counts toward the town's growth but not toward the next life's Chaos or Luck.")
     w("  - *Mend*: %s, %s or %s embers for each point of durability missing on a first, second or third form, never less than %d."
       % (num(r["repair_rate"][0]), num(r["repair_rate"][1]), num(r["repair_rate"][2]), r["repair_min"]))
     w("  - *Reforge*: %d embers into the second form, %d into the third. The new form is made whole and put on; "
       "the old one stays yours as it was." % (r["reforge_cost"][0], r["reforge_cost"][1]))
     w("  - *Change*: wear any form you have forged. Free. Each form keeps its own wear, so a broken second form can be changed for the first.")
     w("- **Ember Wells.** Once a visit a well patches the worst worn piece: it gets back %s of its durability "
-      "(a broken piece is put back on at that)." % pct(r["patch"]))
+      "(a broken piece is put back on at that). Resting at the well does it too, and the well's own Patch then does "
+      "the next worst piece. In the Dive a rest patches nothing." % pct(r["patch"]))
     w("- **Whose it is.** The gear belongs to the being, not to the life. A new incarnation finds it as the last one left it, "
-      "broken pieces included. The Dive wears a copy: nothing that happens to armour there is kept.")
+      "but for a broken piece it wears: its rising puts that back together at %s of its durability. Coming into the "
+      "town with a piece broken, you are told which, and what it gave. The Dive wears a copy: nothing that happens to "
+      "armour there is kept." % pct(r["rise_patch"]))
     w("")
     for being, title in BEINGS:
         s = r["sets"][being]

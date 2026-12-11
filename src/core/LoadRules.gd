@@ -99,6 +99,10 @@ static func all(bot) -> void:
 	# a piece of armour that is broken on the way in can be mended down there: that must not need the disk
 	var mender := _mender(bot)
 	var st: Dictionary = Gear.state(mender) if mender != "" else {}
+	# a partner woken new rises with its broken pieces patched (Save.begin_life): it wakes first, so that the chest
+	# broken now is still broken on the way in
+	if mender != "" and Save.living_of(mender) == null:
+		Save.begin_life(mender, main.life)
 	_break_chest(st)
 	await main.enter_floor(2)
 	await bot._frames(4)

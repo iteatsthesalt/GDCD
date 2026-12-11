@@ -232,8 +232,10 @@ static func soak(bot) -> void:
 	var d0 := Gear.dur(hero.gear, "chest")
 	var dealt := _hit(hero, 20.0)
 	var came := 20.0 * (1.0 - hero.resist)
+	# the wear is scaled back by the floor's level (Tune.UPKEEP's wear_depth, 0.13): ×1 / (1 + 0.13 × (level - 1))
+	var depth_k := 1.0 / (1.0 + 0.13 * float(bot.main.level.level_scale - 1))
 	var blow_ok := _near(hp0 - hero.hp, came * (1.0 - share), 0.03) and _near(dealt, came * (1.0 - share), 0.03) \
-		and _near(d0 - Gear.dur(hero.gear, "chest"), came * share * 2.0 + 2.0, 0.05) and share > 0.3
+		and _near(d0 - Gear.dur(hero.gear, "chest"), (came * share * 2.0 + 2.0) * depth_k, 0.05) and share > 0.3
 	# poison and fire go past it: the hero takes all of it and the piece is untouched
 	var d1 := Gear.dur(hero.gear, "chest")
 	var hp1 := hero.hp
@@ -485,15 +487,18 @@ static func temper(bot) -> void:
 	hero.wear_gear(false)
 	hero.gear_aim = ""
 	var undone := _near(Gear.dur(hero.gear, "limbs"), kept)
-	# the gear is the being's, not the life's: the next incarnation finds it as this one left it
+	# the gear is the being's, not the life's: the next incarnation finds it as this one left it, but for the broken
+	# helm, which its rising puts back together at 30% (Tune.UPKEEP's rise_patch)
 	var lives0: Array = Save.data["lives"].duplicate()
 	var next_life := Save.begin_life(hero.being)
+	hero.gear_changed()
 	var heir := Hero.new()
 	d.add_child(heir)
 	heir.global_position = FxRules._at(bot, Vector3(0, 0, -4))
 	heir.setup(hero.being, next_life, d)
-	var heir_ok := Gear.broken(heir.gear, "head") and int(heir.gear_rig.shown.get("head", 0)) == 0 and Gear.ready(heir.gear, "chest") \
-		and heir.gear_rig.count_drawn() == hero.gear_rig.count_drawn() and is_same(heir.gear, hero.gear)
+	var heir_ok := _near(Gear.health(heir.gear, "head"), 0.3, 0.001) and _seen(heir, "head") == 1 \
+		and Gear.ready(heir.gear, "chest") and heir.gear_rig.count_drawn() == hero.gear_rig.count_drawn() \
+		and is_same(heir.gear, hero.gear)
 	heir.queue_free()
 	Save.data["lives"] = lives0
 	Save.meta["incarnations"][hero.being] = int(Save.meta["incarnations"][hero.being]) - 1
@@ -510,7 +515,7 @@ static func temper(bot) -> void:
 	# (a being in plate of its own has no piece drawn, alive or dead; the Knight's corpse still holds his sword)
 	var corpse_ok := worn == _models(hero.being) and (worn >= 6 or _own_plate(hero.being)) and armed == (hero.being == "knight")
 	_ok(bot, "temper", one_ok and elite_ok and ready_ok and dive_ok and undone and heir_ok and corpse_ok,
-		"a kill tempers every worn piece by one (%s), an elite by three and a broken piece not at all (%s), the kill that fills it is announced (%s), the Dive wears a copy (%s) and leaves the real set as it was (%s), the next life of the being finds the gear as it was left (%s), and what was a hero stands up in its armour (%d pieces: %s)"
+		"a kill tempers every worn piece by one (%s), an elite by three and a broken piece not at all (%s), the kill that fills it is announced (%s), the Dive wears a copy (%s) and leaves the real set as it was (%s), the next life of the being finds the gear as it was left, the broken helm put back at 30%% (%s), and what was a hero stands up in its armour (%d pieces: %s)"
 		% [one_ok, elite_ok, ready_ok, dive_ok, undone, heir_ok, worn, corpse_ok])
 
 

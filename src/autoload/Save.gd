@@ -445,6 +445,9 @@ func begin_life(being: String, beside: Dictionary = {}) -> Dictionary:
 	else:
 		life["chaos"] = float(beside.get("chaos", 0.0))
 		life["luck"] = float(beside.get("luck", 0.0))
+	# the being, not the life, owns its armour: its rising mends a little of what the last life left broken
+	if Gear.has_set(being):
+		Gear.rise_patch(Gear.state(being))
 	data["lives"].append(life)
 	mark()
 	PlayLog.event("life_begin", {"being": being})
@@ -511,10 +514,12 @@ func spend(amount: int, what: String = "other") -> bool:
 		return false
 	bank["embers"] = int(bank["embers"]) - amount
 	bank["spent_total"] = int(bank["spent_total"]) + amount
-	bank["spent_window"] = int(bank["spent_window"]) + amount
-	# big spending stirs the world: the next life is both more chaotic and luckier
-	meta["next_chaos"] = min(3.0, float(bank["spent_window"]) / 900.0)
-	meta["next_luck"] = min(3.0, float(bank["spent_window"]) / 1300.0)
+	# big spending stirs the world: the next life is both more chaotic and luckier. The forge is upkeep, not
+	# ambition: what is spent there builds the town (spent_total) and stirs nothing
+	if what != "forge":
+		bank["spent_window"] = int(bank["spent_window"]) + amount
+		meta["next_chaos"] = min(3.0, float(bank["spent_window"]) / 900.0)
+		meta["next_luck"] = min(3.0, float(bank["spent_window"]) / 1300.0)
 	var total: int = int(bank["spent_total"])
 	var tier := 0
 	for threshold in [400, 1600, 5000]:

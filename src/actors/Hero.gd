@@ -1066,7 +1066,11 @@ func _gear_soak(dmg: float, source, opts: Dictionary) -> float:
 	if gear.is_empty() or dmg <= 0.0 or opts.get("dot", false) or opts.get("fell", false):
 		return dmg
 	var heavy: bool = bool(opts.get("heavy", false)) or dmg >= max_hp * 0.2
-	var hit := Gear.take_blow(being, gear, dmg, heavy, G.rng.randf(), gear_aim)
+	# foes hit harder by their floor's level: each blow wears the piece the less (Tune.UPKEEP), so it lasts about as
+	# many blows on every floor (1 in the town, of level 1)
+	var depth: int = level.level_scale if is_instance_valid(level) else 1
+	var depth_k: float = 1.0 / (1.0 + float(Tune.UPKEEP["wear_depth"]) * float(depth - 1))
+	var hit := Gear.take_blow(being, gear, dmg, heavy, G.rng.randf(), gear_aim, depth_k)
 	var soaked: float = hit["soaked"]
 	if soaked <= 0.0:
 		return dmg
@@ -1340,6 +1344,14 @@ func pick_up_weapon() -> void:
 	_apply_weapon_look()
 	FxLib.play(level, "weapon_awaken", global_position)
 	Sfx.play("weapon", 0.0)
+
+
+## Resting at an Ember Well: refilled, and the worst worn piece patched as the well's Patch button does (that button
+## stays, for a second piece). Not in the Dive: the armour there is a copy, and nothing done to it is kept.
+func rest() -> void:
+	refill()
+	if not dive:          # the Dive's armour is a copy: a rest there patches nothing
+		patch_gear()
 
 
 func refill() -> void:

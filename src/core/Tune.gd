@@ -58,6 +58,12 @@ const ENCOUNTER := {"base": 3.0, "per_level": 1.0, "per_dist": 1.2, "dist_cap": 
 	1.25, "chaos_mode": 0.3, "chaos_point": 0.1, "max_foes": 12, "fill": {"mine": "goblin", "cata": "imp",
 	"root": "slime"}}
 
+## Armour upkeep (Gear.take_blow, Gear.rise_patch, Hero._gear_soak, Save.begin_life). The wear of a blow on a floor
+## of level n is × 1 / (1 + wear_depth × (n - 1)), the inverse of FOE_SCALE's dmg_per_level, so a piece lasts about
+## as many blows on every floor (1 in the town, of level 1). A being that rises again finds every broken piece it
+## wears put back together at rise_patch of its durability.
+const UPKEEP := {"rise_patch": 0.3, "wear_depth": 0.13}
+
 ## Each foe of the packs and the fills by its part in a fight: fodder dies in a blow or two, the line holds you,
 ## the ranged hurt from afar, a brute is the heavy one a room is built round (Dungeon.plan_rooms holds them back early).
 const ROLES := {

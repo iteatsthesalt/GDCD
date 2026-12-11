@@ -16,6 +16,8 @@ extends RefCounted
 ## left it. Everything here is plain rules on a small dictionary (kept in Save.meta["gear"]);
 ## nothing in this file draws or spends anything.
 
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
+
 const SLOTS := ["head", "shoulders", "chest", "limbs"]
 const FORMS := 3
 ## What a piece of each form can take before it breaks, and how the place it is worn changes that.
@@ -281,9 +283,11 @@ static func struck_slot(roll: float) -> String:
 
 
 ## A blow of `dmg` lands (already past the hero's other defences). The struck piece, if one is worn and
-## whole, takes its share and wears. Returns what happened:
+## whole, takes its share and wears, by depth_k as much (Hero._gear_soak gives the floor's: deeper foes hit
+## harder, so the wear of each blow is scaled back to last as many blows; see Tune.UPKEEP). Returns what happened:
 ## slot, soaked (damage the hero is spared), broke, went_low, wear.
-static func take_blow(being: String, st: Dictionary, dmg: float, heavy: bool, roll: float, aim: String = "") -> Dictionary:
+static func take_blow(being: String, st: Dictionary, dmg: float, heavy: bool, roll: float, aim: String = "",
+		depth_k: float = 1.0) -> Dictionary:
 	var slot := aim if aim != "" else struck_slot(roll)
 	var out := {"slot": slot, "soaked": 0.0, "broke": false, "went_low": false, "wear": 0.0}
 	if dmg <= 0.0 or not intact(st, slot):
@@ -293,6 +297,7 @@ static func take_blow(being: String, st: Dictionary, dmg: float, heavy: bool, ro
 	var wear := soaked * WEAR + WEAR_FLAT
 	if heavy:
 		wear *= HEAVY_WEAR
+	wear *= depth_k
 	var before := dur(st, slot)
 	if wear >= before:
 		soaked *= before / wear            # it gives what it has left, and no more
@@ -427,6 +432,19 @@ static func patch(st: Dictionary) -> String:
 	return worst
 
 
+## A being rising again (Save.begin_life): every broken piece it wears is put back together at Tune.UPKEEP's
+## rise_patch of its durability. The gear is the being's, not the life's, so its rising mends a little of what the
+## last life left broken. Returns how many pieces.
+static func rise_patch(st: Dictionary) -> int:
+	var n := 0
+	for slot in SLOTS:
+		if broken(st, slot):          # broken and worn: a piece taken off or whole is left as it is
+			var f := form(st, slot)
+			st[slot]["dur"][f - 1] = dur_max(slot, f) * float(Tune.UPKEEP["rise_patch"])
+			n += 1
+	return n
+
+
 ## Every number and name above as plain data (the scene "geardump" writes it to tools/armour_rules.json,
 ## and docs/ARMOUR.md is made from that file, so the document cannot drift from the rules).
 static func rules() -> Dictionary:
@@ -455,6 +473,7 @@ static func rules() -> Dictionary:
 		"slots": SLOTS, "forms": FORMS, "struck": STRUCK, "wear_per_point": WEAR, "wear_per_blow": WEAR_FLAT, "heavy_wear": HEAVY_WEAR,
 		"low": LOW, "temper": {"kill": TEMPER_KILL, "elite": TEMPER_ELITE, "boss": TEMPER_BOSS, "need": TEMPER_NEED},
 		"reforge_cost": REFORGE_COST, "repair_rate": REPAIR_RATE, "repair_min": REPAIR_MIN, "patch": PATCH, "sets": sets,
+		"wear_depth": Tune.UPKEEP["wear_depth"], "rise_patch": Tune.UPKEEP["rise_patch"],
 	}
 
 
