@@ -323,10 +323,31 @@ no death, no damage taken on F1 or F2) is "no data" too, and fails: a much easie
 limits looked at again there. A run whose log has no quit line was cut short: it is named, not counted, and fails
 the gate. The runner keeps only a play log written since its run began (every run names the same file). The bot is not a player: it walks to the nearest foe and swings, drinks below 40% health, never rests,
 patches, forges or spends, and never walks round a lord. What it measures is a floor for difficulty, the game
-against a reckless player who keeps nothing up; it says nothing of the upper half of skill. The limits in
-`balance_limits.txt` are provisional, from the audit's targets (their source says so), until task 13 of the
-balance plan sets each from two passes of the campaign. The game of 10 December fails the gate; the balance
-changes are meant to bring it under the limits.
+against a reckless player who keeps nothing up; it says nothing of the upper half of skill.
+
+The limits in `balance_limits.txt` were measured on 11 December 2026, from two passes of the campaign on the
+balanced game (`2c6b788`). An "at most" limit is the worse pass plus a margin (0.10 for a share, 0.15 for a ratio,
+1 for `death_streak`), rounded up to two places and never above the audit's provisional target; an "at least"
+limit is the worse pass, never below the target. A third pass of the same game (the one `battery.sh slow`
+plays) is shown beside them; only `later_deaths_shallow` is set from all three. The game of 10 December (the
+audit's game, played again by the same campaign) fails five of them:
+
+| Metric | Limit | Audit's target | Game of 10 December | Pass 1 | Pass 2 | Pass 3 |
+|---|---|---|---|---|---|---|
+| `first_life_deepest` | >= 3 | >= 3 | 3 | 3 | 3 | 3 |
+| `later_deaths_shallow` | <= 0.43 | <= 0.75 | 0.78 | 0.14 | 0.17 | 0.33 |
+| `later_deaths_to_lords` | <= 0.20 | <= 0.20 | 0.33 | 0.10 | 0 | 0.10 |
+| `top_killer_share` | <= 0.25 | <= 0.25 | 0.41 | 0.20 | 0.20 | 0.16 |
+| `unnamed_deaths` | <= 0.10 | <= 0.10 | 0.04 | 0 | 0 | 0 |
+| `f2_f1_damage` | <= 1.57 | <= 1.6 | 2.21 | 1.41 | 1.10 | 1.09 |
+| `death_streak` | <= 2 | <= 2 | 4 | 1 | 1 | 2 |
+| `nightfox_knight_deaths` | <= 1.49 | <= 1.5 | 1.33 | 0.80 | 1.33 | 0.80 |
+
+`top_killer_share` (0.20 + 0.10 = 0.30) is held at the target. Ten runs a pass give only 6 to 10 deaths of
+later lives, so a share of those moves by about 0.1 with each death. That is why `later_deaths_shallow` comes
+from three passes: the first two gave 0.27 (0.17 + 0.10), and the third pass of the same game measured 0.33
+(three of nine later deaths on F1 or F2, all three falls into F2's pits), so its limit is 0.33 + 0.10. A gate
+that fails by one such death is worth another pass before a change to the game.
 
 ## Things worth tuning first
 

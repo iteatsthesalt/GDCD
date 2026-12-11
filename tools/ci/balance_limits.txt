@@ -1,11 +1,15 @@
 # The balance gate's limits (tools/ci/balance_runs.sh, python3 tools/playlog_report.py --gate; docs/DESIGN.md
 # "The balance gate"). One a line: <metric>|<op>|<value>|<source>, op >= or <=, source where the value came from.
 # Lines that begin with # and blank lines are not limits. tools/ci/selfcheck.sh checks every line.
-first_life_deepest|>=|3|provisional: balance audit 10 December
-later_deaths_shallow|<=|0.75|provisional: balance audit 10 December
-later_deaths_to_lords|<=|0.20|provisional: balance audit 10 December
-top_killer_share|<=|0.25|provisional: balance audit 10 December
-unnamed_deaths|<=|0.10|provisional: balance audit 10 December
-f2_f1_damage|<=|1.6|provisional: balance audit 10 December
-death_streak|<=|2|provisional: balance audit 10 December
-nightfox_knight_deaths|<=|1.5|provisional: balance audit 10 December
+# Set by task 13 of the balance plan from two passes of the campaign on 2c6b788: an "at most" limit is the worse
+# pass plus a margin (0.10 a share, 0.15 a ratio, 1 for death_streak), rounded up to two places and never above
+# the balance audit's provisional value; an "at least" limit is the worse pass, never below the provisional value.
+# later_deaths_shallow is set from three passes: a third pass of the same game measured 0.33 (one death in nine).
+first_life_deepest|>=|3|measured 2026-12-11, two passes, 3 less nothing
+later_deaths_shallow|<=|0.43|measured 2026-12-11, three passes, 0.33 plus 0.10 (the third pass, the battery's, broke 0.27)
+later_deaths_to_lords|<=|0.20|measured 2026-12-11, two passes, 0.10 plus 0.10
+top_killer_share|<=|0.25|measured 2026-12-11, two passes, 0.20 plus 0.10, held at the provisional 0.25
+unnamed_deaths|<=|0.10|measured 2026-12-11, two passes, 0 plus 0.10
+f2_f1_damage|<=|1.57|measured 2026-12-11, two passes, 1.41 plus 0.15
+death_streak|<=|2|measured 2026-12-11, two passes, 1 plus 1
+nightfox_knight_deaths|<=|1.49|measured 2026-12-11, two passes, 1.33 plus 0.15
