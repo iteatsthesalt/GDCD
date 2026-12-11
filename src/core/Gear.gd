@@ -211,6 +211,23 @@ static func broke_text(being: String, slot: String, f: int) -> String:
 	return "%s broke. What it gave is gone until it is mended." % piece_name(being, slot, f)
 
 
+## What the player is told of a set's first broken piece (Gear.SLOTS order) on coming into the town, as broke_text
+## words it: "Ashen Pauldrons are broken: what they gave (blows stagger 15% longer) is gone until the Armourer mends
+## them." "" when no piece worn is broken.
+static func broken_note(being: String, st: Dictionary) -> String:
+	if st.is_empty() or not SETS.has(being):
+		return ""
+	for slot in SLOTS:          # the first broken piece, in this order
+		if broken(st, slot):
+			var gave := gift_text(being, slot, form(st, slot))
+			if many(being, slot):          # a pair: "they", "them"
+				return "%s are broken: what they gave (%s) is gone until the Armourer mends them." % [
+					worn_name(being, st, slot), gave]
+			return "%s is broken: what it gave (%s) is gone until the Armourer mends it." % [worn_name(being, st, slot),
+				gave]
+	return ""
+
+
 static func failing_text(being: String, st: Dictionary, slot: String) -> String:
 	return "%s %s failing." % [worn_name(being, st, slot), "are" if many(being, slot) else "is"]
 

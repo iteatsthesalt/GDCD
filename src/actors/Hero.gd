@@ -1347,11 +1347,13 @@ func pick_up_weapon() -> void:
 
 
 ## Resting at an Ember Well: refilled, and the worst worn piece patched as the well's Patch button does (that button
-## stays, for a second piece). Not in the Dive: the armour there is a copy, and nothing done to it is kept.
-func rest() -> void:
+## stays, for a second piece). Not in the Dive: the armour there is a copy, and nothing done to it is kept. Returns
+## the place patched ("" for none), for the well to name it.
+func rest() -> String:
 	refill()
 	if not dive:          # the Dive's armour is a copy: a rest there patches nothing
-		patch_gear()
+		return patch_gear()
+	return ""
 
 
 func refill() -> void:

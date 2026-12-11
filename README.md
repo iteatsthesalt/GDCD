@@ -393,7 +393,7 @@ tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (t
                             title wins over the sinkhole, the last hero's death lets go of its screen effects;
                             a menu that pauses the game stops the world under it (a floor, the town, each menu)
 tools/ci/balance_test.sh    BALANCE TEST: the numbers of src/core/Tune.gd are the ones the game uses (the scene
-                            balancerules, 32 tests, as the knight): a foe's health, damage, experience and
+                            balancerules, 36 tests, as the knight): a foe's health, damage, experience and
                             embers by its floor level, the Chaos Lord governor (at most two lords a floor, no
                             champion or boss lords, a lord's strength, the crowning where it kills, old saves
                             merged, a champion's hoard, a lord's room marked and named), the Emberbrand and its
@@ -401,7 +401,8 @@ tools/ci/balance_test.sh    BALANCE TEST: the numbers of src/core/Tune.gd are th
                             on a floor of level 2 or 3, no pack never chosen, a role for every foe, at most 12
                             foes a room, the floor built as planned), and armour upkeep (wear scaled by depth,
                             the forge stirs no Chaos, a new life patches broken pieces, a rest at a well
-                            patches, a toast names a broken piece in the town)
+                            patches and names the piece (the partner's too), the well's buttons say what they
+                            will do, a toast names each hero's broken piece in the town)
 tools/ci/gear_test.sh       GEAR TEST: gearrules (12 tests) and gearhub (5 tests) as each of the three beings,
                             six runs; each must exit 0 without a script error or a line with FAILED
 tools/ci/fx_test.sh         FX TEST: fxcensus, fxrules (the knight in full, the nightfox and the unwritten with

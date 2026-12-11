@@ -419,28 +419,48 @@ static func well(main, hero, dungeon) -> Modal:
 			bank_btn.disabled = true
 			set_info.call())
 		m.add(bank_btn)
-	# resting also patches the worst piece of armour (Hero.rest), but not in the Dive, whose armour is a copy
+	# resting also patches the worst piece of armour (Hero.rest), except in the Dive, whose armour is a copy. The
+	# button promises it only when there is a piece to patch, on the hero or on the partner beside it
+	var partner = null
+	if main.companion and is_instance_valid(main.companion) and main.companion.alive:
+		partner = main.companion
+	var worn := func(h) -> bool: return h != null and not h.gear.is_empty() and Gear.repair_all_cost(h.gear) > 0
 	var rest_text := "Rest  ·  refill health and flasks (once per visit)"
-	if not dungeon.dive and not hero.gear.is_empty():
+	if not dungeon.dive and (worn.call(hero) or worn.call(partner)):
 		rest_text = "Rest  ·  refill health and flasks, patch the worst armour (once per visit)"
 	var rest := UI.button(rest_text, Callable(), 26, 840)
 	rest.disabled = dungeon.has_meta("rested")
+	# the well's heat closes up one piece of armour: the worst one, by half, once a visit (made here, added after the
+	# Rest, so that the Rest can set it to what the rest left)
+	var all_whole := "Patch armour  ·  everything you wear is whole"
+	var patch: Button = null
+	if not hero.gear.is_empty():
+		patch = UI.button("Patch armour  ·  the worst piece gets half its strength back (once per visit)", Callable(),
+			26, 840)
 	rest.pressed.connect(func():
 		dungeon.set_meta("rested", true)
 		PlayLog.event("rest", {"floor": dungeon.floor_index})
-		hero.rest()
-		if main.companion and is_instance_valid(main.companion) and main.companion.alive:
-			main.companion.rest()
+		var mended: Array = []          # the pieces the rest patched, by name, for its toast
+		var rested_slot: String = hero.rest()
+		if rested_slot != "":
+			mended.append(Gear.worn_name(hero.being, hero.gear, rested_slot))
+		if partner != null and is_instance_valid(partner) and partner.alive:
+			var partner_slot: String = partner.rest()
+			if partner_slot != "":
+				mended.append(Gear.worn_name(partner.being, partner.gear, partner_slot))
 		Sfx.play("flask", -2.0)
 		rest.disabled = true
-		main.hud.toast("Rested.", Color(0.6, 1.0, 0.6)))
+		main.hud.toast("Rested." + ("" if mended.is_empty() else " %s patched." % " and ".join(mended)),
+			Color(0.6, 1.0, 0.6))
+		# the Patch button follows what the rest left: nothing more to patch, it says so
+		if patch != null and Gear.repair_all_cost(hero.gear) <= 0:
+			patch.disabled = true
+			patch.text = all_whole)
 	m.add(rest)
-	# the well's heat closes up one piece of armour: the worst one, by half, once a visit
-	if not hero.gear.is_empty():
-		var patch := UI.button("Patch armour  ·  the worst piece gets half its strength back (once per visit)", Callable(), 26, 840)
+	if patch != null:
 		patch.disabled = dungeon.has_meta("patched") or Gear.repair_all_cost(hero.gear) <= 0
 		if Gear.repair_all_cost(hero.gear) <= 0:
-			patch.text = "Patch armour  ·  everything you wear is whole"
+			patch.text = all_whole
 		patch.pressed.connect(func():
 			var slot: String = hero.patch_gear()
 			if slot != "":

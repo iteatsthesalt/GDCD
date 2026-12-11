@@ -560,17 +560,13 @@ func enter_hub(rising: bool) -> void:
 	_busy = false
 	banner("LASTLIGHT", "The town above the Root" if not rising else "%s wakes" % hero.display_name)
 	hud.show_help = 14.0
-	# a piece left broken is named on coming into the town, where the Armourer mends it: the first, in Gear.SLOTS order
-	var broken_slot := ""
-	for slot in Gear.SLOTS:
-		if broken_slot == "" and not hero.gear.is_empty() and Gear.broken(hero.gear, slot):
-			broken_slot = slot
-	if broken_slot != "":
-		var them: bool = Gear.many(hero.being, broken_slot)
-		var broke_note := "%s %s broken: %s is gone until the Armourer mends %s." % [Gear.worn_name(hero.being,
-			hero.gear, broken_slot), "are" if them else "is", Gear.gift_text(hero.being, broken_slot,
-			Gear.form(hero.gear, broken_slot)), "them" if them else "it"]
-		hud.toast(broke_note, Color(1.0, 0.6, 0.4), 6.0)
+	# a piece left broken is named on coming into the town, where the Armourer mends it: each hero's first broken
+	# piece, the partner's too in Chaos (Gear.broken_note)
+	for h in [hero, companion]:
+		if h != null and is_instance_valid(h):
+			var broke_note: String = Gear.broken_note(h.being, h.gear)
+			if broke_note != "":
+				hud.toast(broke_note, Color(1.0, 0.6, 0.4), 6.0)
 
 
 func fall_to_floor(h, index: int) -> void:

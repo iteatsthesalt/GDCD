@@ -92,7 +92,7 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Ember Art | fills to 100: +3.5 a light blow, +7 a heavy one, +4 more for a crit, +14 for a perfect dodge. Cinderstorm 4.5 s, Gloamstep 6 s, Unmaking 3.2 s | `Hero.charge_art`, `Hero.ARTS` |
 | Perfect dodge | a blow passing through a roll: +15 stamina, Emboldened for 2.5 s, +14 art; at most once every 1.2 s | `Hero.on_evade` |
 | Flask | 45% of health at once, washes off every affliction, then Mending: 1.2% of health a second for 5 s | `Hero._drink` |
-| Ember Well | resting: full health and flasks, afflictions gone, Blessed for 45 s and a ward worth a quarter of your health; and, but in the Dive, the worst piece of armour patched as the well's Patch does (that button stays, for the next piece) | `Hero.rest`, `Hero.refill` |
+| Ember Well | resting: full health and flasks, afflictions gone, Blessed for 45 s and a ward worth a quarter of your health; and, except in the Dive, the worst piece of armour patched as the well's Patch does, the partner's too in Chaos, each named in the toast (the Patch button stays, for the next piece; the Rest button promises a patch only when a piece is worn) | `Hero.rest`, `Hero.refill`, `Screens.well` |
 | Where a boss falls | healing ground, 3.2 m in radius, for 8 s: 7% of your health a second (at least 14) | `Enemy.on_death` |
 | Spore-sickness | builds while you stand in a spore cloud, fades out of it; past a little over half the air swims and phantoms appear until it has fallen back under a third | `Hero._feel`, `Zone` |
 | Chaos Lord waking | Terrified for 2.5 s (1.5 s on a hero) if you are within 9 m | `Enemy.wake` |
@@ -113,7 +113,7 @@ it. (`Level._init`, `Main.on_hero_death`)
 | What each piece gives and is called, the three forms, what a whole set does | `Gear.SETS` |
 | Where a blow lands (chest 40, shoulders 25, limbs 20, head 15) | `Gear.STRUCK` |
 | Upkeep: on a floor of level n each blow wears a piece ×1 / (1 + 0.13 × (n - 1)), the inverse of the foes' damage by level, so it lasts about as many blows on every floor; a new life finds every broken piece it wears put back together at 30% of its durability; resting at a well patches the worst piece; spending at the forge stirs no Chaos | `Tune.UPKEEP` (read by `Hero._gear_soak`, `Gear.take_blow`, `Gear.rise_patch`, `Save.begin_life`), `Hero.rest`, `Save.spend` |
-| A broken piece named on coming into the town ("Ashen Helm is broken: +12 health is gone until the Armourer mends it.", the first in `Gear.SLOTS` order) | `Main.enter_hub` |
+| A broken piece named on coming into the town, each hero's first in `Gear.SLOTS` order (the partner's too in Chaos): "Ashen Pauldrons are broken: what they gave (blows stagger 15% longer) is gone until the Armourer mends them." | `Gear.broken_note`, `Main.enter_hub` |
 | Where a piece sits on the body | `tools/armour_fit.py` (the `FITS` table), which writes `data/armour_fit.json` |
 | How the third forms look (which material, how large its pattern, how much it glows) | `GearRig.CLAD` |
 | What the player is told | `Gear.broke_text`, `Gear.failing_text`, `Hero._gear_break`, `Hero._gear_warn` |

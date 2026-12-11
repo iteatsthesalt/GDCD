@@ -54,8 +54,14 @@ extends RefCounted
 ##   rise_patched    a new life finds every broken piece it wears at 30%, the others as they were; a partner too
 ##   rest_patches    a rest at a well patches the worst piece as the Patch button does and fills health; not in the
 ##                   Dive; the well's Rest button says it patches
-##   broken_toast    the town entered with the helm and the cuirass broken: one toast names the helm, none the
-##                   cuirass
+##   broken_toast    the town entered with the helm and the cuirass broken: one toast names the helm, in its words,
+##                   none the cuirass
+##   pair_toast      the pauldrons broken: "Ashen Pauldrons are broken: what they gave (blows stagger 15% longer)
+##                   is gone until the Armourer mends them."
+##   well_words      the well's Rest promises a patch only when a piece is worn, its toast names the piece patched,
+##                   and the Patch button says all is whole (and is off) once the rest made it so
+##   partner_rest    in Chaos the well's Rest patches the partner's worst piece too, and names it
+##   chaos_toast     in Chaos the town's toast names the partner's broken piece, not only the lead's
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -644,7 +650,8 @@ static func all(bot) -> void:
 		"brute_once": brute_once, "no_dead_packs": no_dead_packs, "roles_complete": roles_complete,
 		"budget_extremes": budget_extremes, "foe_cap": foe_cap, "floor_follows_plan": floor_follows_plan,
 		"wear_by_depth": wear_by_depth, "forge_no_chaos": forge_no_chaos, "rise_patched": rise_patched,
-		"rest_patches": rest_patches, "broken_toast": broken_toast}
+		"rest_patches": rest_patches, "broken_toast": broken_toast, "pair_toast": pair_toast, "well_words": well_words,
+		"partner_rest": partner_rest, "chaos_toast": chaos_toast}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)
@@ -1100,5 +1107,153 @@ static func broken_toast(bot) -> void:
 	var named: Array = said.filter(func(s): return String(s).contains(piece))
 	var also: Array = said.filter(func(s): return String(s).contains(other))
 	Gear.repair_all(st)
-	_ok(bot, t, named.size() == 1 and also.is_empty(), ("the town entered with the %s and the %s broken: the toasts %s;"
-		+ " want one naming the first (Gear.SLOTS order), and none the second") % [piece, other, str(said)])
+	# the words written out: the Knight's first-form helm gives +12 health
+	var want := "Ashen Helm is broken: what it gave (+12 health) is gone until the Armourer mends it."
+	_ok(bot, t, named == [want] and also.is_empty(), ("the town entered with the %s and the %s broken: the toasts %s;"
+		+ " want one naming the first (Gear.SLOTS order), \"%s\", and none the second") % [piece, other, str(said),
+			want])
+
+
+## A piece spoken of as a pair, whose gift is a clause: the toast still reads as a sentence.
+static func pair_toast(bot) -> void:
+	var t := "pair_toast"
+	var hero: Hero = await _fresh(bot)
+	var main = bot.main
+	var st: Dictionary = Gear.state(hero.being)
+	st["shoulders"]["dur"][0] = 0.0
+	(main.hud._toasts as Array).clear()
+	await main.enter_hub(false)
+	await bot._frames(2)
+	var said: Array = (main.hud._toasts as Array).map(func(x): return String(x[0]))
+	Gear.repair_all(st)
+	# the words written out: the Knight's first-form pauldrons make blows stagger 15% longer
+	var want := "Ashen Pauldrons are broken: what they gave (blows stagger 15% longer) is gone until the Armourer" \
+		+ " mends them."
+	_ok(bot, t, said.has(want), "the town entered with the pauldrons broken: the toasts %s; want \"%s\""
+		% [str(said), want])
+
+
+## Chaos for one test: a new Knight life on floor 1, as _fresh gives it, with its partner woken new beside it in its
+## set as new. Returns what _solo needs to put back: the mode and the expedition's ended partners.
+static func _paired(bot) -> Array:
+	var keep := [Save.mode(), (Save.meta.get("party_ended", []) as Array).duplicate()]
+	var partner: String = String(bot.main._partner_of("knight"))
+	Save.settings["mode"] = G.Mode.CHAOS
+	Save.meta["party_ended"] = []
+	Save.data["lives"] = (Save.data["lives"] as Array).filter(func(l): return String(l["being"]) != partner)
+	if Save.meta.has("gear"):
+		(Save.meta["gear"] as Dictionary).erase(partner)
+	await _fresh(bot)
+	return keep
+
+
+## Back to one hero: the mode and the ended partners as they were, and the partner's life of the test gone.
+static func _solo(bot, keep: Array) -> void:
+	var partner: String = String(bot.main._partner_of("knight"))
+	Save.settings["mode"] = keep[0]
+	Save.meta["party_ended"] = keep[1]
+	Save.data["lives"] = (Save.data["lives"] as Array).filter(func(l): return String(l["being"]) != partner)
+	if Save.meta.has("gear"):
+		(Save.meta["gear"] as Dictionary).erase(partner)
+
+
+## The well's screen: what its Rest and Patch say and do, as the player sees them. Its buttons by their first word.
+static func _well_buttons(bot) -> Dictionary:
+	var out := {}
+	for b in bot.main.modals[-1].find_children("*", "Button", true, false):
+		var word: String = String((b as Button).text).split(" ")[0]
+		if word == "Rest" or word == "Patch":
+			out[word] = b
+	return out
+
+
+## The well's words follow the armour: with everything whole the Rest promises no patch and Patch says all is whole;
+## with a piece worn the Rest promises one, its toast names the piece it patched, and when that made everything
+## whole the Patch button says so and is off.
+static func well_words(bot) -> void:
+	var t := "well_words"
+	var hero: Hero = await _fresh(bot)
+	var main = bot.main
+	main.open_well(hero, main.level)
+	await bot._frames(2)
+	var b: Dictionary = _well_buttons(bot)
+	var whole := [String(b["Rest"].text), String(b["Patch"].text), bool(b["Patch"].disabled)]
+	main.close_all()
+	await bot._frames(2)
+	hero.gear["chest"]["dur"][0] = 120.0          # 120 of 130: the only piece worn, and a rest makes it whole
+	hero.gear_changed()
+	main.open_well(hero, main.level)
+	await bot._frames(2)
+	b = _well_buttons(bot)
+	var worn_rest: String = String(b["Rest"].text)
+	(main.hud._toasts as Array).clear()
+	(b["Rest"] as Button).pressed.emit()
+	await bot._frames(2)
+	var said: Array = (main.hud._toasts as Array).map(func(x): return String(x[0]))
+	var after := [String(b["Patch"].text), bool(b["Patch"].disabled)]
+	main.close_all()
+	await bot._frames(2)
+	# the words written out
+	var plain := "Rest  ·  refill health and flasks (once per visit)"
+	var promise := "Rest  ·  refill health and flasks, patch the worst armour (once per visit)"
+	var all_whole := "Patch armour  ·  everything you wear is whole"
+	var good: bool = whole == [plain, all_whole, true] and worn_rest == promise \
+		and said.has("Rested. Ashen Cuirass patched.") and after == [all_whole, true]
+	_ok(bot, t, good, ("all whole: Rest '%s', Patch '%s' (off %s); the cuirass at 120 of 130: Rest '%s'; after the"
+		+ " rest the toasts %s (want 'Rested. Ashen Cuirass patched.'), Patch '%s' (off %s)") % [whole[0], whole[1],
+			whole[2], worn_rest, str(said), after[0], after[1]])
+
+
+## In Chaos the well's Rest rests the partner too: its worst piece is patched and named.
+static func partner_rest(bot) -> void:
+	var t := "partner_rest"
+	var keep: Array = await _paired(bot)
+	var main = bot.main
+	var hero: Hero = main.hero
+	var p = main.companion
+	if p == null or not is_instance_valid(p):
+		_solo(bot, keep)
+		_ok(bot, t, false, "no partner woke beside the Knight in Chaos")
+		return
+	p.gear["chest"]["dur"][0] = Gear.dur_max("chest", 1) * 0.1          # 13 of 130
+	p.gear_changed()
+	var piece: String = Gear.worn_name(p.being, p.gear, "chest")
+	main.open_well(hero, main.level)
+	await bot._frames(2)
+	(main.hud._toasts as Array).clear()
+	(_well_buttons(bot)["Rest"] as Button).pressed.emit()
+	await bot._frames(2)
+	var said: Array = (main.hud._toasts as Array).map(func(x): return String(x[0]))
+	var chest: float = Gear.dur(p.gear, "chest")
+	main.close_all()
+	await bot._frames(2)
+	_solo(bot, keep)
+	# the rule's own numbers, written out: 13 + half of 130 = 78
+	var want := "Rested. %s patched." % piece
+	_ok(bot, t, absf(chest - 78.0) < 0.001 and said.has(want), ("the partner (%s) with its chest at 13 of 130: after"
+		+ " the well's Rest %.1f (78); the toasts %s (want \"%s\")") % [p.being, chest, str(said), want])
+
+
+## In Chaos the town's toast names the partner's broken piece too, not only the lead's.
+static func chaos_toast(bot) -> void:
+	var t := "chaos_toast"
+	var keep: Array = await _paired(bot)
+	var main = bot.main
+	var p = main.companion
+	if p == null or not is_instance_valid(p):
+		_solo(bot, keep)
+		_ok(bot, t, false, "no partner woke beside the Knight in Chaos")
+		return
+	var partner: String = String(p.being)
+	var st: Dictionary = Gear.state(partner)
+	st["limbs"]["dur"][0] = 0.0
+	# the words written out: the Nightfox's first-form claws give +6% damage
+	var want := "Moonsteel Claws are broken: what they gave (+6% damage) is gone until the Armourer mends them."
+	(main.hud._toasts as Array).clear()
+	await main.enter_hub(false)
+	await bot._frames(2)
+	var said: Array = (main.hud._toasts as Array).map(func(x): return String(x[0]))
+	var named: Array = said.filter(func(s): return String(s).contains(Gear.worn_name(partner, st, "limbs")))
+	_solo(bot, keep)
+	_ok(bot, t, partner == "nightfox" and named == [want], ("Chaos, the lead whole and the partner (%s) with its %s"
+		+ " broken: the toasts %s; want one, \"%s\"") % [partner, Gear.worn_name(partner, st, "limbs"), str(said), want])

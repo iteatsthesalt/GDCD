@@ -60,8 +60,9 @@ const ENCOUNTER := {"base": 3.0, "per_level": 1.0, "per_dist": 1.2, "dist_cap": 
 
 ## Armour upkeep (Gear.take_blow, Gear.rise_patch, Hero._gear_soak, Save.begin_life). The wear of a blow on a floor
 ## of level n is × 1 / (1 + wear_depth × (n - 1)), the inverse of FOE_SCALE's dmg_per_level, so a piece lasts about
-## as many blows on every floor (1 in the town, of level 1). A being that rises again finds every broken piece it
-## wears put back together at rise_patch of its durability.
+## as many blows on every floor (1 in the town, of level 1). wear_depth is its own copy of that number: change it
+## together with FOE_SCALE's dmg_per_level, or a piece no longer lasts as many blows deeper down. A being that rises
+## again finds every broken piece it wears put back together at rise_patch of its durability.
 const UPKEEP := {"rise_patch": 0.3, "wear_depth": 0.13}
 
 ## Each foe of the packs and the fills by its part in a fight: fodder dies in a blow or two, the line holds you,
