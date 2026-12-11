@@ -51,7 +51,8 @@ const SWORD := {"mult": 1.35, "chance": 0.35, "luck": 0.07, "sure_after": 2, "wa
 ## max_foes in the room. Brute packs (ROLES) are held back below brute_until: from brute_from on, the first room of a
 ## floor at dist brute_dist or more rolls brute_chance once, and on success takes a brute pack of threat up to
 ## brute_over × its budget. Below brute_from there are no brutes. floor_share is the least share of its budget a
-## room holds (the tests hold the rooms to it).
+## room holds, but for a room held at max_foes (BalanceRules' budget_rooms reads it and holds every floor of cycles 0
+## and 1 to it).
 const ENCOUNTER := {"base": 3.0, "per_level": 1.0, "per_dist": 1.2, "dist_cap": 4, "over": 1.15,
 	"floor_share": 0.6, "brute_from": 2, "brute_until": 4, "brute_dist": 3, "brute_chance": 0.5, "brute_over":
 	1.25, "chaos_mode": 0.3, "chaos_point": 0.1, "max_foes": 12, "fill": {"mine": "goblin", "cata": "imp",

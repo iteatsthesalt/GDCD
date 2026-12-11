@@ -69,6 +69,10 @@ src/core/Tune.gd|balancerules|budget_rooms||s/"over": 1\.15,/"over": 9.0,/
 src/world/Dungeon.gd|balancerules|budget_rooms||s/while foes.size() < int(e\["max_foes"\]) and /while false and /
 # brute packs are held back below brute_until (level 4), but for the one roll a floor
 src/world/Dungeon.gd|balancerules|brute_once||s/bool = level_n >= int(e\["brute_until"\])/bool = true/
+# budget_rooms holds rooms to Tune.ENCOUNTER's floor_share (0.6), read from Tune: raised, the same rooms fall under
+src/core/Tune.gd|balancerules|budget_rooms||s/"floor_share": 0\.6,/"floor_share": 0.95,/
+# every pack within the budget is a candidate (a pack left out, here those with a Gearblade, is never chosen)
+src/world/Dungeon.gd|balancerules|no_dead_packs||s/(e\["over"\]) \* budget:$/(e["over"]) * budget and not p.has("gearblade"):/
 # the one brute roll of a floor of level 2 or 3 does bring a brute room on some floors
 src/world/Dungeon.gd|balancerules|brute_once||s/if gen\.randf() < float(e\["brute_chance"\]):/if false:/
 # every foe of the packs and the fills has a role

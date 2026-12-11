@@ -155,8 +155,11 @@ already here, with that kind's clips carried onto its own skeleton:
 It takes one pack of its biome whose threat is at most 1.15 × the budget, drawn with weight equal to its threat (the
 cheapest pack when none fits). Then the biome's fill foe joins (a Goblin Scout in the mines, a Cinder Imp in the
 ossuary, a slime in the roots) while the room's threat stays within the budget, up to 12 foes. So a room holds 0.6
-to 1.15 of its budget. The plan comes from the floor's own seed (the world seed, the floor and the cycle), so every
-life meets the same rooms. The boss, the well's champion, the den's crabs and floor 0's first rooms (two goblins)
+to 1.15 of its budget, with three exceptions: the brute room (below) goes up to 1.25, a room given the cheapest pack
+because none fits can go over 1.15, and a room held at the 12-foe cap can fall under 0.6. That last happens on the
+late cycles' deep floors and in the deep Dive, and it is accepted: twelve foes is the most a room holds. The plan
+comes from the floor's own seed (the world seed, the floor and the cycle), so lives at the same Chaos and in the same
+mode meet the same rooms; Chaos and the mode change the budget, and so the packs. The boss, the well's champion, the den's crabs and floor 0's first rooms (two goblins)
 are not budgeted.
 
 **Roles** (`Tune.ROLES`). Each foe of the packs is fodder (goblin, slime, bat, imp, Mosscap), ranged (slinger,

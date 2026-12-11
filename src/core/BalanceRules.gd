@@ -35,8 +35,8 @@ extends RefCounted
 ##
 ## The rooms' budgets (Tune.ENCOUNTER, Tune.ROLES; Dungeon.pack_threat, Dungeon.room_budget, Dungeon.plan_rooms),
 ## each over the room dists [1, 1, 2, 2, 3, 3, 4, 4] and 200 seeds:
-##   budget_rooms        every floor of cycles 0 and 1, Normal: a room's threat is 0.6 to 1.15 × its budget (1.25 ×
-##                       for the brute room of a floor of level 2 or 3)
+##   budget_rooms        every floor of cycles 0 and 1, Normal: a room's threat is floor_share (0.6) to 1.15 × its
+##                       budget (1.25 × for the brute room of a floor of level 2 or 3)
 ##   brute_once          level 1: no brute room; levels 2 and 3: at most one a floor, and the mine at level 2 has one
 ##                       on some floors
 ##   no_dead_packs       every pack of every biome is chosen on some floor of its biome in cycles 0 and 1
@@ -697,6 +697,8 @@ static func budget_rooms(bot) -> void:
 	if _budget_lacks(bot, t):
 		return
 	var d = _dungeon()
+	# the least share of its budget a room holds: Tune.ENCOUNTER's floor_share (0.6)
+	var share: float = float(_tune("ENCOUNTER").get("floor_share", 0.0))
 	var hi := 0.0
 	var lo := 99.0
 	var rooms := 0
@@ -711,17 +713,18 @@ static func budget_rooms(bot) -> void:
 				var budget: float = d.room_budget(f[1], _DISTS[i], false, 0.0)
 				var r: float = d.pack_threat(plans[i]) / budget
 				# the rule's own numbers, written out: at most 1.15 × the budget (1.25 × for the one brute room of a
-				# floor of level 2 or 3), at least 0.6 × it
+				# floor of level 2 or 3); at least floor_share × it
 				var top: float = 1.25 if f[1] < 4 and _brute(plans[i]) else 1.15
 				rooms += 1
 				hi = maxf(hi, r)
 				lo = minf(lo, r)
-				if (r > top + 0.0001 or r < 0.6 - 0.0001) and bad.size() < 3:
+				if (r > top + 0.0001 or r < share - 0.0001) and bad.size() < 3:
 					bad.append("%s level %d dist %d: %s, %.2f × its budget %.2f" % [f[2], f[1], _DISTS[i],
 						str(plans[i]), r, budget])
-	_ok(bot, t, bad.is_empty() and rooms == _floors().size() * _SEEDS * _DISTS.size(), ("%d rooms of the floors"
-		+ " of cycles 0 and 1, Normal, %d seeds: threat from %.2f to %.2f × the budget (0.6 to 1.15, 1.25 for a"
-		+ " brute room below level 4)%s") % [rooms, _SEEDS, lo, hi, "" if bad.is_empty() else "; " + "; ".join(bad)])
+	_ok(bot, t, bad.is_empty() and share > 0.0 and rooms == _floors().size() * _SEEDS * _DISTS.size(), ("%d rooms"
+		+ " of the floors of cycles 0 and 1, Normal, %d seeds: threat from %.2f to %.2f × the budget (%.2f to 1.15,"
+		+ " 1.25 for a brute room below level 4)%s") % [rooms, _SEEDS, lo, hi, share, "" if bad.is_empty() else "; "
+			+ "; ".join(bad)])
 
 
 static func brute_once(bot) -> void:
