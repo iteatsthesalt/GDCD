@@ -26,6 +26,9 @@ src/core/Main.gd|fightrules|title_wins_sinkhole||s/^\tif level == null or level\
 src/actors/Hero.gd|fightrules|calm_after_death||s/^\t\tG\.main\.post\.calm()$/\t\tpass/
 # a pit's corpse writes what it drains into the pit's record; a hero held over a pit falls; the fall stops
 src/actors/Enemy.gd|fightrules|corpse_keeps_drain||s/^\t\t\t\t\tget_meta("pit")\["embers"\] = held_embers$/\t\t\t\t\tpass/
+# a pit's corpse is never stronger than a Chaos Lord fed to its cap (its health, then its damage, let past the cap)
+src/actors/Enemy.gd|fightrules|corpse_bounded||s/^\t\thp_mult \*= minf(1\.0 + held_embers/\t\thp_mult *= maxf(1.0 + held_embers/
+src/actors/Enemy.gd|fightrules|corpse_bounded||s/^\t\tdmg_mult \*= minf(1\.0 + held_embers/\t\tdmg_mult *= maxf(1.0 + held_embers/
 src/actors/Hero.gd|fightrules|held_over_pit||s/^\t\t_pit_check()          # held does not hold you up.*$/\t\tpass/
 src/actors/Hero.gd|fightrules|held_over_pit:fall_ends||s/^\t\tif state_t > 1\.5:$/\t\tif false:/
 # the Chaos party: the lead stays the lead through a swap (and a Continue of its partner); a partner that has

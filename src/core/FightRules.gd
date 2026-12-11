@@ -4,12 +4,14 @@ extends RefCounted
 ## that does not burn through a dodge. Then bosses, time and the screen: a boss's death holds its slow motion, its
 ## killing blow changes no phase while damage over time does, Leave to title wins over a fall through the sinkhole,
 ## and the last hero's death takes its screen effects with it. Then pits: a pit's corpse writes what it drains from
-## you into the pit's record, a hero held over a pit falls, and the fall stops out of sight. Then the Chaos party:
+## you into the pit's record, a pit's corpse is never stronger than a Chaos Lord fed to its cap, a hero held over a pit falls, and the fall stops out of sight. Then the Chaos party:
 ## its lead stays through a swap, a partner that has ended stays ended, a partner woken takes the lead's Chaos and
 ## Luck and not the next life's, an old save gets the old pair; and the bot's pose check waits for a place to be
 ## built. Last, a menu that pauses the game stops the world under it: on a floor (a foe, a shot, a burn, the hero,
 ## the floor's clock), in the town, and under every menu that pauses. Each prints one
 ## "FIGHT TEST <name>: ... -> ok" line (or FAILED); see AutoBot's scene "fightrules" and tools/ci/fight_test.sh. No class_name: AutoBot loads it by its path.
+
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
 
 static var failed := 0
 static var ran := 0
@@ -453,6 +455,39 @@ static func corpse_keeps_drain(bot) -> void:
 	_ok(bot, "corpse_keeps_drain", near and kept == drunk and drunk > 50 and kept + carried == 450,
 		"a corpse holding 50, a hero with 400 by it for 3 s (near all along=%s): record %d, corpse %d, hero %d"
 		% [near, kept, drunk, carried])
+
+
+# --- 11b. a pit's corpse is never stronger than a Chaos Lord fed to its cap (Tune.LORD) ----------------------------
+## The body of a level-20 life that fell carrying 2,218 embers (play log jump_n208, 11 December) rose on the Fall at
+## ×14.4 health and ×5.4 damage and killed the next four lives, each a level-1 Nightfox of 100 health, in a blow or
+## two. A small corpse keeps its own numbers; a rich one stops at the fed lord's ×3.4 health and ×1.5 damage.
+static func corpse_bounded(bot) -> void:
+	await _fresh(bot)
+	var lvl: Dungeon = bot.main.level
+	var pos := lvl.random_open_near(bot.main.hero.global_position + Vector3(0, 0, 12.0), 2.0)
+	var got := {}
+	for k in [["plain", 0, 1], ["small", 100, 3], ["rich", 2218, 20]]:
+		var pit := {"floor": lvl.floor_index, "x": pos.x, "z": pos.z, "being": "nightfox", "name": "Test I",
+			"level": k[2], "embers": k[1]}
+		var e: Enemy = lvl.spawn_enemy("corpse", pos, {"room": lvl.room_at(pos), "corpse": pit,
+			"model": G.BEINGS["nightfox"]["model"]})
+		got[k[0]] = [e.max_hp, e.base_dmg]
+		lvl.enemies.erase(e)
+		e.queue_free()
+	var hp0: float = got["plain"][0]
+	var dmg0: float = got["plain"][1]
+	var lt: Dictionary = Tune.LORD
+	var hp_top: float = float(lt["hp_base"]) + float(lt["hp_fed"]) * float(lt["fed_cap"])
+	var dmg_top: float = float(lt["dmg_base"]) + float(lt["dmg_fed"]) * float(lt["fed_cap"])
+	var small_hp: float = got["small"][0] / hp0
+	var small_dmg: float = got["small"][1] / dmg0
+	var rich_hp: float = got["rich"][0] / hp0
+	var rich_dmg: float = got["rich"][1] / dmg0
+	var good := absf(small_hp - 1.74) < 0.01 and absf(small_dmg - 1.2) < 0.01 \
+		and rich_hp <= hp_top + 0.001 and rich_dmg <= dmg_top + 0.001 and rich_hp > 3.0
+	_ok(bot, "corpse_bounded", good, ("against a corpse of 0 embers at level 1: one of 100 at level 3 has health"
+		+ " ×%.2f (want 1.74), damage ×%.2f (want 1.20); one of 2,218 at level 20 has health ×%.2f, damage ×%.2f"
+		+ " (want at most the fed lord's ×%.2f and ×%.2f)") % [small_hp, small_dmg, rich_hp, rich_dmg, hp_top, dmg_top])
 
 
 ## The first pit cell of the floor, as a point at its middle (Dungeon's cells are 4 m), or Vector3.INF if it has none.
@@ -911,7 +946,7 @@ static func all(bot) -> void:
 		"kindled_once_per_life": kindled_once_per_life, "keg_dodged": keg_dodged, "boss_slowmo": boss_slowmo,
 		"boss_slowmo_heavy": boss_slowmo_heavy,
 		"phase_not_on_kill": phase_not_on_kill, "phase_on_dot": phase_on_dot, "title_wins_sinkhole": title_wins_sinkhole,
-		"calm_after_death": calm_after_death, "corpse_keeps_drain": corpse_keeps_drain, "held_over_pit": held_over_pit,
+		"calm_after_death": calm_after_death, "corpse_keeps_drain": corpse_keeps_drain, "corpse_bounded": corpse_bounded, "held_over_pit": held_over_pit,
 		"party_keeps_lead": party_keeps_lead, "partner_stays_ended": partner_stays_ended,
 		"partner_keeps_next": partner_keeps_next, "party_old_save": party_old_save,
 		"party_lead_through_board": party_lead_through_board,

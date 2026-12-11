@@ -29,7 +29,8 @@ const FOE_SCALE := {"hp_per_level": 0.25, "dmg_per_level": 0.13, "xp_per_level":
 ##   size    × scale, experience × xp
 ## A lord born of an elite keeps the affix and takes none of the elite's multipliers. In the session where it kills,
 ## the foe is crowned where it stands: its health × crown_hp, or × crown_hp_elite for an elite (which already has the
-## elite's ×2.2).
+## elite's ×2.2). A pit's corpse (Enemy.setup) is never stronger than a lord fed to fed_cap: its health and damage
+## multipliers stop at hp_base + hp_fed × fed_cap and dmg_base + dmg_fed × fed_cap.
 const LORD := {"max_per_floor": 2, "hp_base": 2.2, "hp_fed": 0.6, "dmg_base": 1.3, "dmg_fed": 0.1,
 	"fed_per": 500.0, "fed_cap": 2.0, "crown_hp": 1.5, "crown_hp_elite": 1.25, "scale": 1.25, "xp": 5.0}
 

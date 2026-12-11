@@ -51,6 +51,13 @@ it. (`Level._init`, `Main.on_hero_death`)
   room of its own while there are rooms enough; the map marks a lord's room with a red dot, found or not, and
   entering a floor names its lords in one line ("... and ... wait in Gloomvein Mines."). The numbers
   are `Tune.LORD`. (`Save.crown_or_feed`, `Save.govern_lords`, `Dungeon.lord_fate`, `Enemy.setup`, `Enemy.crown`)
+* **A fall leaves a pit, and your body rises over it.** "What was <name>" holds the embers you carried, to be fought
+  for: its health ×(1 + embers/200 + 0.12 × (level − 1)) and its damage ×(1 + embers/500), on top of what its floor's
+  level gives the foe, but never more than a Chaos Lord fed to its cap (×3.4 health, ×1.5 damage, `Tune.LORD`). It
+  drinks the embers of a hero within 7.5 m, keeps what it drinks and what it takes from a life it kills, and gives
+  them all back when it falls. Without the cap the body of a level-20 life that fell with 2,218 embers rose on the
+  Fall at ×14.4 health and ×5.4 damage and killed the next four lives (a level-1 Nightfox has 100 health) in a blow
+  or two each. (`Dungeon.hero_fell`, `Dungeon._world_memory`, `Enemy.setup`, `Enemy._affix_tick`)
 
 ## Numbers
 

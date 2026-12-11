@@ -485,8 +485,12 @@ func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 		var c: Dictionary = opts["corpse"]
 		held_embers = int(c.get("embers", 0))
 		display_name = "What was %s" % String(c.get("name", "someone"))
-		hp_mult *= 1.0 + held_embers / 200.0 + 0.12 * (int(c.get("level", 1)) - 1)
-		dmg_mult *= 1.0 + held_embers / 500.0
+		# never stronger than a Chaos Lord fed to its cap: a rich life's body on an early floor is a fight for
+		# the embers, not a wall that kills every new life on its way down
+		var lc: Dictionary = Tune.LORD
+		hp_mult *= minf(1.0 + held_embers / 200.0 + 0.12 * (int(c.get("level", 1)) - 1),
+			float(lc["hp_base"]) + float(lc["hp_fed"]) * float(lc["fed_cap"]))
+		dmg_mult *= minf(1.0 + held_embers / 500.0, float(lc["dmg_base"]) + float(lc["dmg_fed"]) * float(lc["fed_cap"]))
 	max_hp = float(def["hp"]) * hp_mult
 	phases = (def.get("phases", []) as Array).duplicate()
 	# the Pit Warden waits for the Emberbrand: against a hero without it he is weaker, and his meteors come later
