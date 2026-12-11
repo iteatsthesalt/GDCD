@@ -862,3 +862,11 @@ Answers the controller's scope item 4 and audit P5's "retune from measured runs"
   added by one task.
 - **Counts:** `FIGHT TEST all` 5, 10, 13, 18; its mutants 6, 11, 14, 19. `BALANCE TEST all` 1, 8, 11, 17, 22,
   27, 32. `REPORT TEST all` 22. `SELF TEST all` 4. If a task's suite runs another number, its report says why.
+
+## Closing note (11 December 2026)
+
+Done: all thirteen tasks, and three added (5b the world stops under a pausing menu; 12b the Crimson Ascendant's
+own tune; 13b a pit's corpse capped at a fed lord's strength). Final whole-branch review: nothing above minor.
+`BATTERY full` ok on the merged head; the balance gate ok on four of five campaigns (the fifth found the corpse
+loop, fixed by 13b). What was set aside: `docs/reviews_2026-12-10/deferred.md`. The log: `AI_HANDOFF.md`, 10–11
+December.

@@ -120,12 +120,8 @@ time: two ran it out of memory.
 
 ## In progress
 
-- **Claude, cloud session, 10 December 2026.** Branch `claude/balance-and-fixes`. The plan is
-  `docs/plans_2026-12-10/balance_and_fixes.md`: thirteen tasks from the owner's "Implement more advanced
-  balanced systems. Upgrade, improve, fix bugs", built on the bug hunt and the balance audit in
-  `docs/reviews_2026-12-10/`. Files: most of `src/actors/`, `src/world/Dungeon.gd`, `src/core/Main.gd`,
-  `src/autoload/Save.gd` and `PlayLog.gd`, new `src/core/Tune.gd`, `FightRules.gd`, `BalanceRules.gd`, and new
-  runners in `tools/ci/` (`fight_test.sh`, `balance_test.sh`, `balance_runs.sh`), `tools/playlog_report.py`.
+Nothing is claimed. The balance plan of 10 December was merged into `main` on 11 December (see the log).
+
 - The two plans of 8 December (`claude/lists-game-side`, `claude/lists-tools-side`) were finished,
   tested and merged into `main` on 9 December 2026 (see the log). The branch `claude/lists-game-side-shadow`
   stays, unmerged: "Decisions waiting" 14.
@@ -226,6 +222,12 @@ list is newer.
     points (5.1 to 5.5 of the list of 7 December, left until they have run on Windows), and phase 1's finding
     on the hero's shadow (`Level.gd:159-160`), which waits for the owner ("Decisions waiting" 14).
 
+15. **What the balance plan of 10 December left.** `docs/reviews_2026-12-10/deferred.md` has every point its
+    reviewers set aside. Game findings first: "the fall" still kills 2 or 3 heroes a bot campaign, mostly on
+    F2's pits; armour still ends a long run fully broken; the Crimson Ascendant's cut applies on four floors
+    though only the Ossuary was measured; `death_streak` and `first_life_deepest` sit on their limits, so a
+    slow battery can fail on one unlucky campaign (rerun it before changing a limit).
+
 ## Decisions waiting for the owner
 
 1. Delete the leftover test copy in the cloud workspace (`/home/claude/accept`, 7.8 GB). It blocks "Next up"
@@ -236,7 +238,7 @@ list is newer.
    `iteatsthesalt/GDCD`. It is public, and so are the owner's models on its branch `models`. Whether it stays
    public is the owner's to say.
 4. Which line is the real one, cloud or PC. Recommended: the PC line, with the cloud line's work merged in.
-5. The Pit Warden: keep him or soften him. Every death of the test bot since the lunge fix is to him.
+5. The Pit Warden: keep him or soften him. (Since 10 December he is softer while the hero has no Emberbrand; with it, he is as before.) Every death of the test bot since the lunge fix is to him.
 6. Agent credits on Meshy are spent only on the owner's word.
 7. Godot 4.8: stay on 4.7.2 until a build ships.
 8. How the Knight shows what he forges. Since 6 December he is in plate of his own and none of his set's pieces
@@ -273,6 +275,81 @@ list is newer.
     rule that `main` now has), so taking it means building it again on `main`, about an hour.
 
 ## Log
+
+### 10–11 December 2026 · Claude, cloud session · `main` (balance and fixes)
+
+The owner asked: "Implement more advanced balanced systems. Upgrade, improve, fix bugs, think of ways to make it
+better". The plan is `docs/plans_2026-12-10/balance_and_fixes.md`, built on two audits written first,
+`docs/reviews_2026-12-10/bughunt.md` and `balance.md`. Thirteen tasks, and three added on the way (5b, 12b and 13b).
+Each task was built test-first by one agent and read by a second; then one review of the whole branch, which
+found nothing above minor, so there was no wave of fixes. All of it on Opus 5.5 (re-reads of fix rounds on
+Sonnet). Several restarts of the cloud machine lost nothing.
+
+**Commits** on `main`, on top of `5eb55e8`, by task (`git log 5eb55e8..main --no-merges`):
+
+1. *The hero's damage taken in the right order* (`cffa9e5`): bug hunt I1, I5, M1, M7. New
+   `src/core/FightRules.gd` (scene `fightrules`) and `tools/ci/fight_test.sh` with its mutants.
+2. *Bosses, time and the screen* (`f41646f`, `0d6dcf6`): a boss's death slow motion holds against hit-stop and
+   other slow motion; the killing blow starts no new phase; leaving to the title during a sinkhole is safe;
+   screen effects are cleared.
+3. *Pits and falls* (`8a5351b`): a corpse's drain is saved, a held hero falls, a fall stops after 1.5 s.
+4. *The Chaos party keeps its lead* (`b021235`, `2f97d69`): an ended partner stays ended; the pose check waits.
+5. *The play log measures balance; `src/core/Tune.gd` begins* (`00f478c`, `291efe8`): floor exits (with depth in
+   the Dive), broken gear, spending, lords crowned, rests, damage dealt and every heal. New `BalanceRules.gd`
+   and `tools/ci/balance_test.sh`.
+   5b (added). *The world stops under a menu that pauses the game* (`a19999a`): sixteen menus ran the world
+   underneath; the death screen now waits for a fall.
+6. *The balance gate* (`07d6b2d`, `ea02a2a`): `tools/playlog_report.py` has a Balance section and `--gate`;
+   `tools/ci/balance_runs.sh` plays bot campaigns and judges them against `tools/ci/balance_limits.txt`.
+7. *The Chaos Lord governor* (`4dd3d8c`, `5f41d27`): at most two lords a floor, no champion or boss lords, a
+   lord's strength from `Tune.LORD`. "Decisions waiting" 12 is settled by it.
+   (`a398cb1`: the load suite's wake mutant applies again; its line had been split.)
+8. *The Emberbrand comes back* (`25d722e`, `76f167e`): a lost sword returns stronger after dry floors; the Pit
+   Warden is softer (×0.75 health, phase at 35%) only while the hero has no sword. Touches "Decisions
+   waiting" 5 without settling it.
+9. *Rooms by budget, foes by role* (`dde889d`, `fac7451`): each room's foes are bought from a budget by level
+   and distance, at most 12; `Tune.ENCOUNTER` and `Tune.ROLES`. Load probe after it: town 17,359,281 triangles,
+   nave 1,482 MB at most.
+10. *Armour a player keeps up* (`c1d22a1`, `9d8f9f9`): wear by depth, the well's rest patches a piece and says
+    which, a new life starts at 30%, the forge's spending, toasts in plain words.
+11. *Deaths you can read, and Ashen Mercy* (`564b7cb`, `2559ca9`): the hero's own hazards do half and cannot
+    kill; every death names its cause ("burns from the Horned Skull"); a streak of early deaths earns a little
+    help, which ends with the streak and never applies in the Dive.
+12. *Every mark works on everyone; the Nightfox's own tune* (`779f3b8`, `acd6e3b`): Fractured and Withered on
+    every being; Nightfox health 100, dodge 0.48, lifesteal 2.0. `docs/EFFECTS.md` regenerated.
+    12b (added). *The Crimson Ascendant* (`2c6b788`, `de2eceb`, `5ae1517`): he killed 8 and 7 heroes a campaign
+    and broke the gate's "top killer" limit; his own row in `Tune.CHAMPION` (×0.8 health, ×0.85 damage).
+    Deaths to him after: 2, 3 and 1. The test `crimson_duel` fights 24 duels and wants 14 or more lived.
+13. *The gate's limits, measured* (`75f48b1`, and the 0.44 in `de2eceb`): three bot campaigns on the finished
+    game, every limit ok on all three; the game of 10 December fails 5 of 8. The table is in `docs/DESIGN.md`,
+    "The balance gate".
+
+    13b (added). *A pit's corpse is never stronger than a fed Chaos Lord* (`3cc7e4a`, `3eaec6a`): the closing
+    campaign found a death loop. A level-20 hero who fell into floor 0's pit with 2,218 embers rose as a corpse
+    at ×14 health and ×5 damage, and killed four fresh heroes in a row. The corpse's strength now stops at a
+    fully fed lord's (×3.4, ×1.5) as it rises, and still holds every ember. New tests `corpse_bounded` and
+    `corpse_duel` (a level-1 hero won 24 of 24 against the capped corpse; 8 to 16 against the old one).
+
+**Tests at the close**, on `3eaec6a`: `BALANCE TEST all: 49 run, 0 failed -> ok`, `BALANCE TEST mutants: 100 of
+100 killed -> ok`, `FIGHT TEST all: 24 run`, mutants 31 of 31; the gate ok on five campaigns (passes 1, 2, 3 and
+5; pass 4, before 13b, failed on the corpse loop) and FAILED on the old game, `BATTERY full: 33 parts` -> `BATTERY ok`.
+
+**Decisions made** (each with its cost if wrong):
+- Tasks 5b, 12b and 13b were added: the pause bug was found during task 5, the Ascendant stopped task 13's
+  first run, and the corpse loop failed the closing campaign. No limit was loosened to pass. Cost: three
+  tasks the plan did not name.
+- `death_streak` (2) and `first_life_deepest` (3) sat exactly on their limits in pass 5. Cost: an unlucky
+  campaign (a Pit Warden death on a first life) fails the slow battery and needs a rerun.
+- The gate's limits are the worse pass plus a margin, never above the audit's provisional limit;
+  `later_deaths_shallow` is taken from all three passes (0.33 + 0.10, rounded up to 0.44). Cost: a game whose
+  shallow deaths creep up to 0.44 passes.
+- `crimson_duel` passes at 14 of 24. Cost: a rare false fail on an unlucky run.
+- The Ascendant's cut applies wherever he guards a well (four floors), though only the Ossuary was argued for.
+  Cost: he may be too soft deeper down; the gate did not see it.
+
+**Left**: every point the reviews set aside is in `docs/reviews_2026-12-10/deferred.md`. Two are game
+findings, not polish: "the fall" still kills 2–3 heroes a campaign, mostly on F2; and armour still ends a long
+run fully broken.
 
 ### 9 December 2026, later · Claude, cloud session · `main` (the lists, the tools' side)
 
