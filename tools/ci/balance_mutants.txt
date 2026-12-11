@@ -41,3 +41,19 @@ src/core/Main.gd|balancerules|lord_marked||s/"wait" if lords.size() > 1 else "wa
 src/world/Dungeon.gd|balancerules|feed_named||s/% \[killer.display_name,/% [killer.type_id,/
 # the governor removes records by identity, not by value
 src/autoload/Save.gd|balancerules|twin_lords_merged||s/is_same(g, l)/g == l/
+# the Emberbrand's damage is Tune.SWORD's mult (×1.35, not the old ×1.6)
+src/core/Tune.gd|balancerules|sword_ratio||s/"mult": 1\.35,/"mult": 1.6,/
+# the lost sword waits on the floor where it was lost
+src/world/Dungeon.gd|balancerules|sword_here||s/if floor_i == int(weapon\.get("floor", -9)):/if false:/
+# a record without a floor of its own names none (not floor 0)
+src/world/Dungeon.gd|balancerules|sword_here||s/weapon\.get("floor", -9)/weapon.get("floor", 0)/
+# it is sure after Tune.SWORD's two dry floors (not five)
+src/core/Tune.gd|balancerules|sword_here||s/"sure_after": 2,/"sure_after": 5,/
+# each point of Luck adds its share to the chance
+src/world/Dungeon.gd|balancerules|sword_here||s/ + luck \* float(s\["luck"\])//
+# the Warden made for a hero without the sword is weaker
+src/actors/Enemy.gd|balancerules|warden_gate||s/if id == "warden" and not _hero_armed():/if false:/
+# the weaker Warden wakes at his full strength when a living hero has drawn the sword since
+src/actors/Enemy.gd|balancerules|warden_wakes_armed||s/if bar_note != "" and type_id/if false and type_id/
+# while his floor is built, before any hero has come in, the life about to enter says whether it holds the sword
+src/actors/Enemy.gd|balancerules|warden_floor_built||s/return G\.main != null and bool(/return false and bool(/

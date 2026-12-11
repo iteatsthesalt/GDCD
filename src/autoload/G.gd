@@ -24,19 +24,19 @@ const BEINGS := {
 	# as the Knight has always been. He is in plate of his own: see GearRig.
 	"knight": {
 		"title": "The Ashen Knight", "name": "Aldric", "kind": "Human", "model": "user_claude_hero", "height": 1.85,
-		"hp": 130.0, "stamina": 100.0, "dmg": 17.0, "speed": 5.4, "crit": 0.05, "color": Color(1.0, 0.6, 0.25),
+		"hp": 130.0, "stamina": 100.0, "dmg": 18.7, "speed": 5.4, "crit": 0.05, "color": Color(1.0, 0.6, 0.25),
 		"blurb": "Steel, patience and a heavy arm. Hits hard, shrugs off blows, tires slowly.",
 		"special": "Cleaving Arc", "special_desc": "Heavy attack sweeps a wide arc and staggers.",
 	},
 	"nightfox": {
 		"title": "The Nightfox", "name": "Sable", "kind": "Beast", "model": "nightfox",
-		"hp": 90.0, "stamina": 135.0, "dmg": 12.5, "speed": 6.9, "crit": 0.18, "color": Color(0.7, 0.45, 1.0),
+		"hp": 90.0, "stamina": 135.0, "dmg": 13.75, "speed": 6.9, "crit": 0.18, "color": Color(0.7, 0.45, 1.0),
 		"blurb": "Fast, fragile and vicious. Dodges further, strikes twice, crits often.",
 		"special": "Pounce", "special_desc": "Heavy attack lunges through enemies, striking all in the path.",
 	},
 	"unwritten": {
 		"title": "The Unwritten", "name": "Nil", "kind": "Hybrid", "model": "unwritten",
-		"hp": 105.0, "stamina": 115.0, "dmg": 14.0, "speed": 6.0, "crit": 0.08, "color": Color(0.25, 0.95, 0.8),
+		"hp": 105.0, "stamina": 115.0, "dmg": 15.4, "speed": 6.0, "crit": 0.08, "color": Color(0.25, 0.95, 0.8),
 		"blurb": "A body the network left unfinished. Embers cling to it; spores answer it.",
 		"special": "Spore Burst", "special_desc": "Heavy attack bursts spores all around, weakening what it touches.",
 	},

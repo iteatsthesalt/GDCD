@@ -77,6 +77,25 @@ if not lord_ok:
           " holds max_per_floor %s, hp_base %s -> FAILED"
           % tuple(", ".join(x) or "nothing" for x in lord_said + lord_held))
 
+# the Emberbrand of docs/DESIGN.md: its damage in "Numbers", its chance a floor and the dry floors after which it is
+# sure in "Hidden rules", are Tune.SWORD's mult, chance and sure_after
+checked += 1
+WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
+sword_held = [re.findall(r'"%s": ([0-9.]+)' % key, tune) for key in ("mult", "chance", "luck", "sure_after")]
+sword_said = [re.findall(r"\| Emberbrand \| ×([0-9.]+) damage", design),
+              re.findall(r"rolls (\d+)% \+ \d+% per point of Luck", design),
+              re.findall(r"rolls \d+% \+ (\d+)% per point of Luck", design),
+              re.findall(r"guaranteed after (\w+) dry floors", design)]
+sword_ok = all(len(h) == 1 for h in sword_held) and all(len(s) == 1 for s in sword_said) \
+    and float(sword_said[0][0]) == float(sword_held[0][0]) \
+    and [float(s[0]) for s in sword_said[1:3]] == [round(float(h[0]) * 100, 6) for h in sword_held[1:3]] \
+    and WORDS.get(sword_said[3][0], -1) == int(float(sword_held[3][0]))
+if not sword_ok:
+    stale += 1
+    print("DOCS TEST emberbrand: docs/DESIGN.md says ×%s damage, %s%% + %s%% a point of Luck a floor, sure after %s"
+          " dry floors; src/core/Tune.gd's SWORD holds mult %s, chance %s, luck %s, sure_after %s -> FAILED"
+          % tuple(", ".join(x) or "nothing" for x in sword_said + sword_held))
+
 # the asset list is written by tools/make_asset_table.py: every model must have its row
 table = read("docs/ASSETS.md")
 checked += 1

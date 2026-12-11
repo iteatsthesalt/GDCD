@@ -358,14 +358,17 @@ static func phase_on_dot(bot) -> void:
 	var hero: Hero = await _floor_of_warden(bot)
 	var lvl: Level = bot.main.level
 	var w: Enemy = await _warden(bot, hero)
-	w.take_damage(w.max_hp * 0.51, hero, Vector3.ZERO, {"dot": true})
+	# just past his phase line: 50%, or 35% for this hero without the Emberbrand (Tune.SWORD's warden_phase)
+	var dot: float = 1.0 - float(w.phases[0]) + 0.01
+	w.take_damage(w.max_hp * dot, hero, Vector3.ZERO, {"dot": true})
 	var ph := w.phase
 	var left := w.hp / w.max_hp
 	var alive := w.alive
 	lvl.enemies.erase(w)          # it is enraged now: out of the hero's way before the next test
 	w.queue_free()
 	_ok(bot, "phase_on_dot", alive and ph == 1,
-		"the Warden at full health, damage over time of 0.51 of its health: health %.2f, phase=%d at once" % [left, ph])
+		"the Warden at full health, damage over time of %.2f of its health: health %.2f, phase=%d at once"
+		% [dot, left, ph])
 
 
 # --- 9. leaving to the title while falling through the sinkhole stays at the title --------------------------------

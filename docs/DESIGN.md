@@ -24,8 +24,13 @@ it. (`Level._init`, `Main.on_hero_death`)
 * **Every death makes every later life slightly harder to kill.** +0.25% damage resistance per death, added to the
   being's resist, capped only by the overall 80% resist cap. It is never shown anywhere in the game.
   (`Save.end_life`, `Hero.recompute`)
-* **Emberbrand rediscovery.** While it is lost, each floor you enter rolls 16% + 7% per point of Luck to hold it,
-  and it is guaranteed after five dry floors. (`Dungeon._world_memory`)
+* **Emberbrand rediscovery.** While it is lost, it waits on the floor where it was lost; any other floor you enter
+  rolls 35% + 7% per point of Luck to hold it, and it is guaranteed after two dry floors. The numbers are
+  `Tune.SWORD`. (`Dungeon.sword_here`, `Dungeon._world_memory`)
+* **The Pit Warden waits for the Emberbrand.** When he is made for a hero who does not hold it (with his floor, the
+  life about to enter decides), he has ×0.75 health and his one phase change comes at 35% of his health instead of
+  50%; his bar says "The Warden underestimates you." If a hero has drawn the sword by the time he wakes, he wakes at
+  his full strength. (`Enemy.setup`, `Enemy.wake`, `Tune.SWORD`)
 * **Chaos Lords grow, and are governed.** A lord that kills again keeps those embers too. Its health multiplier is
   ×2.2, rising to ×3.4 at 1,000 embers held, and its damage ×1.3 rising to ×1.5, on top of what its floor's level
   gives the foe. A lord born of an elite comes back with the elite's affix and its name, and keeps what the affix
@@ -45,8 +50,8 @@ it. (`Level._init`, `Main.on_hero_death`)
 
 | Thing | Rule | Where |
 |---|---|---|
-| Hero level | +9 health, +7% damage per level; XP to next = 55 × level^1.45 | `Hero.gd` |
-| Emberbrand | ×1.6 damage, burn on hit, lost on death | `Hero.recompute` |
+| Hero level | base damage at level 1: Knight 18.7, Nightfox 13.75, Unwritten 15.4; +9 health, +7% damage per level; XP to next = 55 × level^1.45 | `G.BEINGS`, `Hero.gd` |
+| Emberbrand | ×1.35 damage, burn on hit, lost on death | `Tune.SWORD`, read by `Hero.recompute` |
 | Enemy scaling | health ×(1 + 0.25 per floor level), damage ×(1 + 0.13 per floor level) | `Tune.FOE_SCALE`, read by `Enemy.setup` |
 | Floor levels | 1, 2, 4, 6, 8, 10, +4 per completed cycle | `G.FLOORS`, `Dungeon.setup_floor` |
 | Heat (0–4) | enemy health +50% each, ember gain +10% each | `Tune.FOE_SCALE` (read by `Enemy.setup`), `Hero.recompute` |
@@ -154,7 +159,8 @@ target standing still, and the blow, aimed the other way, missed.
 ## Bosses
 
 * **The Pit Warden** (floor I): slash, three-hit combo, spin, a long judgment line, a leaping slam that leaves fire.
-  At half health it roars, calls goblins and catches fire, and from then on calls down five meteors.
+  At half health it roars, calls goblins and catches fire, and from then on calls down five meteors. Against a hero
+  without the Emberbrand it has three quarters of its health and does all this at 35% (Hidden rules above).
 * **The Red Hierophant** (floor IV): keeps its distance, blinks away when cornered, homing bolts, novas, blood rain,
   a repelling slam, ghosts; after its first phase change, a well that drags everything toward its middle. Two phase
   changes.

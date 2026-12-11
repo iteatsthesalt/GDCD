@@ -21,6 +21,15 @@ extends RefCounted
 ##   lords_apart       as many lords as rooms they may stand in: each stands in a room of its own
 ##   feed_named        a death on a full floor says, in plain words, which foe killed and which lord takes the embers
 ##   twin_lords_merged two copies of one record in an old save: one stays, the other is merged into the strongest
+##
+## The Emberbrand (Tune.SWORD; Hero.recompute, Dungeon.sword_here, Enemy.setup and Enemy.wake):
+##   sword_ratio         the Knight's damage at level 1 is 18.7, ×1.35 with the sword
+##   sword_here          a lost sword waits on the floor where it was lost, surely after two dry floors, else 35% + 7%
+##                       a point of Luck
+##   warden_gate         the Warden made for a hero without the sword: health ×0.75, his phase at 35%, a line on
+##                       his bar
+##   warden_wakes_armed  made weaker, he wakes at full strength once the hero has drawn the sword
+##   warden_floor_built  made with his floor, before the hero comes in: the life about to enter says
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -418,6 +427,124 @@ static func lords_apart(bot) -> void:
 			used.size()])
 
 
+# --- 3. the Emberbrand and the Warden that waits for it: Tune.SWORD --------------------------------------------
+
+static func sword_ratio(bot) -> void:
+	var t := "sword_ratio"
+	var hero: Hero = await _fresh(bot)
+	hero.life["level"] = 1
+	hero.recompute()
+	var bare: float = hero.base_dmg
+	hero.life["weapon"] = true
+	hero.recompute()
+	var armed: float = hero.base_dmg
+	hero.life["weapon"] = false
+	hero.recompute()
+	# the rule's own numbers, written out: the Knight's 18.7 at level 1, ×1.35 with the sword
+	var good: bool = absf(bare - 18.7) < 0.001 and absf(armed / bare - 1.35) < 0.001
+	_ok(bot, t, good, "the Knight at level 1, no star or piece giving damage (%.2f): %.3f without the sword (18.7),"
+		% [float(hero.bonus.get("dmg_pct", 0.0)), bare] + " %.3f with it: ×%.3f (1.35)" % [armed, armed / bare])
+
+
+static func sword_here(bot) -> void:
+	var t := "sword_here"
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	if _missing(bot, t, level, "sword_here"):
+		return
+	var d = level
+	# [the lost sword's record, the floor entered, Luck, the roll, whether it waits there]
+	var cases: Array = [
+		[{"state": "lost", "floor": 3, "misses": 0}, 3, 0.0, 0.99, true],          # the floor where it was lost
+		[{"state": "lost", "floor": 3, "misses": 2}, 5, 0.0, 0.99, true],          # two dry floors: sure
+		[{"state": "lost", "floor": 3, "misses": 1}, 5, 0.0, 0.5, false],          # 0.5 is not under 35%
+		[{"state": "lost", "floor": 3, "misses": 1}, 5, 0.0, 0.3, true],           # 0.3 is
+		[{"state": "lost", "floor": 3, "misses": 0}, 5, 1.0, 0.4, true],           # 35% + 7% of one Luck: 0.42
+		[{"state": "lost", "misses": 0}, 0, 0.0, 0.99, false],                     # an old record: no floor of its own
+	]
+	var said: Array = []
+	var good := true
+	for c in cases:
+		var got: bool = d.sword_here(c[0], c[1], c[2], c[3])
+		good = good and got == c[4]
+		said.append("floor %s, misses %d, entering %d, Luck %.0f, roll %.2f: %s (%s)" % [str(c[0].get("floor", "none")),
+			int(c[0]["misses"]), c[1], c[2], c[3], got, c[4]])
+	_ok(bot, t, good, "; ".join(said))
+
+
+static func warden_gate(bot) -> void:
+	var t := "warden_gate"
+	var hero: Hero = await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var soft := _foe(level, "warden")
+	hero.life["weapon"] = true
+	hero.recompute()
+	var full := _foe(level, "warden")
+	hero.life["weapon"] = false
+	hero.recompute()
+	var r: float = soft.max_hp / full.max_hp
+	var soft_ph = soft.get("phases")
+	var full_ph = full.get("phases")
+	var soft_note = soft.get("bar_note")
+	var full_note = full.get("bar_note")
+	_gone(level, [soft, full])
+	# the rule's own numbers, written out: health ×0.75, the meteors from 35% instead of 50%
+	var good: bool = absf(r - 0.75) < 0.001 and soft_ph == [0.35] and full_ph == [0.5] \
+		and soft_note == "The Warden underestimates you." and full_note == ""
+	_ok(bot, t, good, ("the Warden made for a hero without the Emberbrand: health ×%.3f of his with it (0.75), phases"
+		+ " %s ([0.35]) and %s ([0.5]), the bar's line '%s' and '%s' (only without)") % [r, str(soft_ph), str(full_ph),
+			str(soft_note), str(full_note)])
+
+
+## The Warden is made with his floor, before the hero walks in, and the first floor's hero draws the sword on the way
+## to him: he wakes at his full strength when a living hero then holds it.
+static func warden_wakes_armed(bot) -> void:
+	var t := "warden_wakes_armed"
+	var hero: Hero = await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var w := _foe(level, "warden")
+	var made_hp: float = w.max_hp
+	hero.life["weapon"] = true
+	hero.recompute()
+	var full := _foe(level, "warden")
+	var full_hp: float = full.max_hp
+	_gone(level, [full])
+	w.wake(0.0)
+	var r: float = w.max_hp / full_hp
+	var whole: bool = is_equal_approx(w.hp, w.max_hp)
+	var ph = w.get("phases")
+	var note = w.get("bar_note")
+	hero.life["weapon"] = false
+	hero.recompute()
+	_gone(level, [w])
+	var good: bool = absf(made_hp / full_hp - 0.75) < 0.001 and absf(r - 1.0) < 0.001 and whole and ph == [0.5] \
+		and note == ""
+	_ok(bot, t, good, ("the Warden made while the hero had no sword (health ×%.3f), woken once he drew it:"
+		+ " health ×%.3f of an armed hero's Warden (1.0), unhurt %s, phases %s ([0.5]), the bar's line '%s' ('')")
+		% [made_hp / full_hp, r, whole, str(ph), str(note)])
+
+
+## The Warden as his floor makes him, before any hero has come in: the life about to enter says whether it holds the
+## sword.
+static func warden_floor_built(bot) -> void:
+	var t := "warden_floor_built"
+	var said: Array = []
+	var notes: Array = []
+	for armed in [true, false]:
+		await _fresh(bot)
+		var main = bot.main
+		main.life = Save.begin_life("knight")
+		main.life["weapon"] = armed
+		await main.enter_floor(0)
+		await bot._frames(30)
+		var boss = (main.level as Dungeon).boss
+		var note: String = String(boss.bar_note) if boss != null and is_instance_valid(boss) else "(no Warden)"
+		notes.append(note)
+		said.append("a life %s the sword: the bar's line '%s'" % ["with" if armed else "without", note])
+	_ok(bot, t, notes == ["", "The Warden underestimates you."], "the first floor built for %s; want '' with it and"
+		% "; ".join(said) + " 'The Warden underestimates you.' without")
+
+
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
@@ -429,7 +556,8 @@ static func all(bot) -> void:
 		"lord_strength": lord_strength, "elite_lord_affix": elite_lord_affix, "crown_in_session": crown_in_session,
 		"old_lords_merged": old_lords_merged, "champ_hoard": champ_hoard, "no_empty_lord": no_empty_lord,
 		"lord_marked": lord_marked, "lords_apart": lords_apart, "feed_named": feed_named,
-		"twin_lords_merged": twin_lords_merged}
+		"twin_lords_merged": twin_lords_merged, "sword_ratio": sword_ratio, "sword_here": sword_here,
+		"warden_gate": warden_gate, "warden_wakes_armed": warden_wakes_armed, "warden_floor_built": warden_floor_built}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)

@@ -165,8 +165,8 @@ The first time you take it, the ground gives way.
   you carry if you come near. Walking or dodging into a pit is a fall. Your own swing is not: the forward step of
   an attack stops at the edge.
 * **Monuments** mark where lives ended and wear away as new lives begin.
-* **Emberbrand** waits in the first hall. It is far stronger than your own blade and it is lost when you die. It
-  turns up again somewhere below; never where it was.
+* **Emberbrand** waits in the first hall. It is stronger than your own blade and it is lost when you die. It
+  turns up again on the floor where you lost it, if not sooner. The Pit Warden takes a hero without it lightly.
 * **The Orrery** holds a shared constellation of **277 stars**: one branch per being, bridged where neighbours meet.
   Embers alone do not open it. Stars also need triumphs (elites, champions, Chaos Lords, bosses slain) and time
   actually lived by that branch's being.

@@ -767,7 +767,8 @@ static func bosses(bot) -> void:
 	bot.say("   boss: woken")
 	await bot._wait(0.4)
 	boss.invulnerable = 0.0
-	boss.take_damage(boss.max_hp * 0.55, hero, Vector3.ZERO, {})
+	# past its phase line: 50%, or 35% for this hero without the Emberbrand (Tune.SWORD's warden_phase)
+	boss.take_damage(boss.max_hp * (1.05 - float(boss.phases[0])), hero, Vector3.ZERO, {})
 	bot.say("   boss: taken past its threshold")
 	await bot._ticks(4)
 	var raged: bool = boss.phase == 1 and boss.has_status("enrage") and _near(boss.dmg_out_mult(), 1.3)

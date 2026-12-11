@@ -6,6 +6,7 @@ extends Actor
 enum St { IDLE, ATTACK, HEAVY, DODGE, HURT, DRINK, DEAD, CINEMATIC, FALLING, ART }
 
 const LANTERN := 2.3             # the light every hero carries
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
 
 # "from" / "hits" are seconds inside the Meshy clip (measured with tools/anim_timing.py: the
 # moments the weapon hand moves fastest). "dur" is how long the move lasts in play.
@@ -208,7 +209,7 @@ func recompute() -> void:
 	max_hp = (float(info["hp"]) + (lvl - 1) * 9.0 + float(bonus.get("hp", 0.0))) * (1.0 + float(bonus.get("hp_pct", 0.0)))
 	base_dmg = float(info["dmg"]) * (1.0 + 0.07 * (lvl - 1)) * (1.0 + float(bonus.get("dmg_pct", 0.0)))
 	if has_weapon:
-		base_dmg *= 1.6
+		base_dmg *= float(Tune.SWORD["mult"])
 	max_stamina = float(info["stamina"]) + float(bonus.get("stamina", 0.0))
 	move_speed = float(info["speed"]) * (1.0 + float(bonus.get("speed_pct", 0.0)))
 	luck = float(life.get("luck", 0.0)) + float(bonus.get("luck", 0.0))

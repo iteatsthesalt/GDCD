@@ -1293,7 +1293,7 @@ func _world_memory() -> void:
 		var luck := 0.0
 		if G.main and G.main.life.size() > 0:
 			luck = float(G.main.life.get("luck", 0.0))
-		if G.chance(0.16 + 0.07 * luck) or int(weapon.get("misses", 0)) >= 5:
+		if sword_here(weapon, floor_index, luck, G.rng.randf()):
 			var options2: Array = []
 			for r in rooms:
 				if r["kind"] == "chest" or r["kind"] == "normal":
@@ -1306,6 +1306,19 @@ func _world_memory() -> void:
 					weapon["misses"] = 0
 		else:
 			weapon["misses"] = int(weapon.get("misses", 0)) + 1
+
+
+## Whether the lost Emberbrand waits on the floor being entered (its record Save.world["weapon"], the life's Luck and a
+## roll from 0 to 1): always on the floor where it was lost, surely after Tune.SWORD's sure_after floors without it,
+## and otherwise when the roll falls under its chance and the Luck's share. A record from before the floor was kept
+## has none (-9: no floor).
+static func sword_here(weapon: Dictionary, floor_i: int, luck: float, roll: float) -> bool:
+	var s: Dictionary = Tune.SWORD
+	if floor_i == int(weapon.get("floor", -9)):
+		return true
+	if int(weapon.get("misses", 0)) >= int(s["sure_after"]):
+		return true
+	return roll < float(s["chance"]) + luck * float(s["luck"])
 
 
 func _valid_spot(p: Vector3) -> Vector3:

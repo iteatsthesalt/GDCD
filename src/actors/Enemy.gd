@@ -294,6 +294,8 @@ var flying := false
 var fx: RigFx
 var poise := 0.0
 var phase := 0
+var phases: Array = []           # the health lines of its phase changes: its kind's, or the weaker Warden's (setup)
+var bar_note := ""               # a line the boss bar shows under its title (the Warden that waits for the sword)
 var held_embers := 0             # corpses and Chaos Lords carry stolen embers
 var tameable := false
 var tamed := false
@@ -482,6 +484,12 @@ func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 		hp_mult *= 1.0 + held_embers / 200.0 + 0.12 * (int(c.get("level", 1)) - 1)
 		dmg_mult *= 1.0 + held_embers / 500.0
 	max_hp = float(def["hp"]) * hp_mult
+	phases = (def.get("phases", []) as Array).duplicate()
+	# the Pit Warden waits for the Emberbrand: against a hero without it he is weaker, and his meteors come later
+	if id == "warden" and not _hero_armed():
+		max_hp *= float(Tune.SWORD["warden_hp"])
+		phases = [float(Tune.SWORD["warden_phase"])]
+		bar_note = "The Warden underestimates you."
 	hp = max_hp
 	base_dmg = float(def["dmg"]) * dmg_mult
 	move_speed = float(def["speed"])
@@ -594,6 +602,18 @@ func _make_label() -> void:
 	smooth.add_child(_name_label)
 
 
+## Whether a living hero holds the Emberbrand; while the floor is being built none has come in yet, and the life
+## about to enter says.
+func _hero_armed() -> bool:
+	var heroes: Array = level.living_heroes()
+	if heroes.is_empty():
+		return G.main != null and bool(G.main.life.get("weapon", false))
+	for h in heroes:
+		if (h as Hero).has_weapon:
+			return true
+	return false
+
+
 func set_state(s: int) -> void:
 	state = s
 	state_t = 0.0
@@ -606,6 +626,14 @@ func wake(delay: float = 0.0) -> void:
 		_wake_t = delay
 		return
 	_wake_t = -1.0
+	# a Warden made weaker (with his floor, before the hero came in) wakes at his full strength if a living hero has
+	# drawn the Emberbrand since: the first floor's hero draws it on the way to him
+	if bar_note != "" and type_id == "warden" and _hero_armed():
+		var part := hp / max_hp
+		max_hp /= float(Tune.SWORD["warden_hp"])
+		hp = max_hp * part
+		phases = (def.get("phases", []) as Array).duplicate()
+		bar_note = ""
 	set_state(St.CHASE)
 	_gcd = G.rng.randf_range(0.2, 0.8)
 	if is_boss and G.main:
@@ -1658,7 +1686,7 @@ func scorched(by) -> void:
 
 
 func _check_phase() -> void:
-	var th: Array = def.get("phases", [])
+	var th: Array = phases
 	while phase < th.size() and hp / max_hp <= float(th[phase]):
 		phase += 1
 		_cd_mult = max(0.55, 1.0 - 0.2 * phase)

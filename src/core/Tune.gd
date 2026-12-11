@@ -32,3 +32,12 @@ const FOE_SCALE := {"hp_per_level": 0.25, "dmg_per_level": 0.13, "xp_per_level":
 ## elite's ×2.2).
 const LORD := {"max_per_floor": 2, "hp_base": 2.2, "hp_fed": 0.6, "dmg_base": 1.3, "dmg_fed": 0.1,
 	"fed_per": 500.0, "fed_cap": 2.0, "crown_hp": 1.5, "crown_hp_elite": 1.25, "scale": 1.25, "xp": 5.0}
+
+## The Emberbrand (Hero.recompute, Dungeon.sword_here, Enemy.setup, Enemy.wake):
+##   the hero's damage × mult while the sword is held
+##   once lost, it waits on the floor where it was lost; any other floor entered holds it at chance + luck per point
+##   of Luck, and surely after sure_after floors without it
+##   the Pit Warden, made for a hero without it, has health × warden_hp and his one phase change at warden_phase of
+##   his health (not his own 50%); he wakes at his full strength if a hero has drawn it by then
+const SWORD := {"mult": 1.35, "chance": 0.35, "luck": 0.07, "sure_after": 2, "warden_hp": 0.75,
+	"warden_phase": 0.35}
