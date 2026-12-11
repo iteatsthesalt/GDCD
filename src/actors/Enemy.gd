@@ -6,7 +6,6 @@ extends Actor
 
 enum St { SLEEP, CHASE, WINDUP, RECOVER, STAGGER, DEAD, COWED, CINEMATIC }
 
-const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
 const RED := Color(1.0, 0.22, 0.18)
 const FIRE := Color(1.0, 0.55, 0.15)
 const VENOM := Color(0.5, 1.0, 0.35)
@@ -138,7 +137,8 @@ const MATS := {"goblin": "flesh", "slinger": "flesh", "skeleton": "bone", "arche
 	"gearblade": "flesh", "valkyrie": "metal", "sillaex": "metal"}
 const DEATHS := {"flesh": "death_ash", "bone": "death_bones", "stone": "death_crumble", "metal": "death_ash", "ghost": "death_ghost",
 	"goo": "death_splat", "plant": "death_spores", "chitin": "death_crumble"}
-const SHRUGS := {"bone": ["bleed", "poison"], "stone": ["bleed", "poison"], "ghost": ["bleed", "poison", "wet", "root"], "goo": ["bleed"],
+const SHRUGS := {"bone": ["bleed", "poison"], "stone": ["bleed", "poison"],
+	"ghost": ["bleed", "poison", "wet", "root", "fracture", "wither"], "goo": ["bleed"],
 	"metal": ["bleed"], "plant": [], "flesh": [], "chitin": ["bleed"]}
 const OWN_ELEMENT := {"burn": ["burn"], "chill": ["chill", "freeze"], "shock": ["shock"], "wet": ["wet"], "poison": ["poison"], "weak": ["weak"]}
 const CASTS := ["proj", "nova", "summon", "lob", "blink", "beams"]      # what a silenced thing cannot do
@@ -685,6 +685,15 @@ func status_immune(id: String) -> bool:
 	if id == "fear" and (is_boss or is_lord):
 		return true
 	return false
+
+
+## What its blows are worth: a Withered foe (what the Unwritten's burst left on something that cannot be poisoned)
+## deals less (Tune.MARKS).
+func dmg_out_mult() -> float:
+	var k := super()
+	if statuses.has("wither"):
+		k *= 1.0 - float(Tune.MARKS["wither_dealt"])
+	return k
 
 
 func cc_scale() -> float:

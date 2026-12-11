@@ -81,6 +81,17 @@ extends RefCounted
 ##   mercy_said    with two deaths on floor 1 the rise lines hold "The ash remembers: +10% resist, +2 flasks until you
 ##                 pass Gloomvein Mines."; with one on floor 0, "+5% resist, +1 flask until you pass the Fall.";
 ##                 without a streak, no such line
+##
+## Every mark works on everyone, and the Nightfox's own tune (Tune.MARKS; Hero._strike, Hero._wound, Hero._try_dodge,
+## Actor.take_damage, Enemy.dmg_out_mult, G.BEINGS, Stars.MINOR_VALUE):
+##   fracture_mark       a skeleton struck by a Nightfox crit is Fractured, not bleeding; a blow of 100 on it deals 110
+##   wither_mark         an Emerald Golem in the Unwritten's burst is Withered, not poisoned; its blow on a goblin then
+##                       deals 0.85 of what it did before
+##   ghost_shrugs        a ghost struck by a Nightfox crit and by the burst has no bleed, fracture, poison or wither,
+##                       while the same crit fractures a skeleton and the same burst withers a golem
+##   flesh_still_bleeds  a goblin struck by a Nightfox crit bleeds and is not Fractured (a pin)
+##   nightfox_tune       the Nightfox has 100 health at level 1 and a roll untouchable for 0.48 s (the Knight's 0.42);
+##                       the lifesteal star gives 2.0 a kill
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -671,7 +682,9 @@ static func all(bot) -> void:
 		"wear_by_depth": wear_by_depth, "forge_no_chaos": forge_no_chaos, "rise_patched": rise_patched,
 		"rest_patches": rest_patches, "broken_toast": broken_toast, "pair_toast": pair_toast, "well_words": well_words,
 		"partner_rest": partner_rest, "chaos_toast": chaos_toast, "own_spark": own_spark, "named_deaths": named_deaths,
-		"mercy_streak": mercy_streak, "mercy_ends": mercy_ends, "mercy_said": mercy_said}
+		"mercy_streak": mercy_streak, "mercy_ends": mercy_ends, "mercy_said": mercy_said,
+		"fracture_mark": fracture_mark, "wither_mark": wither_mark, "ghost_shrugs": ghost_shrugs,
+		"flesh_still_bleeds": flesh_still_bleeds, "nightfox_tune": nightfox_tune}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)
@@ -1628,3 +1641,166 @@ static func mercy_said(bot) -> void:
 	_ok(bot, t, heard == [[want], [want_one], []], ("the rise lines with two deaths on floor 1 %s (want \"%s\"); with"
 		+ " one on floor 0 %s (want \"%s\"); with no streak %s") % [str(heard[0]), want, str(heard[1]), want_one,
 			str(heard[2])])
+
+
+# --- 7. every mark works on everyone, and the Nightfox's own tune: Tune.MARKS (Hero._strike, Actor.take_damage,
+# Enemy.dmg_out_mult, Hero._try_dodge), G.BEINGS and Stars.MINOR_VALUE ------------------------------------------
+
+## Says FAILED, naming what is missing, while Tune.gd has no MARKS.
+static func _marks_lack(bot, test: String) -> bool:
+	if _tune("MARKS").is_empty():
+		_ok(bot, test, false, "Tune.gd has no MARKS")
+		return true
+	return false
+
+
+## A new life of that being, landed, whose next blow is a plain one (no attack under way, nothing from hiding) that
+## crits when crit is 1 and never when it is 0.
+static func _striker(bot, being: String, crit: float) -> Hero:
+	var hero: Hero = await _fresh(bot, being)
+	_ready_to_hurt(hero)
+	hero._atk = {}
+	hero._from_hiding = false
+	hero.crit = crit
+	return hero
+
+
+## A foe of that kind beside the hero that no blow of these tests kills, with nothing on it.
+static func _sturdy(level: Dungeon, kind: String) -> Enemy:
+	var e: Enemy = _foe(level, kind)
+	e.max_hp = 100000.0
+	e.hp = e.max_hp
+	e.drop_statuses()
+	return e
+
+
+## What the statuses on a body are, for a test's line.
+static func _on(a: Actor) -> String:
+	return "[%s]" % ", ".join(a.statuses.keys())
+
+
+## The Unwritten's burst (the heavy blow that silences) landing on a foe, without a crit: its curse would change what
+## the foe deals.
+static func _burst(hero: Hero, e: Enemy) -> void:
+	hero._atk = {"burst": true}
+	hero._strike(e, 1.0, true)
+	hero._atk = {}
+
+
+## A bone foe cannot bleed: a Nightfox crit on a skeleton leaves it Fractured instead, and a blow of 100 on it then
+## deals 110 (Tune.MARKS fracture_taken).
+static func fracture_mark(bot) -> void:
+	var t := "fracture_mark"
+	var hero: Hero = await _striker(bot, "nightfox", 1.0)
+	if _marks_lack(bot, t):
+		return
+	var level: Dungeon = bot.main.level
+	var skel := _sturdy(level, "skeleton")
+	hero._strike(skel, 1.0, false)
+	var marks := _on(skel)
+	var fractured := skel.has_status("fracture") and not skel.has_status("bleed")
+	var dealt: float = skel.take_damage(100.0, null)
+	_gone(level, [skel])
+	# the rule's own numbers, written out: 100 × (1 + 0.10) = 110
+	_ok(bot, t, fractured and absf(dealt - 110.0) < 0.5, ("a skeleton struck by a Nightfox crit has %s (want fracture,"
+		+ " no bleed); a blow of 100 on it then deals %.1f (110)") % [marks, dealt])
+
+
+## Stone cannot be poisoned: the Unwritten's burst on an Emerald Golem leaves it Withered instead, and its next blow on
+## a sturdy goblin deals 0.85 of what the same blow did before (Tune.MARKS wither_dealt).
+static func wither_mark(bot) -> void:
+	var t := "wither_mark"
+	var hero: Hero = await _striker(bot, "unwritten", 0.0)
+	if _marks_lack(bot, t):
+		return
+	var level: Dungeon = bot.main.level
+	var golem := _sturdy(level, "golem_emerald")
+	var dummy := _sturdy(level, "goblin")
+	golem._atk = {}
+	golem._hurt(dummy, 1.0)
+	var before: float = dummy.max_hp - dummy.hp
+	dummy.drop_statuses()
+	dummy.hp = dummy.max_hp
+	_burst(hero, golem)
+	var marks := _on(golem)
+	var withered := golem.has_status("wither") and not golem.has_status("poison")
+	golem._hurt(dummy, 1.0)
+	var after: float = dummy.max_hp - dummy.hp
+	_gone(level, [golem, dummy])
+	var share: float = after / before if before > 0.0 else 0.0
+	# the rule's own numbers, written out: 1 - 0.15 = 0.85
+	_ok(bot, t, withered and absf(share - 0.85) < 0.005, ("an Emerald Golem in the Unwritten's burst has %s (want"
+		+ " wither, no poison); its blow on a goblin dealt %.2f before and %.2f after: %.3f of it (0.85)") % [marks,
+			before, after, share])
+
+
+## A ghost is the point: it shrugs off bleeding and poison and their marks alike. A Nightfox crit and the Unwritten's
+## burst leave neither bleed nor fracture, neither poison nor wither on it, while the same crit on a skeleton and the
+## same burst on a golem do leave their marks (so the test cannot pass while there are no marks at all).
+static func ghost_shrugs(bot) -> void:
+	var t := "ghost_shrugs"
+	var hero: Hero = await _striker(bot, "nightfox", 1.0)
+	if _marks_lack(bot, t):
+		return
+	var level: Dungeon = bot.main.level
+	var ghost := _sturdy(level, "ghost")
+	var skel := _sturdy(level, "skeleton")
+	hero._strike(ghost, 1.0, false)
+	hero._strike(skel, 1.0, false)
+	var clawed := _on(ghost)
+	var bone := skel.has_status("fracture")
+	_gone(level, [ghost, skel])
+	hero = await _striker(bot, "unwritten", 0.0)
+	level = bot.main.level
+	ghost = _sturdy(level, "ghost")
+	var golem := _sturdy(level, "golem_emerald")
+	_burst(hero, ghost)
+	_burst(hero, golem)
+	var burst := _on(ghost)
+	var stone := golem.has_status("wither")
+	_gone(level, [ghost, golem])
+	var none := ["bleed", "fracture", "poison", "wither"]
+	var good := none.all(func(id): return not clawed.contains(id) and not burst.contains(id))
+	_ok(bot, t, good and bone and stone, ("a ghost struck by a Nightfox crit has %s, in the Unwritten's burst %s (want"
+		+ " no bleed, fracture, poison or wither); the same crit fractures a skeleton: %s, the same burst withers a"
+		+ " golem: %s") % [clawed, burst, bone, stone])
+
+
+## Flesh bleeds as before: a Nightfox crit on a goblin leaves it bleeding, not Fractured (a pin).
+static func flesh_still_bleeds(bot) -> void:
+	var t := "flesh_still_bleeds"
+	var hero: Hero = await _striker(bot, "nightfox", 1.0)
+	var level: Dungeon = bot.main.level
+	var gob := _sturdy(level, "goblin")
+	hero._strike(gob, 1.0, false)
+	var marks := _on(gob)
+	var good := gob.has_status("bleed") and not gob.has_status("fracture")
+	_gone(level, [gob])
+	_ok(bot, t, good, "a goblin struck by a Nightfox crit has %s (want bleed, no fracture)" % marks)
+
+
+## The Nightfox's own tune: 100 health at level 1, a roll untouchable for 0.48 s (the Knight's 0.42), and the
+## lifesteal star 2.0 health a kill.
+static func nightfox_tune(bot) -> void:
+	var t := "nightfox_tune"
+	var fox: Hero = await _striker(bot, "nightfox", 0.0)
+	if _marks_lack(bot, t):
+		return
+	fox.life["level"] = 1
+	fox.recompute()
+	var hp: float = fox.max_hp
+	fox.stamina = fox.max_stamina
+	fox._try_dodge()
+	var fox_roll: float = fox.invulnerable
+	_ready_to_hurt(fox)
+	var knight: Hero = await _striker(bot, "knight", 0.0)
+	knight.stamina = knight.max_stamina
+	knight._try_dodge()
+	var knight_roll: float = knight.invulnerable
+	_ready_to_hurt(knight)
+	var ls: float = float(Stars.MINOR_VALUE["lifesteal"])
+	var good: bool = absf(hp - 100.0) < 0.01 and absf(fox_roll - 0.48) < 0.001 and absf(knight_roll - 0.42) < 0.001
+	good = good and absf(ls - 2.0) < 0.001
+	_ok(bot, t, good, ("the Nightfox at level 1: health %.1f (100), her roll untouchable %.2f s (0.48), the Knight's"
+		+ " %.2f s (0.42); the lifesteal star %.1f a kill (2.0)") % [hp, fox_roll, knight_roll, ls])
+

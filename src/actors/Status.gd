@@ -63,9 +63,16 @@ const DEFS := {
 		"says": "foes lose track of you; the first blow from hiding hits harder"},
 	"bless": {"name": "Blessed", "kind": "buff", "bad": false, "color": Color(1.0, 0.9, 0.55), "rig": "halo", "tint": 0.12, "fx": "bless", "icon": 23,
 		"says": "takes a fifth less damage"},
+	# the marks left on what cannot bleed or be poisoned (Tune.MARKS): they borrow Sundered's and Cursed's pictures in
+	# a tint of their own
+	"fracture": {"name": "Fractured", "kind": "mark", "bad": true, "color": Color(0.93, 0.89, 0.78), "tint": 0.2,
+		"fx": "st_weak", "icon": 11, "says": "takes a tenth more damage"},
+	"wither": {"name": "Withered", "kind": "mark", "bad": true, "color": Color(0.55, 0.65, 0.45), "tint": 0.25,
+		"fx": "st_curse", "icon": 12, "says": "deals 15% less damage"},
 }
-const ORDER := ["freeze", "stun", "timestop", "root", "fear", "burn", "poison", "bleed", "shock", "chill", "wet", "slow", "weak", "curse", "silence",
-	"shield", "invuln", "might", "fury", "haste", "regen", "bless", "enrage", "stealth"]
+const ORDER := ["freeze", "stun", "timestop", "root", "fear", "burn", "poison", "bleed", "shock", "chill", "wet",
+	"slow", "weak", "fracture", "curse", "wither", "silence", "shield", "invuln", "might", "fury", "haste", "regen",
+	"bless", "enrage", "stealth"]
 const HELD := ["stun", "freeze", "timestop"]
 
 static var _icons: Texture2D

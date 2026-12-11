@@ -30,7 +30,7 @@ const MINOR := {
 const MINOR_VALUE := {
 	"hp": 5.0, "dmg_pct": 0.015, "resist": 0.008, "stagger_pct": 0.03, "stamina": 4.0, "flask_heal_pct": 0.03,
 	"speed_pct": 0.008, "crit": 0.008, "stam_regen_pct": 0.03, "crit_dmg": 0.04, "dodge_cost_pct": -0.02,
-	"ember_pct": 0.02, "luck": 0.04, "dot_pct": 0.05, "magnet": 0.15, "lifesteal": 0.4, "xp_pct": 0.02,
+	"ember_pct": 0.02, "luck": 0.04, "dot_pct": 0.05, "magnet": 0.15, "lifesteal": 2.0, "xp_pct": 0.02,
 }
 const KEYSTONES := {
 	"knight": [

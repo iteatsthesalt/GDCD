@@ -6,7 +6,6 @@ extends Actor
 enum St { IDLE, ATTACK, HEAVY, DODGE, HURT, DRINK, DEAD, CINEMATIC, FALLING, ART }
 
 const LANTERN := 2.3             # the light every hero carries
-const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
 
 # "from" / "hits" are seconds inside the Meshy clip (measured with tools/anim_timing.py: the
 # moments the weapon hand moves fastest). "dur" is how long the move lasts in play.
@@ -774,7 +773,11 @@ func _strike(e, mult: float, heavy: bool) -> void:
 	if _atk.get("burst", false):
 		e.add_status("silence", 4.0, 0.0, self)      # the Unwritten's burst takes their words
 		e.weak_timer = 5.0
-		e.apply_poison(base_dmg * 0.18 * dot_mult, 4.0, self)
+		# what cannot be poisoned withers instead (Tune.MARKS); a ghost shrugs that off too
+		if e.has_method("status_immune") and e.status_immune("poison"):
+			e.add_status("wither", float(Tune.MARKS["wither_s"]), 0.0, self)
+		else:
+			e.apply_poison(base_dmg * 0.18 * dot_mult, 4.0, self)
 	if is_crit and bonus["flags"].has("spore_fang"):
 		e.apply_poison(base_dmg * 0.25 * dot_mult, 4.0, self)
 	# each being leaves its own mark: the Knight's heavy blows sunder armour, his crits open wounds;
@@ -784,10 +787,10 @@ func _strike(e, mult: float, heavy: bool) -> void:
 			if heavy:
 				e.add_status("weak", 4.0, 0.0, self)
 			if is_crit:
-				e.add_status("bleed", 4.0, base_dmg * 0.09 * dot_mult, self)
+				_wound(e, base_dmg * 0.09 * dot_mult)
 		"nightfox":
 			if heavy or is_crit or G.chance(0.35):
-				e.add_status("bleed", 4.0, base_dmg * 0.08 * dot_mult, self)
+				_wound(e, base_dmg * 0.08 * dot_mult)
 		"unwritten":
 			if is_crit:
 				e.add_status("curse", 5.0, 0.0, self)
@@ -814,6 +817,15 @@ func _strike(e, mult: float, heavy: bool) -> void:
 	if Save.settings.get("numbers", true):
 		Fx.text(level.fx, e.center() + Vector3(0, 0.9, 0), str(int(round(dealt))) + ("!" if is_crit else ""),
 			Color(1.0, 0.82, 0.3) if is_crit else Color(1, 1, 1), 56 if is_crit else 40)
+
+
+## A blow that opens a wound: a foe that can bleed bleeds (p a second); one that cannot bleed (bone, stone, metal, chitin,
+## goo) is Fractured instead (Tune.MARKS), unless it shrugs that off too, as a ghost does.
+func _wound(e, p: float) -> void:
+	if e.has_method("status_immune") and e.status_immune("bleed"):
+		e.add_status("fracture", float(Tune.MARKS["fracture_s"]), 0.0, self)
+		return
+	e.add_status("bleed", 4.0, p, self)
 
 
 ## A lungful of spores (called by spore clouds while you stand in them).
@@ -954,7 +966,8 @@ func _try_dodge() -> bool:
 	_dodge_dir = move_input.normalized() if move_input.length() > 0.2 else facing
 	face(_dodge_dir, true)
 	model.play_from("dodge", 0.4, 2.3, 0.05)
-	invulnerable = 0.42
+	# the Nightfox's roll is untouchable a little longer (Tune.MARKS): her perfect dodge is her guard
+	invulnerable = float(Tune.MARKS["nightfox_roll_s"]) if being == "nightfox" else 0.42
 	set_state(St.DODGE)
 	trail.emitting = false
 	_pounce_hit.clear()

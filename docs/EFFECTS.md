@@ -8,7 +8,7 @@ It is generated. `tools/make_effects_doc.py` builds it from the list itself (`to
 
 - The list has **722 items** in 19 sections (the nineteenth is its worked example, a meteor impact).
 - **109** were in the game before this pass, **308** were added by it, **127** are there in part (each says what is missing) and **178** are not in this game (each says why).
-- The effects themselves are data: **202 named effects** in 20 groups, each a short list of parts (particles, light, ground mark, debris, shockwave, camera, screen, sound, rumble) played by one function, `FxLib.play(level, "fire_explosion", position)`. **24 statuses** sit on top of them.
+- The effects themselves are data: **202 named effects** in 20 groups, each a short list of parts (particles, light, ground mark, debris, shockwave, camera, screen, sound, rumble) played by one function, `FxLib.play(level, "fire_explosion", position)`. **26 statuses** sit on top of them.
 - Every one of the 202 is played somewhere by the game (the thirteen `cam_*` entries are the screen effects shown alone; in play they ride on other effects).
 
 | | Section | Items | Was there | Added | Partly | Not here |
@@ -68,7 +68,9 @@ An effect here is never only a picture: it is the look and sound of a rule. Thes
 | Slowed | slows | Moves slower | `st_slow` |
 | Quickened | helps | Moves and strikes faster | `st_haste` |
 | Sundered | changes how damage lands | Takes a quarter more damage | `st_weak` |
+| Fractured | changes how damage lands | Takes a tenth more damage | `st_weak`, in bone white; Sundered's picture |
 | Cursed | changes how damage lands | Deals a quarter less; healing is halved | `st_curse`, worn: wisps |
+| Withered | changes how damage lands | Deals 15% less damage | `st_curse`, in ash green; Cursed's picture |
 | Terrified | takes control (hard) | Runs from what frightened it | `st_fear` |
 | Silenced | changes how damage lands | Cannot cast | `st_silence` |
 | Warded | helps | A shield takes the damage until it breaks | `st_shield` |
@@ -91,6 +93,7 @@ Hard control (stun, freeze, root, fear, held in time) is shorter on the mighty, 
 - **Fire and spores.** Fire reaching a spore cloud lights the whole cloud (`fire_explosion`). Fire lights ember kegs, and a Deathless body lying on the floor does not get up from it.
 - **Kegs.** A struck keg burns a fuse (`keg_fuse`), then goes up and lights every keg and cloud in reach, a beat at a time.
 - **Marks on damage.** Sundered takes a quarter more; Blessed a fifth less; Enraged hits harder and is easier to hurt; a ward takes the damage first (`block`, then `shield_break`).
+- **Every mark works on everyone.** A hero's blow that would make something bleed, on something that cannot bleed (bone, stone, metal, chitin, goo), leaves it Fractured for 4 s instead: it takes a tenth more. The Unwritten's burst, which poisons, leaves what cannot be poisoned (bone, stone, a Spore-ridden elite) Withered for 4 s: it deals 15% less. A ghost shrugs off both.
 
 ### What things are made of
 
@@ -102,7 +105,7 @@ What a blow looks and sounds like, how the thing dies and what cannot take hold 
 | bone | Bone Pilgrim, Bone Archer, Horned Skull | `hit_bone` | `death_bones` | bleeding, poisoned |
 | stone | Lava-Scaled Demon, the six golems | `hit_stone` | `death_crumble` | bleeding, poisoned |
 | metal | The Pit Warden, The Gloom Champion, The Crimson Ascendant | `hit_metal` | `death_ash` | bleeding |
-| ghost | Called Ghost | `hit_ghost` | `death_ghost` | bleeding, poisoned, drenched, rooted |
+| ghost | Called Ghost | `hit_ghost` | `death_ghost` | bleeding, poisoned, drenched, rooted, fractured, withered |
 | goo | Vein Slime, Slimelet | `hit_goo` | `death_splat` | bleeding |
 | plant | Spore Pod, Mycelial Beastfolk, The Ascended | `hit_plant` | `death_spores` | nothing |
 | chitin | Dragon Crab | `hit_chitin` | `death_crumble` | bleeding |

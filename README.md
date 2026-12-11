@@ -225,7 +225,7 @@ Every effect in the game is the look and sound of a rule, and both are written d
 reference list the effects pass worked from (722 items), item by item, and the game's own library of 202 named
 effects. In short:
 
-* **Statuses** (24 of them: burning, poisoned, bleeding, chilled, frozen, shocked, drenched, stunned, rooted,
+* **Statuses** (26 of them: burning, poisoned, bleeding, chilled, frozen, shocked, drenched, stunned, rooted,
   terrified, silenced, warded, blessed ...) show on the body, as a picture with a timer on the HUD, and as a tint
   at the rim of the screen. They meet: water puts fire out in steam, three chills freeze, a blow on something
   frozen shatters it, shock leaps between the drenched, fire lights spore clouds and ember kegs.
@@ -272,7 +272,7 @@ src/core/                   Main (game flow), CameraRig (third-person camera, lo
                             GearRules / GearShots (the armour tests and photo scenes), PerfProbe (the load probe),
                             Tune (the numbers of the rules) and BalanceRules (its tests),
                             ShadowRules / PlayLogRules / SaveRules / LoadRules (the other self-tests)
-src/actors/                 Actor (health, statuses), Status (the 24 statuses), Hero, Enemy (bestiary, attacks, elites,
+src/actors/                 Actor (health, statuses), Status (the 26 statuses), Hero, Enemy (bestiary, attacks, elites,
                             bosses), CharModel, GearRig (armour pieces on a rig), Projectile
 src/world/                  Level, Dungeon (floor generator), Hub (Lastlight), Ambience (air and weather), Zone (ground
                             fields), Breakable, RigLab, SpikeTrap, Pickup, Interactable

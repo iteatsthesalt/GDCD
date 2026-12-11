@@ -76,6 +76,15 @@ const SELF_HARM := {"own_spark": 0.5}
 ## floor starts the row again there. The rise screen says so.
 const MERCY := {"resist": 0.05, "flasks": 1, "steps": 3}
 
+## The marks for what shrugs off bleeding and poison (Hero._strike, Actor.take_damage, Enemy.dmg_out_mult, Status.DEFS
+## "fracture" and "wither"). A hero's blow that would make a foe bleed, on a foe that cannot bleed, leaves it
+## Fractured for fracture_s: it takes × (1 + fracture_taken). The Unwritten's burst, which poisons, on a foe that
+## cannot be poisoned leaves it Withered for wither_s: it deals × (1 - wither_dealt). A ghost shrugs off both marks.
+## Status.DEFS says them in words ("a tenth more", "15% less"): change those with these. The Nightfox's roll is
+## untouchable for nightfox_roll_s (every other being's for 0.42 s): her perfect dodge is her guard.
+const MARKS := {"fracture_taken": 0.10, "fracture_s": 4.0, "wither_dealt": 0.15, "wither_s": 4.0,
+	"nightfox_roll_s": 0.48}
+
 ## Each foe of the packs and the fills by its part in a fight: fodder dies in a blow or two, the line holds you,
 ## the ranged hurt from afar, a brute is the heavy one a room is built round (Dungeon.plan_rooms holds them back early).
 const ROLES := {

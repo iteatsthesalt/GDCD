@@ -56,7 +56,7 @@ it. (`Level._init`, `Main.on_hero_death`)
 
 | Thing | Rule | Where |
 |---|---|---|
-| Hero level | base damage at level 1: Knight 18.7, Nightfox 13.75, Unwritten 15.4; +9 health, +7% damage per level; XP to next = 55 × level^1.45 | `G.BEINGS`, `Hero.gd` |
+| Hero level | health at level 1: Knight 130, Nightfox 100, Unwritten 105; base damage at level 1: Knight 18.7, Nightfox 13.75, Unwritten 15.4; +9 health, +7% damage per level; XP to next = 55 × level^1.45 | `G.BEINGS`, `Hero.gd` |
 | Emberbrand | ×1.35 damage, burn on hit, lost on death | `Tune.SWORD`, read by `Hero.recompute` |
 | Enemy scaling | health ×(1 + 0.25 per floor level), damage ×(1 + 0.13 per floor level) | `Tune.FOE_SCALE`, read by `Enemy.setup` |
 | Floor levels | 1, 2, 4, 6, 8, 10, +4 per completed cycle | `G.FLOORS`, `Dungeon.setup_floor` |
@@ -72,6 +72,7 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Star gates | tier 3+: 1 triumph · tier 5+: 3 triumphs and 15 min lived · tier 7+: 6 and 45 min · bridges: 8 stars on each side | `Stars.gate_for` |
 | Triumphs | elite 1, champion 2, Chaos Lord 2, boss 3, emptying the Root Throne 5 | `Dungeon.on_enemy_death` |
 | Other beings' stars | count at half strength; keystones only for their own being | `Stars.bonuses` |
+| Health on kill | a lifesteal star gives 2.0 health a kill on tier 1, × (1 + 0.22 × (tier − 1)) deeper (about 5 on tier 8); a notable or a crossing that holds it gives more | `Stars.MINOR_VALUE`, `Hero.on_kill` |
 | Dive | no life lost; all embers if you leave on foot, 50% if you fall (75% at town tier 2) | `Main.end_dive` |
 | Attack tokens | Normal: one melee enemy commits at a time, the rest circle | `Level.take_token` |
 | Camera | 4.0 m behind, pivot 1.5 m up, 0.42 m over the right shoulder, 56° field of view; looks up to 36° up and 60° down; stands back up to 32% further in a fight (more for tall foes) | constants in `CameraRig.gd` |
@@ -91,12 +92,13 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Bleeding | 9% a second per stack for 4 s, up to five stacks, half again as much while moving | `Actor.tick_status` |
 | Shocked | 12% for 3.2 s, landing as a jolt every second; ×1.4 on the drenched, and it leaps to others | `Actor._jolt` |
 | Chilled, Frozen | each chill slows; the third freezes for 2.2 s (at once if drenched); a real blow on the frozen does ×1.5 and ends it | `Actor.add_status`, `Actor.take_damage` |
-| Marks | Sundered +25% damage taken; Blessed −20%; Enraged ×1.3 dealt and +15% taken; a ward soaks damage first | `Actor.take_damage`, `Actor.dmg_out_mult` |
+| Marks | Sundered +25% damage taken; Fractured +10%; Blessed −20%; Enraged ×1.3 dealt and +15% taken; Withered ×0.85 dealt; a ward soaks damage first | `Actor.take_damage`, `Actor.dmg_out_mult`, `Enemy.dmg_out_mult` |
+| Every mark works on everyone | a hero's blow that would make a foe bleed, on a foe that cannot bleed (bone, stone, metal, chitin, goo), leaves it Fractured for 4 s instead; the Unwritten's burst, which poisons, leaves a foe that cannot be poisoned Withered for 4 s; a ghost shrugs off both | `Hero._wound`, `Hero._strike`, `Tune.MARKS` |
 | A blow on a hero, in order | the hero's resist, the Bulwark and Nine Lives; then Sundered, Enraged, Blessed and the shatter of ice; then the ward; then the armour takes its share of what got past the ward (a blow the ward takes whole wears no piece); only then the safety nets: a blow that never kills you (a spore cloud going up, or a keg your own fire lit by itself) leaves you at 1 health at most, and the Kindled Heart leaves you at 1, once per life (spent, it stays spent on every floor of that life) | `Actor.take_damage`, `Hero.soak_after_ward`, `Hero.cheat_death` |
 | Control | stun, freeze, root, fear and time-stop last ×0.6 on heroes and on anything that never flinches, ×0.45 on champions and Chaos Lords, ×0.3 on bosses; afterwards the body cannot be controlled again for 4 s (heroes 6 s, bosses 8 s) | `cc_scale`, `cc_rest` |
 | Guard | three heavy blows or crits within 6 s of each other (five on a boss) on something that never flinches: staggered 1.2 s (boss 0.7 s) and Sundered 5 s; then the guard rests 5 s (boss 8 s) | `Enemy.on_damaged` |
 | Ember Art | fills to 100: +3.5 a light blow, +7 a heavy one, +4 more for a crit, +14 for a perfect dodge. Cinderstorm 4.5 s, Gloamstep 6 s, Unmaking 3.2 s | `Hero.charge_art`, `Hero.ARTS` |
-| Perfect dodge | a blow passing through a roll: +15 stamina, Emboldened for 2.5 s, +14 art; at most once every 1.2 s | `Hero.on_evade` |
+| Perfect dodge | a roll is untouchable for 0.42 s, the Nightfox's for 0.48 s (`Tune.MARKS`); a blow passing through a roll: +15 stamina, Emboldened for 2.5 s, +14 art; at most once every 1.2 s | `Hero.on_evade` |
 | Flask | 45% of health at once, washes off every affliction, then Mending: 1.2% of health a second for 5 s | `Hero._drink` |
 | Ember Well | resting: full health and flasks, afflictions gone, Blessed for 45 s and a ward worth a quarter of your health; and, except in the Dive, the worst piece of armour patched as the well's Patch does, the partner's too in Chaos, each named in the toast (the Patch button stays, for the next piece; the Rest button promises a patch only when a piece is worn) | `Hero.rest`, `Hero.refill`, `Screens.well` |
 | Where a boss falls | healing ground, 3.2 m in radius, for 8 s: 7% of your health a second (at least 14) | `Enemy.on_death` |

@@ -30,7 +30,7 @@ const BEINGS := {
 	},
 	"nightfox": {
 		"title": "The Nightfox", "name": "Sable", "kind": "Beast", "model": "nightfox",
-		"hp": 90.0, "stamina": 135.0, "dmg": 13.75, "speed": 6.9, "crit": 0.18, "color": Color(0.7, 0.45, 1.0),
+		"hp": 100.0, "stamina": 135.0, "dmg": 13.75, "speed": 6.9, "crit": 0.18, "color": Color(0.7, 0.45, 1.0),
 		"blurb": "Fast, fragile and vicious. Dodges further, strikes twice, crits often.",
 		"special": "Pounce", "special_desc": "Heavy attack lunges through enemies, striking all in the path.",
 	},

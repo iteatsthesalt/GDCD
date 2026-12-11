@@ -5,6 +5,8 @@ extends CharacterBody3D
 signal died(actor, killer)
 signal damaged(actor, amount, source)
 
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
+
 static var smoothing := true    # the self-test turns this off to prove what it is for
 
 var team := "enemy"
@@ -541,6 +543,8 @@ func take_damage(amount: float, source, kb_dir: Vector3 = Vector3.ZERO, opts: Di
 	var dmg := modify_incoming(amount, source, opts) * damage_taken_mult
 	if statuses.has("weak"):
 		dmg *= 1.25
+	if statuses.has("fracture"):          # what cannot bleed is cracked instead (Tune.MARKS)
+		dmg *= 1.0 + float(Tune.MARKS["fracture_taken"])
 	if statuses.has("enrage"):
 		dmg *= 1.15
 	if statuses.has("bless"):
@@ -600,8 +604,10 @@ const ZONE_BLAME := {"burn": "burning ground", "poison": "a spore cloud", "chill
 
 
 ## What a status that hurts over time is called when it is to blame: a noun, so that the death screen reads
-## "Killed by burns from the Horned Skull" (Status.DEFS names are adjectives: "Burning", "Poisoned").
-const STATUS_BLAME := {"burn": "burns", "poison": "poison", "bleed": "bleeding", "shock": "shocks"}
+## "Killed by burns from the Horned Skull" (Status.DEFS names are adjectives: "Burning", "Poisoned"). Fractured and
+## Withered hurt nothing by themselves; they have their nouns too, should a death ever be laid on them.
+const STATUS_BLAME := {"burn": "burns", "poison": "poison", "bleed": "bleeding", "shock": "shocks",
+	"fracture": "a fracture", "wither": "withering"}
 
 ## What blame says when it can name nothing; the play log's death line then says named false (Main.on_hero_death).
 const UNBLAMED := "a blow from nowhere"
