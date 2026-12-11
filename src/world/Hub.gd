@@ -678,7 +678,7 @@ func lamplighter_lines() -> Array:
 		if Save.world.get("pits", []).size() > 0:
 			lines.append("And one of you fell. A fall leaves a pit, and the pit keeps the body, and the body keeps what it carried. Go near and it will pull at your own.")
 	if String(Save.world["weapon"].get("state", "buried")) == "lost":
-		lines.append("Emberbrand left your hand when you did. It is somewhere below again. It always turns up; never where it was.")
+		lines.append("Emberbrand left your hand when you did. It waits below, on the floor where you lost it, if it does not turn up sooner.")
 	if bank > 0:
 		lines.append("You have %d embers banked. The Orrery will take them. Mind that the dark notices big spenders: the next one of you wakes luckier, and to worse." % bank)
 	if tier < 3:

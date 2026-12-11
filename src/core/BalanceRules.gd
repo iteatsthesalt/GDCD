@@ -30,6 +30,8 @@ extends RefCounted
 ##                       his bar
 ##   warden_wakes_armed  made weaker, he wakes at full strength once the hero has drawn the sword
 ##   warden_floor_built  made with his floor, before the hero comes in: the life about to enter says
+##   warden_wakes_hurt   hurt in his sleep, he keeps his share of health when he wakes at full strength
+##   bar_note_clear      the boss bar's line about him is drawn clear of his statuses' row, inside the window
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -524,6 +526,62 @@ static func warden_wakes_armed(bot) -> void:
 		% [made_hp / full_hp, r, whole, str(ph), str(note)])
 
 
+## A weaker Warden already hurt in his sleep (a blow on a sleeper wakes him through the same door) keeps the share of
+## his health he had when the lift gives him his full strength.
+static func warden_wakes_hurt(bot) -> void:
+	var t := "warden_wakes_hurt"
+	var hero: Hero = await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var w := _foe(level, "warden")
+	w.hp = w.max_hp * 0.6
+	hero.life["weapon"] = true
+	hero.recompute()
+	var full := _foe(level, "warden")
+	var full_hp: float = full.max_hp
+	_gone(level, [full])
+	w.wake(0.0)
+	var share: float = w.hp / w.max_hp
+	var r: float = w.max_hp / full_hp
+	hero.life["weapon"] = false
+	hero.recompute()
+	_gone(level, [w])
+	_ok(bot, t, absf(share - 0.6) < 0.001 and absf(r - 1.0) < 0.001, ("the weaker Warden at 60%% of his health,"
+		+ " woken once the hero drew the sword: health ×%.3f of an armed hero's Warden (1.0),"
+		+ " %.0f%% of it left (60%%)")
+		% [r, share * 100.0])
+
+
+## The boss bar's line about the weaker Warden is drawn clear of the row of his statuses, even with every status on
+## him, and inside the window. The row's place is the HUD's own: the bar w = min(900, half the canvas) wide in the
+## middle, its top 118 px above the bottom; the row 26 px under that, 26 px pictures 6 px apart, a 5 px timer
+## underneath (Hud._draw_boss, Hud._status_row).
+static func bar_note_clear(bot) -> void:
+	var t := "bar_note_clear"
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var hud = bot.main.hud
+	var w := _foe(level, "warden")
+	for id in Status.ORDER:
+		w.add_status(id, 30.0, 1.0, w)
+	var shown: int = Status.ORDER.filter(func(id): return w.statuses.has(id)).size()
+	hud.boss_ref = w
+	hud.record_texts = true
+	await bot._frames(3)
+	var drawn: Array = (hud.texts as Array).filter(func(x): return String(x[0]) == "The Warden underestimates you.")
+	var sz: Vector2 = hud.size
+	hud.record_texts = false
+	hud.boss_ref = null
+	w.statuses.clear()
+	_gone(level, [w])
+	var bw: float = minf(900.0, sz.x * 0.5)
+	var row := Rect2(sz.x * 0.5 - bw * 0.5, sz.y - 118.0 + 26.0, shown * 32.0 - 6.0, 31.0)
+	var note: Rect2 = drawn[0][1] if drawn.size() == 1 else Rect2()
+	var good: bool = drawn.size() == 1 and not note.intersects(row) and Rect2(Vector2.ZERO, sz).encloses(note)
+	_ok(bot, t, good, "the weaker Warden with %d statuses on a %dx%d canvas: the statuses' row %s, the bar's line drawn"
+		% [shown, int(sz.x), int(sz.y), str(row)] + " %d times at %s; want once, clear of the row and inside" % [
+			drawn.size(), str(note)])
+
+
 ## The Warden as his floor makes him, before any hero has come in: the life about to enter says whether it holds the
 ## sword.
 static func warden_floor_built(bot) -> void:
@@ -557,7 +615,8 @@ static func all(bot) -> void:
 		"old_lords_merged": old_lords_merged, "champ_hoard": champ_hoard, "no_empty_lord": no_empty_lord,
 		"lord_marked": lord_marked, "lords_apart": lords_apart, "feed_named": feed_named,
 		"twin_lords_merged": twin_lords_merged, "sword_ratio": sword_ratio, "sword_here": sword_here,
-		"warden_gate": warden_gate, "warden_wakes_armed": warden_wakes_armed, "warden_floor_built": warden_floor_built}
+		"warden_gate": warden_gate, "warden_wakes_armed": warden_wakes_armed, "warden_floor_built": warden_floor_built,
+		"warden_wakes_hurt": warden_wakes_hurt, "bar_note_clear": bar_note_clear}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)

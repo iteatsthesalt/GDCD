@@ -57,3 +57,9 @@ src/actors/Enemy.gd|balancerules|warden_gate||s/if id == "warden" and not _hero_
 src/actors/Enemy.gd|balancerules|warden_wakes_armed||s/if bar_note != "" and type_id/if false and type_id/
 # while his floor is built, before any hero has come in, the life about to enter says whether it holds the sword
 src/actors/Enemy.gd|balancerules|warden_floor_built||s/return G\.main != null and bool(/return false and bool(/
+# a weaker Warden hurt in his sleep keeps his share of health when he wakes at full strength
+src/actors/Enemy.gd|balancerules|warden_wakes_hurt||s/hp = max_hp \* part/hp = max_hp/
+# the boss bar's line sits under the statuses' row, not across it
+src/ui/Hud.gd|balancerules|bar_note_clear||s/_text(Vector2(x, y + 78), boss_ref/_text(Vector2(x, y + 40), boss_ref/
+# the boss bar draws the line when the boss has one
+src/ui/Hud.gd|balancerules|bar_note_clear||s/if boss_ref\.bar_note != "":/if false:/

@@ -526,9 +526,10 @@ func _draw_boss(sz: Vector2) -> void:
 	_bar(Rect2(x, y, w, 18), boss_ref.hp / max(boss_ref.max_hp, 1.0), Color(0.85, 0.2, 0.3))
 	for t in boss_ref.phases:
 		draw_rect(Rect2(x + w * float(t) - 1, y - 3, 2, 24), Color(1, 1, 1, 0.6))
-	# why this boss is weaker than his kind (the Warden that waits for the Emberbrand), under his title
+	# why this boss is weaker than his kind (the Warden that waits for the Emberbrand): under the row of his statuses
+	# (26 px pictures and their timers, y + 26 to y + 57), so a long row never runs under it
 	if boss_ref.bar_note != "":
-		_text(Vector2(x, y + 40), boss_ref.bar_note, 18, G.C_DIM, HORIZONTAL_ALIGNMENT_RIGHT, w)
+		_text(Vector2(x, y + 78), boss_ref.bar_note, 18, G.C_DIM, HORIZONTAL_ALIGNMENT_RIGHT, w)
 	if boss_ref.shield > 0.0:
 		draw_rect(Rect2(x, y, w * clamp(boss_ref.shield / max(boss_ref.max_hp, 1.0), 0.0, 1.0), 18), Color(0.4, 0.8, 1.0, 0.5))
 	_status_row(boss_ref, Vector2(x, y + 26), 26.0)
