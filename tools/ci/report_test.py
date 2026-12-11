@@ -13,6 +13,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORT = os.path.join(HERE, "..", "playlog_report.py")
+RUNNER = os.path.join(HERE, "balance_runs.sh")
 
 # One session: the save was restored at launch; the town; floor 0 (a model read in play, a stall); floor 1,
 # which took 12 s to appear; back to the town alive; the Dive (a blow taken there says floor -1, like the
@@ -234,7 +235,7 @@ RUNNING = [
 
 # Two visits of floor 0 (game seconds 60 and 120, damage taken 100 and 400: 500 in 180 game seconds is 166.7 a
 # game minute) and three lives: the first dies to a Goblin Scout, the second and third to "the dark". Of 200
-# damage taken in blows, 50 came from no foe ("the world": 25%).
+# damage taken (every hit_taken line, ticks of damage over time too), 50 came from no foe ("the world": 25%).
 BALANCE = [
     {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-10 10:00:00", "save": "ok"},
     {"t": 1.0, "kind": "life_begin", "being": "knight"},
@@ -286,17 +287,20 @@ def run_log(being, lives, exits, quit=True):
     return log
 
 
-# Three made-up runs for the gate. Deaths: 9 (Knight 2, Nightfox 4, the jump run 3).
+# Four made-up runs for the gate, one of each kind the gate needs. Deaths: 11 (nat Knight 2, nat Nightfox 4, the
+# jump run 3, the heat run 2).
 # nat Knight: the first life goes down to floor 2 (the third, F3) and dies to a golem; the second dies on floor 0
 #   to a golem that was a lord.
 # nat Nightfox: the first life dies on floor 0 to "poison, fire or folly"; the later lives on floor 1, floor 0
 #   (both to goblins: a row of 2) and floor 3 (a Horned Skull that was a lord).
 # jump Knight: the first life dies on floor 3 to "the dark", the later lives on floor 0 to a golem and to a bat.
-# So: first_life_deepest median of 3 and 1 = 2; later_deaths_shallow (nat only) 3 of 4 = 0.75;
-# later_deaths_to_lords 2 of 6 = 0.33; top_killer_share the golems, three kinds counted as one, 3 of 9 = 0.33;
-# unnamed_deaths 2 of 9 = 0.22; death_streak 2; nightfox_knight_deaths 4 / 2 = 2.
+# heat Knight: the first life dies on floor 1 to the Gloom Champion, the second on floor 2 to its lord.
+# So: first_life_deepest (nat only) median of 3 and 1 = 2; later_deaths_shallow (nat and heat) 3 of 5 = 0.6 (0.75
+# without the heat run, 0.71 with the jump run too); later_deaths_to_lords 3 of 7 = 0.43; top_killer_share the
+# golems, three kinds counted as one, 3 of 11 = 0.27; unnamed_deaths 2 of 11 = 0.18; death_streak 2;
+# nightfox_knight_deaths (nat only) 4 / 2 = 2.
 # f2_f1_damage (nat only): floor 1 takes 200 + 150 in 120 s (175 a minute), floor 0 takes 100 + 200 in 180 s
-# (100 a minute): 1.75. The jump run's own floor 0 (600 in 60 s) is not counted.
+# (100 a minute): 1.75. The jump and heat runs' own floor 0 (600 and 900 in 60 s) are not counted.
 GATE_RUNS = {
     "nat_k1.jsonl": run_log("knight", [
         ([0, 1, 2], (2, "Emerald Golem", "golem_emerald", False)),
@@ -313,9 +317,13 @@ GATE_RUNS = {
         ([0], (0, "Obsidian Golem", "golem_obsidian", False)),
         ([0], (0, "Gloom Bat", "bat", False))],
         [(0, 60, 600)]),
+    "heat_k1.jsonl": run_log("knight", [
+        ([0, 1], (1, "The Gloom Champion", "champion_gloom", False)),
+        ([0, 1, 2], (2, "Drarim, The Gloom Champion Lord", "champion_gloom", True))],
+        [(0, 60, 900)]),
 }
-GATE_EXPECT = {"first_life_deepest": 2.0, "later_deaths_shallow": 0.75, "later_deaths_to_lords": 2.0 / 6.0,
-               "top_killer_share": 3.0 / 9.0, "unnamed_deaths": 2.0 / 9.0, "f2_f1_damage": 1.75, "death_streak": 2.0,
+GATE_EXPECT = {"first_life_deepest": 2.0, "later_deaths_shallow": 0.6, "later_deaths_to_lords": 3.0 / 7.0,
+               "top_killer_share": 3.0 / 11.0, "unnamed_deaths": 2.0 / 11.0, "f2_f1_damage": 1.75, "death_streak": 2.0,
                "nightfox_knight_deaths": 2.0}
 # limits every run above meets, and one that death_streak (2) misses
 LIMITS_LOOSE = "\n".join([
@@ -356,6 +364,24 @@ def gate(runs, limits):
         with open(limits_path, "w", encoding="utf-8") as f:
             f.write(limits)
         return subprocess.run([sys.executable, REPORT, "--gate", limits_path] + paths, capture_output=True, text=True)
+
+
+def check_dir(runs):
+    """Write the runs into a folder and run tools/ci/balance_runs.sh check on it (the committed limits file);
+    returns the finished process."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, log in runs.items():
+            with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                f.write("".join(json.dumps(e) + "\n" for e in log))
+        return subprocess.run(["bash", RUNNER, "check", tmp], capture_output=True, text=True)
+
+
+# A stand-in for Godot that plays nothing: it names a play log that an earlier run left (an hour old) and says
+# done, as a run whose own log was never opened would
+FAKE_GODOT = """#!/bin/bash
+echo "[AT] play log: $STALE_LOG"
+echo "[AT]  900.0 done: lives=1 deaths=0"
+"""
 
 
 def gate_lines(text):
@@ -597,6 +623,70 @@ def main():
        "nat_n1.jsonl [%s]; first_life_deepest [%s]; all [%s], exit %d" % (
            cut_got.get("nat_n1.jsonl", "not named"), cut_got.get("first_life_deepest", "not printed"),
            cut_got.get("all", "not printed"), done.returncode))
+
+    # a metric whose base was never measured is no data, and fails: without a Nightfox run there is no ratio of
+    # Nightfox deaths to Knight deaths
+    alone = dict(GATE_RUNS)
+    del alone["nat_n1.jsonl"]
+    done = gate(alone, LIMITS_LOOSE)
+    nd_got = gate_lines(done.stdout)
+    ratio = nd_got.get("nightfox_knight_deaths", "")
+    ok("gate_no_data", ratio.startswith("no data") and ratio.endswith("-> FAILED")
+       and nd_got.get("all", "").startswith("8 limits, 1 failed") and nd_got.get("all", "").endswith("-> FAILED")
+       and done.returncode == 1,
+       "nightfox_knight_deaths [%s]; all [%s], exit %d" % (ratio or "not printed", nd_got.get("all", "not printed"),
+                                                            done.returncode))
+
+    # over no run at all, every metric is no data, shares and the streak too: no limit is met by nothing
+    done = gate({}, LIMITS_LOOSE)
+    zero_got = gate_lines(done.stdout)
+    passed = [m for m in GATE_EXPECT if not (zero_got.get(m, "").startswith("no data") and zero_got.get(m, "").endswith("-> FAILED"))]
+    ok("gate_zero_runs", not passed and zero_got.get("all", "").startswith("8 limits, 8 failed") and done.returncode == 1,
+       "not no data and FAILED: %s; all [%s], exit %d" % (", ".join("%s [%s]" % (m, zero_got.get(m, "not printed")) for m in passed) or "none",
+                                                         zero_got.get("all", "not printed"), done.returncode))
+
+    # balance_runs.sh check over a folder that lacks the heat run, or the jump run: what is measured over a kind
+    # of run that is missing is no data, and fails
+    all_kinds = ("later_deaths_to_lords", "top_killer_share", "unnamed_deaths", "death_streak")
+    said = []
+    bad = []
+    for gone, needs in (("heat_k1.jsonl", ("later_deaths_shallow",) + all_kinds), ("jump_k1.jsonl", all_kinds)):
+        runs = dict(GATE_RUNS)
+        del runs[gone]
+        done = check_dir(runs)
+        got_check = gate_lines(done.stdout)
+        for m in needs:
+            line = got_check.get(m, "not printed")
+            if not (line.startswith("no data") and line.endswith("-> FAILED")):
+                bad.append("without %s: %s [%s]" % (gone, m, line))
+        if done.returncode != 1:
+            bad.append("without %s: exit %d" % (gone, done.returncode))
+        said.append("without %s: %s [%s]" % (gone, needs[0], got_check.get(needs[0], "not printed")))
+    ok("check_missing_kind", not bad, "; ".join(bad) if bad else "; ".join(said))
+
+    # the full runner keeps only a play log its own run wrote: a stand-in for Godot that names an old log (as a run
+    # whose log was never opened would leave the last run's) fails every run, and no log is kept
+    with tempfile.TemporaryDirectory() as tmp:
+        stale = os.path.join(tmp, "ashroot_playlog_test.jsonl")
+        with open(stale, "w", encoding="utf-8") as f:
+            f.write("".join(json.dumps(e) + "\n" for e in GATE_RUNS["nat_k1.jsonl"]))
+        hour_ago = os.path.getmtime(stale) - 3600
+        os.utime(stale, (hour_ago, hour_ago))
+        fake = os.path.join(tmp, "fake_godot")
+        with open(fake, "w", encoding="utf-8") as f:
+            f.write(FAKE_GODOT)
+        os.chmod(fake, 0o755)
+        env = dict(os.environ, GODOT=fake, CI_OUT=os.path.join(tmp, "out"), STALE_LOG=stale)
+        done = subprocess.run(["bash", RUNNER], capture_output=True, text=True, env=env)
+        runs_said = [line for line in done.stdout.splitlines() if re.match(r"BALANCE RUN (nat|jump|heat)_\w+: exit", line)]
+        kept = sorted(k for k in os.listdir(os.path.join(tmp, "out", "balance")) if k.endswith(".jsonl")) if os.path.isdir(os.path.join(tmp, "out", "balance")) else []
+        # the runner's own last line counts the failed runs (the gate alone would fail too, with no logs)
+        last = [line for line in done.stdout.splitlines() if line.startswith("BALANCE RUN runs:")]
+        ok("runner_stale_log", len(runs_said) == 10 and all(line.endswith("-> FAILED") for line in runs_said)
+           and not kept and done.returncode == 1 and last == ["BALANCE RUN runs: 10 of 10 failed -> FAILED"],
+           "%d run lines, %d FAILED; logs kept: %s; [%s]; exit %d" % (
+               len(runs_said), sum(1 for line in runs_said if line.endswith("-> FAILED")),
+               ", ".join(kept) or "none", last[0] if last else "no runs line", done.returncode))
 
     print("REPORT TEST all: %d run, %d failed -> %s" % (ran, failed, "ok" if failed == 0 else "FAILED"))
     return 1 if failed else 0

@@ -87,8 +87,11 @@ else
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in ''|'#'*) continue ;; esac
     N=$((N + 1))
-    IFS='|' read -r metric op value source <<< "$line"
+    IFS='|' read -r -a fields <<< "$line"
+    metric="${fields[0]:-}" op="${fields[1]:-}" value="${fields[2]:-}" source="${fields[3]:-}"
     why=""
+    # exactly four fields, as the gate reads them (a fifth would end up in the source here and be refused there)
+    [ "${#fields[@]}" = 4 ] && [ "${line: -1}" != "|" ] || why="not four fields"
     echo "$KNOWN" | grep -qxF -- "$metric" || why="no such metric"
     case "$op" in '>='|'<=') ;; *) why="${why:+$why, }op '$op' is not >= or <=" ;; esac
     [[ "$value" =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || why="${why:+$why, }'$value' is not a number"

@@ -261,9 +261,12 @@ in the names (F1 is floor 0 in the log). The metrics (`--metrics` lists them):
 - `death_streak` (all runs): the longest row of deaths in one run to the same `killer_type`.
 - `nightfox_knight_deaths` (natural runs): mean deaths of a Nightfox run over those of a Knight run.
 
-A share with nothing to count (no later death, say) is 0; a ratio whose floor or being was never measured is
-"no data", which fails. A run whose log has no quit line was cut short: it is named, not counted, and fails the
-gate. The bot is not a player: it walks to the nearest foe and swings, drinks below 40% health, never rests,
+Every kind of run a metric is measured over must be among the logs: a metric with a kind missing (no Heat run,
+say, or no log at all) is "no data", which fails. Within counted runs, a share with nothing to count (no later
+death, say) is 0; a ratio whose floor or being was never measured (no Knight or no Nightfox run, Knight runs with
+no death, no damage taken on F1 or F2) is "no data" too, and fails: a much easier game would have to have its
+limits looked at again there. A run whose log has no quit line was cut short: it is named, not counted, and fails
+the gate. The runner keeps only a play log written since its run began (every run names the same file). The bot is not a player: it walks to the nearest foe and swings, drinks below 40% health, never rests,
 patches, forges or spends, and never walks round a lord. What it measures is a floor for difficulty, the game
 against a reckless player who keeps nothing up; it says nothing of the upper half of skill. The limits in
 `balance_limits.txt` are provisional, from the audit's targets (their source says so), until task 13 of the

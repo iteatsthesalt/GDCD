@@ -25,7 +25,8 @@ The gate (tools/ci/balance_runs.sh, docs/DESIGN.md "The balance gate") reads one
 the file name's beginning (nat_, jump_ or heat_), and a limits file of lines <metric>|<op>|<value>|<source>. It
 prints "BALANCE RUN <metric>: <measured> (limit <op> <value>, over <runs>) -> ok|FAILED" a limit, a line FAILED
 for each log without a quit line (a run cut short, not counted), then "BALANCE RUN all: <n> limits, <k> failed
--> ok|FAILED"; it exits 0 only when all is ok. The tests are tools/ci/report_test.py.
+-> ok|FAILED"; it exits 0 only when all is ok. A metric whose kinds of run are not all among the logs, or whose
+ratio has nothing to divide by, is "no data" and fails. The tests are tools/ci/report_test.py.
 """
 import json
 import os
@@ -107,7 +108,7 @@ def per_minute(taken, game_s):
 def balance_section(events):
     """The Balance section's lines: per floor (and Dive depth) its visits and the medians of their floor_exit
     lines; damage taken a game minute; deaths by killer and by life (the first of its session or a later one); the
-    share of damage taken in blows from no foe ("the world")."""
+    share of damage taken (every hit_taken, ticks of damage over time too) from no foe ("the world")."""
     visits = defaultdict(list)      # (floor, Dive depth or 0) -> [floor_exit line]
     killers = defaultdict(int)
     first_deaths = 0
@@ -545,11 +546,17 @@ def gate(limits_path, paths):
             continue
         kinds, measure = METRICS[metric]
         over = [r for kind in kinds for r in runs[kind]]
-        value = measure(over)
+        # every kind of run the metric is measured over must be there: a share of nothing is no measure
+        missing = [kind for kind in kinds if not runs[kind]]
+        value = None if missing else measure(over)
         good = value is not None and (value >= limit if fields[1] == ">=" else value <= limit)
         failed += 0 if good else 1
+        if missing:
+            said = "no data, no %s run" % " or ".join(missing)
+        else:
+            said = "no data" if value is None else shown(value)
         print("BALANCE RUN %s: %s (limit %s %s, over %d %srun%s) -> %s" % (
-            metric, "no data" if value is None else shown(value), fields[1], fields[2], len(over),
+            metric, said, fields[1], fields[2], len(over),
             "" if kinds == RUN_KINDS else " and ".join(kinds) + " ", "" if len(over) == 1 else "s",
             "ok" if good else "FAILED"))
     good = failed == 0 and not_counted == 0 and len(limits) > 0
