@@ -97,7 +97,7 @@ extends RefCounted
 ##   crimson_tune        the Crimson Ascendant at level 4 has 500 × 1.75 × 0.8 = 700 health and 22 × 1.39 × 0.85 =
 ##                       25.993 damage; the Gloom Champion, which has no row, 537.5 and 21.47 at level 2
 ##   crimson_duel        twenty-four duels, the bot fighting: a hero of level 5 who comes to him at 60% health with
-##                       one flask beats him and lives in at least 13, and he deals at least half the hero's health on
+##                       one flask beats him and lives in at least 14, and he deals at least half the hero's health on
 ##                       average
 
 const Tune := preload("res://src/core/Tune.gd")
@@ -1910,12 +1910,12 @@ static func _duel(bot, being: String, seed_n: int) -> Dictionary:
 
 ## The Crimson Ascendant is a hard optional fight, not a near-certain death: the Knight, the Nightfox and the Unwritten
 ## at level 5 (the level the campaign's heroes reach his floor at) come to him at 60% health with one flask, the bot
-## fighting, eight duels each. The hero beats him and lives through his burns in at least 13 of the 24 (measured: 20
+## fighting, eight duels each. The hero beats him and lives through his burns in at least 14 of the 24 (measured: 20
 ## to 22, 84 of 96 in four runs; on the numbers before his row of Tune.CHAMPION 6 to 9, 31 of 96 in four runs), and he
 ## still deals, on average, at least half the hero's health (0.78 to 0.85 measured; 0.96 to 1.06 before his row). The
 ## bot rolls its dice on G.rng, seeded for each duel, but frames are not of a fixed length: the duels are not
-## repeatable. By the binomial, with 0.84 lived a duel the test fails falsely about once in ten thousand runs; on the
-## old numbers (0.26 to 0.32 a duel) it passes falsely 0.3% to 2% of the time.
+## repeatable. By the binomial, with 0.80 to 0.84 lived a duel the test fails falsely 0.06% to 0.4% of the time; on
+## the old numbers (0.26 to 0.32 a duel) it passes falsely 0.08% to 0.7% of the time.
 static func crimson_duel(bot) -> void:
 	var t := "crimson_duel"
 	var world: Dictionary = Save.world.duplicate(true)
@@ -1941,7 +1941,7 @@ static func crimson_duel(bot) -> void:
 	var mean_his: float = his / maxi(n, 1)
 	# every duel ended inside its limit (somebody fell: a hero left standing idle would be the one), and he was there
 	var ended: bool = times.all(func(s): return s < _DUEL_LIMIT)
-	_ok(bot, t, n == 3 * _DUELS and ended and lived >= 13 and mean_his >= 0.5, ("%d duels at level 5, from 60%% health"
-		+ " and one flask, against the Crimson Ascendant of %.0f health: the hero won and lived in %d (want 13 or"
+	_ok(bot, t, n == 3 * _DUELS and ended and lived >= 14 and mean_his >= 0.5, ("%d duels at level 5, from 60%% health"
+		+ " and one flask, against the Crimson Ascendant of %.0f health: the hero won and lived in %d (want 14 or"
 		+ " more); he dealt %.2f of the hero's health on average (want 0.5 or more); seconds %s") % [n, foe_hp, lived,
 			mean_his, str(times)])
