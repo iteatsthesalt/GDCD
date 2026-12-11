@@ -20,3 +20,15 @@ extends RefCounted
 ## Elites, Chaos Lords and the corpses of the fallen multiply on top of this (Enemy.setup).
 const FOE_SCALE := {"hp_per_level": 0.25, "dmg_per_level": 0.13, "xp_per_level": 0.2, "embers_per_level": 0.15,
 	"heat_hp": 0.5, "heat_embers": 0.1, "chaos_dmg": 0.08}
+
+## The Chaos Lords (Save.crown_or_feed, Save.govern_lords, Dungeon.lord_fate, Enemy.setup, Enemy.crown). A floor holds
+## at most max_per_floor lords: a death on a full floor feeds the strongest of them. With fed = embers held / fed_per,
+## at most fed_cap, a lord makes, on top of the foe's growth by its level (FOE_SCALE):
+##   health  × (hp_base + hp_fed × fed)       ×2.2 fed nothing, ×3.4 at 1,000 embers and more
+##   damage  × (dmg_base + dmg_fed × fed)     ×1.3 to ×1.5
+##   size    × scale, experience × xp
+## A lord born of an elite keeps the affix and takes none of the elite's multipliers. In the session where it kills,
+## the foe is crowned where it stands: its health × crown_hp, or × crown_hp_elite for an elite (which already has the
+## elite's ×2.2).
+const LORD := {"max_per_floor": 2, "hp_base": 2.2, "hp_fed": 0.6, "dmg_base": 1.3, "dmg_fed": 0.1,
+	"fed_per": 500.0, "fed_cap": 2.0, "crown_hp": 1.5, "crown_hp_elite": 1.25, "scale": 1.25, "xp": 5.0}

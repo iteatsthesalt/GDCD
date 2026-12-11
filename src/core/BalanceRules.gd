@@ -5,6 +5,20 @@ extends RefCounted
 ##
 ##   tune_foe   a goblin of floor level 4, at Heat 0 and Chaos 0, has the health, damage, experience and embers that
 ##              Tune.FOE_SCALE gives it (24 × 1.75 = 42 health, 7 × 1.39 = 9.73 damage)
+##
+## The Chaos Lord governor (Tune.LORD; Save.crown_or_feed, Save.govern_lords, Dungeon.lord_fate, Enemy.setup and
+## Enemy.crown):
+##   lords_capped      three deaths on one floor: two lords, and the third's embers feed the strongest
+##   no_champion_lord  a champion or a boss hoards, it is never crowned; a full floor feeds, else a new lord
+##   lord_strength     a lord's health and damage over a plain foe's of its level, fed 0, 1, 2 and past the cap
+##   elite_lord_affix  a lord born of an elite keeps the affix's name and blow, and only the lord's strength
+##   crown_in_session  the foe that kills is crowned at once: health ×1.5, or ×1.25 for an elite
+##   old_lords_merged  a save read with four lords on a floor keeps the strongest two, which take the rest
+##   champ_hoard       a champion drops the hoard of the lives it took on top of its own embers
+##   no_empty_lord     a death that carried nothing crowns no lord and feeds none
+##   lord_marked       a floor with lords marks their rooms for the map and names them in one toast on the way in;
+##                     a slain lord's mark goes
+##   lords_apart       as many lords as rooms they may stand in: each stands in a room of its own
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -67,6 +81,285 @@ static func tune_foe(bot) -> void:
 	gob.queue_free()
 
 
+# --- 2. the Chaos Lord governor: Tune.LORD ---------------------------------------------------------------------
+
+## A function the governor adds, looked for by name: a test that runs before it exists says FAILED for that
+## reason (a call of a function that is not there would be a script error and stop the scene). The new functions
+## are called through untyped handles for the same reason.
+static func _missing(bot, test: String, obj: Object, fn: String) -> bool:
+	if obj.has_method(fn):
+		return false
+	_ok(bot, test, false, "%s has no function %s" % [str(obj.get_script().resource_path.get_file()), fn])
+	return true
+
+
+## A lord's record, as Dungeon.on_hero_death writes it.
+static func _lord(kind: String, floor_index: int, embers: int, kills: int = 1, affix: String = "") -> Dictionary:
+	return {"id": "lord_test_%s_%d" % [kind, embers], "floor": floor_index, "type": kind, "affix": affix,
+		"name": "Test %s" % kind, "embers": embers, "level": 2, "victim": "Test I", "kills": kills}
+
+
+## A foe of this kind beside the hero, made with these options, outside every room.
+static func _foe(level: Dungeon, kind: String, opts: Dictionary = {}) -> Enemy:
+	var at: Vector3 = level.living_heroes()[0].global_position + Vector3(6.0, 0.0, 0.0)
+	var o: Dictionary = {"room": -1, "level": level.level_scale}
+	o.merge(opts, true)
+	return level.spawn_enemy(kind, at, o)
+
+
+static func _gone(level: Dungeon, foes: Array) -> void:
+	for e in foes:
+		level.enemies.erase(e)
+		(e as Node).queue_free()
+
+
+## The embers lying on the floor, not yet picked up.
+static func _embers_lying(level: Dungeon) -> int:
+	var n := 0
+	for p in level.pickups:
+		if is_instance_valid(p) and p.kind == "ember" and not p.collected:
+			n += int(p.amount)
+	return n
+
+
+static func lords_capped(bot) -> void:
+	var t := "lords_capped"
+	if _missing(bot, t, Save, "crown_or_feed"):
+		return
+	var save = Save
+	var was: Array = Save.world["chaos_lords"]
+	Save.world["chaos_lords"] = []
+	save.crown_or_feed(_lord("goblin", 1, 100))
+	var second: Dictionary = save.crown_or_feed(_lord("skeleton", 1, 300))
+	var third: Dictionary = save.crown_or_feed(_lord("golem_emerald", 1, 50))
+	var here: Array = Save.lords_on(1)
+	var said: Array = here.map(func(l): return "%s %d embers %d kills" % [l["type"], int(l["embers"]), int(l["kills"])])
+	Save.world["chaos_lords"] = was
+	# the rule written out: the third death finds two lords on the floor and feeds the strongest, the skeleton lord
+	# of 300: 300 + 50 = 350 embers, 1 + 1 = 2 kills; the goblin lord keeps its 100, and no golem lord is made
+	var skel: Array = here.filter(func(l): return l["type"] == "skeleton")
+	var gob: Array = here.filter(func(l): return l["type"] == "goblin")
+	var good: bool = here.size() == 2 and skel.size() == 1 and gob.size() == 1 and third == skel[0] \
+		and int(skel[0]["embers"]) == 350 and int(skel[0]["kills"]) == 2 and int(gob[0]["embers"]) == 100
+	_ok(bot, t, good, "deaths with 100, 300 and 50 embers on floor 1 by a goblin, a skeleton and a golem: %d lords (%s)"
+		% [here.size(), ", ".join(said)] + "; want 2: the skeleton 350 embers 2 kills, the goblin 100")
+
+
+static func no_champion_lord(bot) -> void:
+	var t := "no_champion_lord"
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	if _missing(bot, t, level, "lord_fate"):
+		return
+	var d = level
+	var champ := _foe(level, "champion_gloom")
+	var warden := _foe(level, "warden")
+	var gob := _foe(level, "goblin")
+	var fates: Array = [d.lord_fate(champ, 0), d.lord_fate(warden, 0), d.lord_fate(gob, 2), d.lord_fate(gob, 1)]
+	_gone(level, [champ, warden, gob])
+	_ok(bot, t, fates == ["hoard", "hoard", "feed", "crown"], ("the fate of a death to the Gloom Champion %s, to the"
+		+ " Warden %s, to a goblin with two lords on the floor %s, with one %s; want hoard, hoard, feed, crown")
+		% fates)
+
+
+static func lord_strength(bot) -> void:
+	var t := "lord_strength"
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var plain := _foe(level, "goblin")
+	var foes: Array = [plain]
+	var said: Array = []
+	var good := true
+	# the rule written out: fed = embers / 500, at most 2; health ×(2.2 + 0.6 fed), damage ×(1.3 + 0.1 fed)
+	var want := {0: [2.2, 1.3], 500: [2.8, 1.4], 1000: [3.4, 1.5], 2000: [3.4, 1.5]}
+	for embers in want:
+		var l := _foe(level, "goblin", {"lord": _lord("goblin", 1, embers)})
+		foes.append(l)
+		var hp_r: float = l.max_hp / plain.max_hp
+		var dmg_r: float = l.base_dmg / plain.base_dmg
+		good = good and absf(hp_r - want[embers][0]) < 0.01 and absf(dmg_r - want[embers][1]) < 0.01
+		said.append("%d embers: health ×%.2f (%.1f), damage ×%.2f (%.1f)" % [embers, hp_r, want[embers][0], dmg_r,
+			want[embers][1]])
+	_gone(level, foes)
+	_ok(bot, t, good, "goblin lords of floor level %d over a plain goblin: %s" % [level.level_scale, "; ".join(said)])
+
+
+static func elite_lord_affix(bot) -> void:
+	var t := "elite_lord_affix"
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var plain := _foe(level, "goblin")
+	var l := _foe(level, "goblin", {"lord": _lord("goblin", 1, 0, 1, "burning"), "affix": "burning"})
+	var aff: Dictionary = Enemy.AFFIXES["burning"]
+	var hp_r: float = l.max_hp / plain.max_hp
+	var good: bool = l.display_name.contains(String(aff["label"])) and l.on_hit_effect == String(aff["on_hit"]) \
+		and l.affix == "burning" and absf(hp_r - 2.2) < 0.01
+	_ok(bot, t, good, "a goblin lord born of a Burning elite, fed nothing: named '%s', its blow '%s' (%s), health ×%.2f"
+		% [l.display_name, l.on_hit_effect, aff["on_hit"], hp_r] + " over a plain goblin (2.2: the lord's own, not the"
+		+ " elite's on top)")
+	_gone(level, [plain, l])
+
+
+static func crown_in_session(bot) -> void:
+	var t := "crown_in_session"
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var gob := _foe(level, "goblin")
+	var elite := _foe(level, "goblin", {"affix": "burning"})
+	if _missing(bot, t, gob, "crown"):
+		_gone(level, [gob, elite])
+		return
+	var g = gob
+	var el = elite
+	var gob_hp: float = gob.max_hp
+	var elite_hp: float = elite.max_hp
+	g.crown(_lord("goblin", 1, 100))
+	el.crown(_lord("goblin", 1, 120, 1, "burning"))
+	var r_gob: float = gob.max_hp / gob_hp
+	var r_elite: float = elite.max_hp / elite_hp
+	var good: bool = gob.is_lord and elite.is_lord and absf(r_gob - 1.5) < 0.01 and absf(r_elite - 1.25) < 0.01 \
+		and is_equal_approx(gob.hp, gob.max_hp) and is_equal_approx(elite.hp, elite.max_hp)
+	_ok(bot, t, good, ("crowned where it killed: a goblin's health ×%.2f (1.5), a Burning goblin's ×%.2f (1.25),"
+		+ " lords %s %s") % [r_gob, r_elite, gob.is_lord, elite.is_lord])
+	_gone(level, [gob, elite])
+
+
+static func old_lords_merged(bot) -> void:
+	var t := "old_lords_merged"
+	var path := "user://balance_lords_test.json"
+	var original: Dictionary = Save.data
+	var copy: Dictionary = original.duplicate(true)
+	# a save from before the governor: four lords on floor 1, one on floor 2
+	copy["world"]["chaos_lords"] = [_lord("goblin", 1, 100, 1), _lord("skeleton", 1, 400, 3),
+		_lord("bat", 1, 0, 1), _lord("golem_emerald", 1, 250, 2), _lord("slinger", 2, 30, 1)]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(copy))
+	f.close()
+	var status: String = Save.read_from(path)
+	var lords: Array = Save.world["chaos_lords"].duplicate(true)
+	Save.data = original
+	DirAccess.remove_absolute(path)
+	var one: Array = lords.filter(func(l): return int(l["floor"]) == 1)
+	var two: Array = lords.filter(func(l): return int(l["floor"]) == 2)
+	var said: Array = lords.map(func(l): return "%s on %d: %d embers %d kills" % [l["type"], int(l["floor"]),
+		int(l["embers"]), int(l["kills"])])
+	# the rule written out: the skeleton (400) and the golem (250) stay; the goblin's 100 and the bat's 0 embers and
+	# their 2 kills go to the strongest, the skeleton: 500 embers, 5 kills; floor 1 still holds 750 and 7 in all
+	var skel: Array = one.filter(func(l): return l["type"] == "skeleton")
+	var golem: Array = one.filter(func(l): return l["type"] == "golem_emerald")
+	var good: bool = status == "ok" and one.size() == 2 and skel.size() == 1 and golem.size() == 1 \
+		and int(skel[0]["embers"]) == 500 and int(skel[0]["kills"]) == 5 and int(golem[0]["embers"]) == 250 \
+		and int(golem[0]["kills"]) == 2 and two.size() == 1 and int(two[0]["embers"]) == 30
+	_ok(bot, t, good, "a save read (%s) with four lords on floor 1 and one on floor 2: %s; want the skeleton 500 embers"
+		% [status, "; ".join(said)] + " 5 kills and the golem 250 and 2 on floor 1, the slinger 30 on floor 2")
+
+
+static func champ_hoard(bot) -> void:
+	var t := "champ_hoard"
+	var hero: Hero = await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var key := "champ_f%d_c%d" % [level.floor_index, int(Save.world.get("cycle", 0))]
+	if not Save.world.has("boss_hoard"):
+		Save.world["boss_hoard"] = {}
+	var hoards: Dictionary = Save.world["boss_hoard"]
+	var hoard_was = hoards.get(key)
+	var opened_was = Save.world["opened"].get(key)
+	hoards[key] = 120
+	var champ := _foe(level, "champion_gloom")
+	var own: int = champ.ember_drop + champ.held_embers
+	var before: int = _embers_lying(level)
+	level.on_enemy_death(champ, hero)
+	var dropped: int = _embers_lying(level) - before
+	var left: int = int(hoards.get(key, 0))
+	# put the world back: the hoard and the opened mark this death wrote
+	if hoard_was == null:
+		hoards.erase(key)
+	else:
+		hoards[key] = hoard_was
+	if opened_was == null:
+		Save.world["opened"].erase(key)
+	else:
+		Save.world["opened"][key] = opened_was
+	_gone(level, [champ])
+	_ok(bot, t, dropped - own == 120 and left == 0, "a Gloom Champion with 120 in its hoard (%s) dies: %d embers"
+		% [key, dropped] + " dropped, its own %d, so %d more (120); %d left in the hoard (0)"
+		% [own, dropped - own, left])
+
+
+static func no_empty_lord(bot) -> void:
+	var t := "no_empty_lord"
+	if _missing(bot, t, Save, "crown_or_feed"):
+		return
+	var save = Save
+	var was: Array = Save.world["chaos_lords"]
+	Save.world["chaos_lords"] = []
+	var first: Dictionary = save.crown_or_feed(_lord("goblin", 1, 0))
+	var on_empty: int = Save.lords_on(1).size()
+	save.crown_or_feed(_lord("skeleton", 1, 300))
+	save.crown_or_feed(_lord("bat", 1, 200))
+	var fed: Dictionary = save.crown_or_feed(_lord("slinger", 1, 0))
+	var here: Array = Save.lords_on(1)
+	Save.world["chaos_lords"] = was
+	var skel: Array = here.filter(func(l): return l["type"] == "skeleton")
+	var good: bool = first.is_empty() and on_empty == 0 and fed.is_empty() and here.size() == 2 and skel.size() == 1 \
+		and int(skel[0]["embers"]) == 300 and int(skel[0]["kills"]) == 1
+	_ok(bot, t, good, ("a death carrying 0 embers on an empty floor: %d lords after; on a full floor: the strongest %s"
+		+ "; want no lord, and the skeleton still 300 embers 1 kill") % [on_empty, ", ".join(skel.map(
+			func(l): return "%d embers %d kills" % [int(l["embers"]), int(l["kills"])]))])
+
+
+static func lord_marked(bot) -> void:
+	var t := "lord_marked"
+	var was: Array = Save.world["chaos_lords"]
+	Save.world["chaos_lords"] = [_lord("goblin", 1, 200), _lord("slinger", 1, 100)]
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var marks: Array = level.rooms.filter(func(r): return r.has("lord")).map(func(r): return String(r["lord"]))
+	marks.sort()
+	var want_toast: String = "Test goblin, Test slinger waits in %s." % level.title
+	var toasts: Array = (bot.main.hud._toasts as Array).map(func(x): return String(x[0]))
+	var toasted: int = toasts.count(want_toast)
+	# the goblin lord slain: its room's mark goes, unless the slinger lord stands in the same room
+	var lords: Array = level.enemies.filter(func(e): return is_instance_valid(e) and e.is_lord)
+	var gob: Array = lords.filter(func(e): return e.type_id == "goblin")
+	var after: Array = []
+	if gob.size() == 1:
+		gob[0].alive = false
+		level.on_enemy_death(gob[0], bot.main.hero)
+		after = level.rooms.filter(func(r): return r.has("lord")).map(func(r): return String(r["lord"]))
+		_gone(level, gob)
+	Save.world["chaos_lords"] = was
+	var good: bool = marks == ["Test goblin", "Test slinger"] and toasted == 1 and gob.size() == 1 \
+		and after == ["Test slinger"]
+	_ok(bot, t, good, ("two lords on floor 1: rooms marked %s (the goblin's and the slinger's); the toast '%s' shown"
+		+ " %d times (1); the goblin lord slain, rooms marked %s (the slinger's)") % [str(marks), want_toast, toasted,
+			str(after)])
+
+
+static func lords_apart(bot) -> void:
+	var t := "lords_apart"
+	await _fresh(bot)
+	var rooms: Array = (bot.main.level as Dungeon).rooms.filter(
+		func(r): return r["kind"] == "normal" or r["kind"] == "chest")
+	# as many lords as the floor has rooms they may stand in (a save from before the governor, as it is read, before
+	# govern_lords: the floor is built from the save as it holds it)
+	var was: Array = Save.world["chaos_lords"]
+	var many: Array = []
+	for i in rooms.size():
+		many.append(_lord("goblin", 1, 10 + i))
+	Save.world["chaos_lords"] = many
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	var lords: Array = level.enemies.filter(func(e): return is_instance_valid(e) and e.is_lord)
+	var used: Dictionary = {}
+	for e in lords:
+		used[e.room] = true
+	Save.world["chaos_lords"] = was
+	_ok(bot, t, lords.size() == rooms.size() and used.size() == rooms.size(), ("%d lords on a floor of %d rooms"
+		+ " they may stand in: %d stand, in %d rooms (each in its own)") % [many.size(), rooms.size(), lords.size(),
+			used.size()])
+
+
 static func all(bot) -> void:
 	failed = 0
 	ran = 0
@@ -74,7 +367,10 @@ static func all(bot) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--at-only="):
 			only = a.split("=")[1]
-	var tests := {"tune_foe": tune_foe}
+	var tests := {"tune_foe": tune_foe, "lords_capped": lords_capped, "no_champion_lord": no_champion_lord,
+		"lord_strength": lord_strength, "elite_lord_affix": elite_lord_affix, "crown_in_session": crown_in_session,
+		"old_lords_merged": old_lords_merged, "champ_hoard": champ_hoard, "no_empty_lord": no_empty_lord,
+		"lord_marked": lord_marked, "lords_apart": lords_apart}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)

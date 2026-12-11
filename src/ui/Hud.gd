@@ -574,6 +574,12 @@ func _draw_map(sz: Vector2) -> void:
 			"chest": col = Color(0.85, 0.75, 0.3, 0.85)
 			"den": col = Color(0.4, 0.8, 0.5, 0.85)
 		draw_rect(Rect2(ox + rect.position.x * k, oy + rect.position.y * k, rect.size.x * k, rect.size.y * k), col)
+	# a Chaos Lord's room, found or not: a red dot at its centre, so that a player can choose to go round it
+	for r in d.rooms:
+		if r.has("lord"):
+			var lr: Rect2i = r["rect"]
+			var at := Vector2(ox + (lr.position.x + lr.size.x * 0.5) * k, oy + (lr.position.y + lr.size.y * 0.5) * k)
+			draw_circle(at, 5.0, Color(1.0, 0.15, 0.2, 0.95))
 	var hero = main.hero
 	if hero and is_instance_valid(hero):
 		var hp := Vector2(ox + hero.global_position.x / 4.0 * k, oy + hero.global_position.z / 4.0 * k)

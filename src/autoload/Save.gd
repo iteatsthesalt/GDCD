@@ -4,6 +4,7 @@ extends Node
 
 const PATH := "user://ashroot_save.json"
 const TEST_PATH := "user://ashroot_autotest.json"
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
 
 signal changed
 
@@ -116,8 +117,16 @@ func load_game() -> void:
 ## cannot be read), a whole save in <name>.tmp is the newest and is used before <name>.bak. When the save, .tmp
 ## and .bak all give no world, the copy kept at launch is used if it is whole: <name>.launch.tmp first, then
 ## <name>.launch (see keep_launch_copy); one that is not whole is left where it is. A save that can be read is
-## always used, whatever lies in <name>.tmp.
+## always used, whatever lies in <name>.tmp. Whatever world was read, its Chaos Lords are then governed
+## (govern_lords): a save from before the governor may hold more on a floor than the game now allows.
 func read_from(path: String) -> String:
+	var status: String = _read_any(path)
+	govern_lords()
+	return status
+
+
+## read_from's reading, before the lords are governed.
+func _read_any(path: String) -> String:
 	data = fresh()
 	last_set_aside = ""
 	left_in_place = []
@@ -523,9 +532,61 @@ func boss_dead(id: String) -> bool:
 	return bool(world["boss_dead"].get(id, false))
 
 
-func add_chaos_lord(lord: Dictionary) -> void:
+## A death to a foe that is not yet a lord (Dungeon.on_hero_death): the governor crowns it, or, when its floor
+## already holds Tune.LORD's max_per_floor lords, gives the dead life's embers and one kill to the strongest of them.
+## Returns the record that took the death: the new lord, the strongest, or {} when the life carried no embers (a
+## lord fed nothing is not crowned: in Chaos every partner that falls would leave one).
+func crown_or_feed(lord: Dictionary) -> Dictionary:
+	if int(lord.get("embers", 0)) <= 0:
+		return {}
+	var floor_index: int = int(lord.get("floor", 0))
+	if lords_on(floor_index).size() >= int(Tune.LORD["max_per_floor"]):
+		var strongest: Dictionary = strongest_lord_on(floor_index)
+		strongest["embers"] = int(strongest.get("embers", 0)) + int(lord.get("embers", 0))
+		strongest["kills"] = int(strongest.get("kills", 1)) + 1
+		mark()
+		return strongest
 	world["chaos_lords"].append(lord)
 	mark()
+	return lord
+
+
+## The lord of a floor that holds the most embers, then the most kills; {} when the floor has none.
+func strongest_lord_on(floor_index: int) -> Dictionary:
+	var best: Dictionary = {}
+	for l in lords_on(floor_index):
+		if best.is_empty() or _stronger(l, best):
+			best = l
+	return best
+
+
+func _stronger(a: Dictionary, b: Dictionary) -> bool:
+	var ea: int = int(a.get("embers", 0))
+	var eb: int = int(b.get("embers", 0))
+	return ea > eb or (ea == eb and int(a.get("kills", 1)) > int(b.get("kills", 1)))
+
+
+## A save from before the governor can hold more lords on a floor than Tune.LORD's max_per_floor: each such floor
+## keeps its strongest, and the strongest of them takes the embers and kills of the others, so nothing is lost.
+## The lords that stay keep their order in the save. Called whenever a save is read (read_from).
+func govern_lords() -> void:
+	var cap: int = int(Tune.LORD["max_per_floor"])
+	var floors: Dictionary = {}
+	for l in world["chaos_lords"]:
+		floors[int(l.get("floor", 0))] = true
+	for f in floors:
+		var here: Array = lords_on(f)
+		if here.size() <= cap:
+			continue
+		here.sort_custom(_stronger)
+		var keep: Array = here.slice(0, cap)
+		var strongest: Dictionary = keep[0]
+		for l in here.slice(cap):
+			strongest["embers"] = int(strongest.get("embers", 0)) + int(l.get("embers", 0))
+			strongest["kills"] = int(strongest.get("kills", 1)) + int(l.get("kills", 1))
+		var gone: Array = here.slice(cap)
+		world["chaos_lords"] = world["chaos_lords"].filter(func(l): return not gone.has(l))
+		mark()
 
 
 func remove_chaos_lord(lord_id: String) -> void:

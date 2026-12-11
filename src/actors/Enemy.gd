@@ -392,6 +392,33 @@ static func brings(kind: String) -> Array:
 
 
 # --- construction --------------------------------------------------------------------------------
+## A lord's name as it is shown: the name it was crowned with, after its affix's label when it was born of an elite
+## ("Burning Urkarn, Goblin Scout the Kindled"), as an elite's name carries it.
+func _lord_name(l: Dictionary) -> String:
+	var n: String = String(l.get("name", "Chaos Lord"))
+	return "%s %s" % [AFFIXES[affix]["label"], n] if affix != "" and AFFIXES.has(affix) else n
+
+
+## The foe that has just killed a life is crowned where it stands (Dungeon.on_hero_death, when the governor makes a
+## new lord): it carries the lord's record and the dead life's embers, wears the lord's light, and its health grows
+## by Tune.LORD's crown_hp, or crown_hp_elite for an elite, whose health is already the elite's ×2.2. Its full
+## strength as a lord (Enemy.setup) comes when its floor is built again.
+func crown(l: Dictionary) -> void:
+	var elite: bool = affix != ""
+	is_lord = true
+	lord = l
+	held_embers = int(l.get("embers", 0))
+	display_name = _lord_name(l)
+	if fx == null:
+		fx = RigFx.new()
+		fx.setup(model, Color(1.0, 0.15, 0.2), "full")
+		add_child(fx)
+	fx.color = Color(1.0, 0.15, 0.2)
+	fx.set_effects(["halo", "electric", "aura"])
+	max_hp *= float(Tune.LORD["crown_hp_elite"] if elite else Tune.LORD["crown_hp"])
+	hp = max_hp
+
+
 func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 	type_id = id
 	level = lvl
@@ -432,17 +459,18 @@ func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 		if AFFIXES[affix]["on_hit"] != "":
 			on_hit_effect = AFFIXES[affix]["on_hit"]
 		aura_color = AFFIXES[affix]["color"]
-	# the thing that killed you, crowned and fed on your embers
+	# the thing that killed you, crowned and fed on your embers: its strength by what it holds is Tune.LORD's
 	if opts.has("lord"):
 		is_lord = true
 		lord = opts["lord"]
 		held_embers = int(lord.get("embers", 0))
-		var fed: float = clamp(held_embers / 500.0, 0.0, 2.0)
-		hp_mult *= 2.6 + fed
-		dmg_mult *= 1.35 + fed * 0.2
-		scale_mult *= 1.25
-		xp *= 5.0
-		display_name = String(lord.get("name", "Chaos Lord"))
+		var lt: Dictionary = Tune.LORD
+		var fed: float = clampf(held_embers / float(lt["fed_per"]), 0.0, float(lt["fed_cap"]))
+		hp_mult *= float(lt["hp_base"]) + float(lt["hp_fed"]) * fed
+		dmg_mult *= float(lt["dmg_base"]) + float(lt["dmg_fed"]) * fed
+		scale_mult *= float(lt["scale"])
+		xp *= float(lt["xp"])
+		display_name = _lord_name(lord)
 		aura_color = Color(1.0, 0.15, 0.2)
 		poise = 1.0
 	if opts.has("corpse"):

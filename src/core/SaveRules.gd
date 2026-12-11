@@ -160,12 +160,13 @@ static func _build_world() -> Dictionary:
 	Save.set_opened("gate_fall")
 	# what the world remembers, with the keys the game writes (Dungeon.on_hero_death and hero_fell), all on the
 	# third floor where the deep life is continued; the lord stands above the floor's own level (8 in cycle 1), so
-	# that the level it is made at shows it came from the save
-	Save.add_chaos_lord({"id": "lord_test", "floor": 2, "type": "skeleton", "affix": "charged", "name": "Test Lord", "embers": 120,
-		"level": 10, "victim": "Knight I", "kills": 1})
+	# that the level it is made at shows it came from the save. The lords go into the save as it holds them: the
+	# governor (Save.crown_or_feed) crowns no lord fed nothing, and an older save can hold one
+	Save.world["chaos_lords"].append({"id": "lord_test", "floor": 2, "type": "skeleton", "affix": "charged",
+		"name": "Test Lord", "embers": 120, "level": 10, "victim": "Knight I", "kills": 1})
 	# and one whose affix the game does not know (a save from another version of the game could hold one)
-	Save.add_chaos_lord({"id": "lord_unknown", "floor": 2, "type": "skeleton", "affix": "no_such_affix", "name": "Odd Lord", "embers": 0,
-		"level": 10, "victim": "Knight I", "kills": 1})
+	Save.world["chaos_lords"].append({"id": "lord_unknown", "floor": 2, "type": "skeleton", "affix": "no_such_affix",
+		"name": "Odd Lord", "embers": 0, "level": 10, "victim": "Knight I", "kills": 1})
 	Save.world["pits"].append({"floor": 2, "x": 46.0, "z": 46.0, "being": "knight", "name": "Knight II", "level": 3, "embers": 40})
 	Save.world["monuments"].append({"floor": 2, "x": 48.5, "z": 69.5, "name": "Knight I", "level": 4, "lives": 1, "embers": 0,
 		"epitaph": "Ended by Test Lord in Crimson Ossuary."})
@@ -191,7 +192,7 @@ static func _level_of(e: Enemy) -> int:
 ## affix it came back with changes what it does in a fight, not how strong it is.
 static func _lord_health(kind: String, level: int, embers: int) -> float:
 	var fed: float = clamp(embers / 500.0, 0.0, 2.0)
-	return float(Enemy.TYPES[kind]["hp"]) * (1.0 + 0.25 * (level - 1)) * (1.0 + 0.5 * Save.heat()) * (2.6 + fed)
+	return float(Enemy.TYPES[kind]["hp"]) * (1.0 + 0.25 * (level - 1)) * (1.0 + 0.5 * Save.heat()) * (2.2 + 0.6 * fed)
 
 
 ## What a floor shows of the world's memory, for the first lord, pit and monument in the save: one foe that carries

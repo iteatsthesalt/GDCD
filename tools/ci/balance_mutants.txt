@@ -5,3 +5,27 @@
 # over the runner's 200 game seconds.
 # a foe's health by its floor level, read from Tune.FOE_SCALE
 src/core/Tune.gd|balancerules|tune_foe||s/"hp_per_level": 0\.25,/"hp_per_level": 0.3,/
+# the governor: a floor holds at most Tune.LORD's max_per_floor lords; a third death there feeds the strongest
+src/core/Tune.gd|balancerules|lords_capped||s/"max_per_floor": 2,/"max_per_floor": 9,/
+# a champion is never crowned: its death's fate is the hoard
+src/world/Dungeon.gd|balancerules|no_champion_lord||s/if killer.is_boss or killer.is_champion:/if killer.is_boss:/
+# a lord's health over its floor's: Tune.LORD's hp_base (×2.2 fed nothing, not ×2.6)
+src/core/Tune.gd|balancerules|lord_strength||s/"hp_base": 2\.2,/"hp_base": 2.6,/
+# a lord born of an elite takes none of the elite's multipliers
+src/actors/Enemy.gd|balancerules|elite_lord_affix||s/if not opts.has("lord"):/if true:/
+# the crowning where it kills: ×1.25 only for an elite, ×1.5 for any other foe
+src/actors/Enemy.gd|balancerules|crown_in_session||s/ if elite else Tune.LORD\["crown_hp"\]//
+# a save that is read has its lords governed
+src/autoload/Save.gd|balancerules|old_lords_merged||/^\tgovern_lords()$/d
+# a champion drops its hoard when it dies
+src/world/Dungeon.gd|balancerules|champ_hoard||s/drop_embers(enemy.global_position, champ_hoard)/pass/
+# a death that carried nothing crowns no lord and feeds none
+src/autoload/Save.gd|balancerules|no_empty_lord||s/if int(lord.get("embers", 0)) <= 0:/if false:/
+# a lord's room is marked for the map when its floor is built
+src/world/Dungeon.gd|balancerules|lord_marked||s/rooms\[rid\]\["lord"\] = e.display_name/pass/
+# entering a floor with lords names them in one toast
+src/core/Main.gd|balancerules|lord_marked||s/if not lords.is_empty():/if false:/
+# a slain lord's mark goes from its room
+src/world/Dungeon.gd|balancerules|lord_marked||s/rooms\[enemy.room\].erase("lord")/pass/
+# each lord in a room of its own while there are rooms enough
+src/world/Dungeon.gd|balancerules|lords_apart||s/if not free.is_empty():/if false:/

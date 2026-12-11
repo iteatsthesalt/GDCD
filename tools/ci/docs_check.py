@@ -62,6 +62,21 @@ if want is None or len(row) != 1 or [float(x) for x in row[0]] != [float(x) for 
         "says health %s, damage %s a level" % row[0] if len(row) == 1 else "no longer has the row /Enemy scaling/",
         "health %s, damage %s a level" % want if want else "no hp_per_level or dmg_per_level"))
 
+# the Chaos Lords of docs/DESIGN.md's "Hidden rules": how many a floor, and the health a lord fed nothing has, are
+# Tune.LORD's max_per_floor and hp_base
+checked += 1
+lord_held = [re.findall(r'"%s": ([0-9.]+)' % key, tune) for key in ("max_per_floor", "hp_base")]
+design = read("docs/DESIGN.md")
+lord_said = [re.findall(r"at most (\d+) lords a\s+floor", design),
+             re.findall(r"Its health multiplier is\s+×([0-9.]+), rising", design)]
+lord_ok = all(len(h) == 1 for h in lord_held) and all(len(s) == 1 for s in lord_said) \
+    and [float(s[0]) for s in lord_said] == [float(h[0]) for h in lord_held]
+if not lord_ok:
+    stale += 1
+    print("DOCS TEST chaos lords: docs/DESIGN.md says at most %s lords a floor, health ×%s; src/core/Tune.gd's LORD"
+          " holds max_per_floor %s, hp_base %s -> FAILED"
+          % tuple(", ".join(x) or "nothing" for x in lord_said + lord_held))
+
 # the asset list is written by tools/make_asset_table.py: every model must have its row
 table = read("docs/ASSETS.md")
 checked += 1

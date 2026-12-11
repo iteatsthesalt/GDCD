@@ -159,7 +159,8 @@ The first time you take it, the ground gives way.
 * **Death is the end of that character.** It goes on the Memorial. You rise as a new, level-one incarnation of the
   same being, and the world below is exactly as you left it.
 * **Whatever killed you keeps your embers** and becomes a named **Chaos Lord** on that floor, larger and stronger
-  for what it took. Kill it and they are yours again. Bosses add yours to their hoard.
+  for what it took. Kill it and they are yours again. A floor holds two lords at most: there, the strongest takes
+  what a third death leaves. Bosses and champions add yours to their hoard. The map marks a lord's room.
 * **Falling** into a pit leaves a glowing pit and a reanimated body that guards what it carried, and pulls at what
   you carry if you come near. Walking or dodging into a pit is a fall. Your own swing is not: the forward step of
   an attack stops at the edge.
@@ -388,8 +389,10 @@ tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (t
                             title wins over the sinkhole, the last hero's death lets go of its screen effects;
                             a menu that pauses the game stops the world under it (a floor, the town, each menu)
 tools/ci/balance_test.sh    BALANCE TEST: the numbers of src/core/Tune.gd are the ones the game uses (the scene
-                            balancerules, one test, as the knight): a foe's health, damage, experience and
-                            embers by its floor level
+                            balancerules, eleven tests, as the knight): a foe's health, damage, experience and
+                            embers by its floor level, and the Chaos Lord governor (at most two lords a floor, no
+                            champion or boss lords, a lord's strength, the crowning where it kills, old saves
+                            merged, a champion's hoard, a lord's room marked and named)
 tools/ci/gear_test.sh       GEAR TEST: gearrules (12 tests) and gearhub (5 tests) as each of the three beings,
                             six runs; each must exit 0 without a script error or a line with FAILED
 tools/ci/fx_test.sh         FX TEST: fxcensus, fxrules (the knight in full, the nightfox and the unwritten with

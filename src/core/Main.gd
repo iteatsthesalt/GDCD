@@ -614,6 +614,13 @@ func enter_floor(index: int) -> void:
 	await _fade(0.0, 0.8)
 	_busy = false
 	banner(String(d.title).to_upper(), "Floor %s" % G.roman(index + 1))
+	# the Chaos Lords of this floor, named once on the way in, so that a player can choose to go round them
+	var lords: Array = []
+	for e in d.enemies:
+		if is_instance_valid(e) and e.is_lord:
+			lords.append(e.display_name)
+	if not lords.is_empty():
+		toast("%s waits in %s." % [", ".join(lords), d.title], Color(1.0, 0.3, 0.3), 6.0)
 	if index == 0 and int(Save.meta.get("deaths", 0)) == 0 and not bool(life.get("weapon", false)):
 		toast("Something burns in the rubble ahead.", G.C_EMBER_HOT, 6.0)
 		toast("Embers you carry are lost if you die. Only an Ember Well makes them safe.", G.C_BONE, 9.0)

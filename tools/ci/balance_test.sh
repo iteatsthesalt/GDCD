@@ -1,11 +1,14 @@
 #!/bin/bash
 # The balance numbers: each rule that src/core/Tune.gd holds is what the game uses (src/core/BalanceRules.gd,
-# scene "balancerules"). For now one test: a foe's health, damage, experience and embers by its floor level
-# (Tune.FOE_SCALE).
+# scene "balancerules"). Eleven tests: a foe's health, damage, experience and embers by its floor level
+# (Tune.FOE_SCALE), and the Chaos Lord governor (Tune.LORD): at most two lords a floor, no champion or boss lords, a
+# lord's strength, a lord born of an elite, the crowning where it kills, old saves merged, a champion's hoard, no
+# lord from a death that carried nothing, a lord's room marked and named on entering its floor, each lord in a room
+# of its own.
 #
-#   tools/ci/balance_test.sh            one run of the scene "balancerules" (1 test) as the knight. It is ok when
+#   tools/ci/balance_test.sh            one run of the scene "balancerules" (11 tests) as the knight. It is ok when
 #                                       Godot exits 0, its log holds no script error and no line with FAILED, and it
-#                                       prints "BALANCE TEST all: 1 run, 0 failed -> ok". One line for the run, then
+#                                       prints "BALANCE TEST all: 11 run, 0 failed -> ok". One line for the run, then
 #                                       "BALANCE TEST everything: 1 runs, <k> failed -> ok|FAILED"
 #   tools/ci/balance_test.sh mutants    break each rule on purpose, one at a time (the lines of balance_mutants.txt),
 #                                       and check that the test meant to notice says FAILED; every file is put back
@@ -45,7 +48,7 @@ if [ "${1:-}" != "mutants" ]; then
     echo "BALANCE TEST $sc as $being: exit=$rc script_errors=$errs failed_lines=$fails, \"$want\"" \
       "$(grep -q -F "$want" "$log" && echo printed || echo 'not printed') -> $verdict"
   }
-  scene balancerules 300 knight 'BALANCE TEST all: 1 run, 0 failed -> ok'
+  scene balancerules 300 knight 'BALANCE TEST all: 11 run, 0 failed -> ok'
   VERDICT=FAILED
   [ "$FAILS" = 0 ] && [ "$RUNS" = 1 ] && VERDICT=ok
   echo "BALANCE TEST everything: $RUNS runs, $FAILS failed -> $VERDICT"

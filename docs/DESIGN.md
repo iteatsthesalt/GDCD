@@ -26,10 +26,19 @@ it. (`Level._init`, `Main.on_hero_death`)
   (`Save.end_life`, `Hero.recompute`)
 * **Emberbrand rediscovery.** While it is lost, each floor you enter rolls 16% + 7% per point of Luck to hold it,
   and it is guaranteed after five dry floors. (`Dungeon._world_memory`)
-* **Chaos Lords grow.** A lord that kills again keeps those embers too. Its health multiplier is ×2.6, rising to
-  ×4.6 at 1,000 embers held, and its damage ×1.35 rising to ×1.75. A lord born of an elite comes back with the
-  elite's affix and keeps what the affix does, but not the elite's extra strength: its health, damage, size,
-  experience and embers are the lord's own. (`Enemy.setup`)
+* **Chaos Lords grow, and are governed.** A lord that kills again keeps those embers too. Its health multiplier is
+  ×2.2, rising to ×3.4 at 1,000 embers held, and its damage ×1.3 rising to ×1.5, on top of what its floor's level
+  gives the foe. A lord born of an elite comes back with the elite's affix and its name, and keeps what the affix
+  does, but not the elite's extra strength: its health, damage, size, experience and embers are the lord's own.
+  In the life where it kills, the foe is crowned where it stands with ×1.5 health (×1.25 for an elite, which already
+  has the elite's ×2.2); its full strength as a lord comes when its floor is built again. There are at most 2 lords a
+  floor: on a floor that holds them, a death to any other foe gives the life's embers and one kill to the strongest
+  lord there (most embers, then most kills) instead of crowning a new one, and a save from before this rule keeps the
+  strongest two of a floor, the strongest taking the others' embers and kills. Bosses and champions are never
+  crowned: what they take goes to their hoard, which they drop when they fall. A life that carried no embers
+  leaves no lord. Each lord stands in a room of its own while there are rooms enough; the map marks a lord's room
+  with a red dot, found or not, and entering a floor names its lords ("... waits in Gloomvein Mines."). The numbers
+  are `Tune.LORD`. (`Save.crown_or_feed`, `Save.govern_lords`, `Dungeon.lord_fate`, `Enemy.setup`, `Enemy.crown`)
 
 ## Numbers
 

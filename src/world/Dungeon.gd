@@ -4,6 +4,8 @@ extends Level
 ## seed, so every life walks the same halls; what changes is who died there, what they lost,
 ## and what has been feeding on it since.
 
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
+
 const SLOT_W := 7
 const SLOT_H := 6
 const VOID := 0
@@ -1252,6 +1254,11 @@ func _world_memory() -> void:
 		for r in rooms:
 			if r["kind"] == "normal" or r["kind"] == "chest":
 				options.append(r["id"])
+		# each lord in a room of its own while there are rooms enough: two together are a wall, and the map's
+		# mark names one lord a room
+		var free: Array = options.filter(func(i): return not rooms[i].has("lord"))
+		if not free.is_empty():
+			options = free
 		var rid: int = options[G.rng.randi_range(0, options.size() - 1)] if options.size() > 0 else exit_room
 		var p = _room_spot(rid, 3.0, 1.5)
 		if p == null:
@@ -1265,6 +1272,7 @@ func _world_memory() -> void:
 			affix = ""
 		var e := spawn_enemy(type_id, p, {"room": rid, "lord": l, "level": max(level_scale, int(l.get("level", 1))), "affix": affix})
 		rooms[rid]["enemies"].append(e)
+		rooms[rid]["lord"] = e.display_name          # the map marks the room, found or not (Hud._draw_map)
 		tally["lords_met"] = int(tally["lords_met"]) + 1
 	# pits left by lives that fell, each with something standing guard over what was lost
 	for pit in Save.pits_on(floor_index):
@@ -1534,12 +1542,26 @@ func on_enemy_death(enemy, killer) -> void:
 		life["elite_kills"] = int(life.get("elite_kills", 0)) + 1
 		Save.add_triumph(being, 1)
 	if enemy.is_champion:
-		Save.set_opened("champ_f%d_c%d" % [floor_index, int(Save.world.get("cycle", 0))])
+		var champ_key := "champ_f%d_c%d" % [floor_index, int(Save.world.get("cycle", 0))]
+		Save.set_opened(champ_key)
+		# the embers of the lives it took (on_hero_death's "hoard") come back with it
+		var champ_hoard: int = int(Save.world.get("boss_hoard", {}).get(champ_key, 0))
+		if champ_hoard > 0:
+			drop_embers(enemy.global_position, champ_hoard)
+			Save.world["boss_hoard"][champ_key] = 0
 		Save.add_triumph(being, 2)
 		Save.add_deed(life, "Felled %s" % enemy.display_name)
 		G.main.banner("CHAMPION FELLED", enemy.display_name)
 	if enemy.is_lord:
 		Save.remove_chaos_lord(String(enemy.lord.get("id", "")))
+		# the map's mark of its room goes with it, unless another lord stands there too
+		if enemy.room >= 0 and enemy.room < rooms.size():
+			var still: Array = (rooms[enemy.room]["enemies"] as Array).filter(func(o): return is_instance_valid(o) \
+				and o != enemy and o.alive and o.is_lord)
+			if still.is_empty():
+				rooms[enemy.room].erase("lord")
+			else:
+				rooms[enemy.room]["lord"] = still[0].display_name
 		life["lords_slain"] = int(life.get("lords_slain", 0)) + 1
 		Save.add_triumph(being, 2)
 		Save.add_deed(life, "Slew %s" % enemy.display_name)
@@ -1571,6 +1593,22 @@ func on_enemy_death(enemy, killer) -> void:
 	Save.mark()
 
 
+## What a death to this foe does with the life's embers, on a floor that holds lords_here Chaos Lords (the governor,
+## Tune.LORD): "hoard" for a boss or a champion (never crowned: they keep it and drop it when they fall), "grow" for a
+## lord (it keeps them too), "corpse" for a fallen body, "feed" when the floor already holds max_per_floor lords (the
+## strongest takes them), else "crown" (the foe becomes a lord). on_hero_death follows it.
+static func lord_fate(killer: Enemy, lords_here: int) -> String:
+	if killer.is_boss or killer.is_champion:
+		return "hoard"
+	if killer.is_lord:
+		return "grow"
+	if killer.type_id == "corpse":
+		return "corpse"
+	if lords_here >= int(Tune.LORD["max_per_floor"]):
+		return "feed"
+	return "crown"
+
+
 func on_hero_death(hero, killer, opts: Dictionary) -> void:
 	if dive:
 		G.main.end_dive(true, "death")
@@ -1591,45 +1629,51 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 		killer_name = k.display_name
 		by = {"type": String(k.type_id), "lord": k.is_lord}
 		fate = "%s keeps your %d embers. Kill it and they are yours again." % [killer_name, carried]
-		if k.is_boss:
-			if not Save.world.has("boss_hoard"):
-				Save.world["boss_hoard"] = {}
-			Save.world["boss_hoard"][boss_id] = int(Save.world["boss_hoard"].get(boss_id, 0)) + carried
-			fate = "%s adds your %d embers to its hoard." % [killer_name, carried]
-		elif k.is_lord:
-			# it has done this before, and grows
-			for l in Save.world["chaos_lords"]:
-				if String(l.get("id", "")) == String(k.lord.get("id", "")):
-					l["embers"] = int(l.get("embers", 0)) + carried
-					l["kills"] = int(l.get("kills", 1)) + 1
-			k.held_embers += carried
-		elif k.type_id == "corpse":
-			k.held_embers += carried
-			if k.has_meta("pit"):
-				k.get_meta("pit")["embers"] = k.held_embers
-		else:
-			var seed_v: int = int(Time.get_unix_time_from_system()) + G.rng.randi() % 9999
-			var lord := {"id": "lord_%d" % seed_v, "floor": floor_index, "type": k.type_id, "affix": k.affix,
-				"name": G.chaos_lord_name(String(k.def["name"]), seed_v), "embers": carried, "level": level_scale,
-				"victim": String(life.get("name", "")), "kills": 1}
-			Save.add_chaos_lord(lord)
-			PlayLog.event("lord_crowned", {"type": String(k.type_id), "affix": String(k.affix), "floor": floor_index,
-				"embers": carried})
-			k.is_lord = true
-			k.lord = lord
-			k.held_embers = carried
-			k.display_name = lord["name"]
-			if k.fx == null:
-				k.fx = RigFx.new()
-				k.fx.setup(k.model, Color(1.0, 0.15, 0.2), "full")
-				k.add_child(k.fx)
-			k.fx.color = Color(1.0, 0.15, 0.2)
-			k.fx.set_effects(["halo", "electric", "aura"])
-			k.max_hp *= 1.5
-			k.hp = k.max_hp
-			Fx.text(fx, k.center() + Vector3(0, 1.6, 0), lord["name"], Color(1.0, 0.3, 0.3), 46, 2.0, 3.5)
-			Sfx.play("lord", -1.0)
-			fate = "The %s that killed you is now %s, a Chaos Lord, and it carries your %d embers through %s." % [String(k.def["name"]), lord["name"], carried, title]
+		match lord_fate(k, Save.lords_on(floor_index).size()):
+			"hoard":
+				# a boss or a champion is never crowned: it keeps what it took, and gives it back when it falls
+				var cycle: int = int(Save.world.get("cycle", 0))
+				var key: String = boss_id if k.is_boss else "champ_f%d_c%d" % [floor_index, cycle]
+				if not Save.world.has("boss_hoard"):
+					Save.world["boss_hoard"] = {}
+				Save.world["boss_hoard"][key] = int(Save.world["boss_hoard"].get(key, 0)) + carried
+				fate = "%s adds your %d embers to its hoard." % [killer_name, carried]
+			"grow":
+				# it has done this before, and grows
+				for l in Save.world["chaos_lords"]:
+					if String(l.get("id", "")) == String(k.lord.get("id", "")):
+						l["embers"] = int(l.get("embers", 0)) + carried
+						l["kills"] = int(l.get("kills", 1)) + 1
+				k.held_embers += carried
+			"corpse":
+				k.held_embers += carried
+				if k.has_meta("pit"):
+					k.get_meta("pit")["embers"] = k.held_embers
+			_:
+				# "crown" or "feed": the governor (Save.crown_or_feed) crowns the killer, or gives what it took to the
+				# strongest lord of a full floor; a life that carried nothing makes neither
+				var seed_v: int = int(Time.get_unix_time_from_system()) + G.rng.randi() % 9999
+				var lord := {"id": "lord_%d" % seed_v, "floor": floor_index, "type": k.type_id, "affix": k.affix,
+					"name": G.chaos_lord_name(String(k.def["name"]), seed_v), "embers": carried, "level": level_scale,
+					"victim": String(life.get("name", "")), "kills": 1}
+				var took: Dictionary = Save.crown_or_feed(lord)
+				if took.is_empty():
+					pass          # nothing carried, nothing taken: the fate below says so
+				elif String(took.get("id", "")) == String(lord["id"]):
+					PlayLog.event("lord_crowned", {"type": String(k.type_id), "affix": String(k.affix),
+						"floor": floor_index, "embers": carried})
+					k.crown(took)
+					Fx.text(fx, k.center() + Vector3(0, 1.6, 0), k.display_name, Color(1.0, 0.3, 0.3), 46, 2.0, 3.5)
+					Sfx.play("lord", -1.0)
+					fate = ("The %s that killed you is now %s, a Chaos Lord, and it carries your %d embers through"
+						+ " %s.") % [String(k.def["name"]), k.display_name, carried, title]
+				else:
+					# the floor is full: the strongest lord takes them, and so does its body if it stands here
+					var took_id: String = String(took.get("id", ""))
+					for e in enemies:
+						if is_instance_valid(e) and e.is_lord and String(e.lord.get("id", "")) == took_id:
+							e.held_embers += carried
+					fate = "%s takes your %d embers to %s." % [String(took.get("name", "A Chaos Lord")), carried, title]
 	else:
 		# no hand to take them: the embers sink into the stone that marks the place
 		monument_embers = carried
