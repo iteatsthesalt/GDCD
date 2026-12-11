@@ -208,12 +208,12 @@ its finisher (a heavy blow or a crit) cuts short.
 
 Champions guard the Ember Wells the first time (one per floor that has a well). The Gloom Champion throws its
 blade, which cuts on the way out and again on the way back; the Crimson Ascendant lets go a ring of fire bolts one
-after another, and every blow of his burns. He was the campaign's top killer (15 of 33 deaths in two passes, nearly
-every first life of a natural run ended at his well): on the Ossuary, two floor levels below the Gloom Champion's
+after another, and every blow of his burns. He was the campaign's top killer (15 of 33 deaths in two passes; 9 of the
+12 first lives of the natural runs ended at his well): on the Ossuary, two floor levels below the Gloom Champion's
 Gloomvein, his 875 health and 30.6 damage, and the burns that add 40% to his blows, cost a fresh hero of level 5 1.4
 times his health against the 0.43 the Gloom Champion costs one of level 4, and a hero who came to him at 60% health
-with one flask lived in 18 of 90 duels. His row of `Tune.CHAMPION` (health ×0.8, damage ×0.85) trims both causes,
-the fight's length and its rate: such a hero now lives in about four duels of five and still loses about 0.8 of his
+with one flask lived in 31 of 96 duels. His row of `Tune.CHAMPION` (health ×0.8, damage ×0.85) trims both causes,
+the fight's length and its rate: such a hero now lives in 84 of 96 duels and still loses about 0.8 of his
 health. He stays the hard optional fight of his floor.
 
 ## Graphics: what casts a shadow, and what a frame costs
@@ -335,7 +335,7 @@ audit's game, played again by the same campaign) fails five of them:
 | Metric | Limit | Audit's target | Game of 10 December | Pass 1 | Pass 2 | Pass 3 |
 |---|---|---|---|---|---|---|
 | `first_life_deepest` | >= 3 | >= 3 | 3 | 3 | 3 | 3 |
-| `later_deaths_shallow` | <= 0.43 | <= 0.75 | 0.78 | 0.14 | 0.17 | 0.33 |
+| `later_deaths_shallow` | <= 0.44 | <= 0.75 | 0.78 | 0.14 | 0.17 | 0.33 |
 | `later_deaths_to_lords` | <= 0.20 | <= 0.20 | 0.33 | 0.10 | 0 | 0.10 |
 | `top_killer_share` | <= 0.25 | <= 0.25 | 0.41 | 0.20 | 0.20 | 0.16 |
 | `unnamed_deaths` | <= 0.10 | <= 0.10 | 0.04 | 0 | 0 | 0 |
@@ -346,8 +346,8 @@ audit's game, played again by the same campaign) fails five of them:
 `top_killer_share` (0.20 + 0.10 = 0.30) is held at the target. Ten runs a pass give only 6 to 10 deaths of
 later lives, so a share of those moves by about 0.1 with each death. That is why `later_deaths_shallow` comes
 from three passes: the first two gave 0.27 (0.17 + 0.10), and the third pass of the same game measured 0.33
-(three of nine later deaths on F1 or F2, all three falls into F2's pits), so its limit is 0.33 + 0.10. A gate
-that fails by one such death is worth another pass before a change to the game.
+(three of nine later deaths on F1 or F2, all three falls into F2's pits), so its limit is 1/3 + 0.10 = 0.433,
+rounded up to 0.44. A gate that fails by one such death is worth another pass before a change to the game.
 
 ## Things worth tuning first
 

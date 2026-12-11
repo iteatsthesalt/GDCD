@@ -20,8 +20,8 @@
 # on a deeper floor or with the cycle, and is told on the rise screen; and every mark works on everyone
 # (Tune.MARKS): what cannot bleed is Fractured, what cannot be poisoned is Withered by the Unwritten's burst, a ghost
 # shrugs off both, flesh still bleeds, and the Nightfox's own tune (her health, her roll, the lifesteal star); and
-# the wells' champions (Tune.CHAMPION): the Crimson Ascendant's health and damage by his row, and eighteen duels the
-# bot fights against him from 60% health and one flask at level 5, most of them won.
+# the wells' champions (Tune.CHAMPION): the Crimson Ascendant's health and damage by his row, and twenty-four duels
+# the bot fights against him from 60% health and one flask at level 5, most of them won.
 #
 #   tools/ci/balance_test.sh            one run of the scene "balancerules" (48 tests) as the knight. It is ok when
 #                                       Godot exits 0, its log holds no script error and no line with FAILED, and it

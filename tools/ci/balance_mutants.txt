@@ -196,7 +196,7 @@ src/actors/Enemy.gd|balancerules|crimson_tune||/^\thp_mult \*= float(champ.get("
 src/actors/Enemy.gd|balancerules|crimson_tune||/^\tdmg_mult \*= float(champ.get("dmg", 1\.0))$/d
 # a champion without a row keeps its own numbers: the Gloom Champion given a row (health ×0.8)
 src/core/Tune.gd|balancerules|crimson_tune||s/\({"champion_crimson": .*\)}$/\1, "champion_gloom": {"hp": 0.8}}/
-# the Ascendant at his old strength (no row's worth): most duels from 60% health are lost
+# the Ascendant at his old strength (no row's worth): from 60% health 6 to 9 of 24 duels are won and lived
 src/core/Tune.gd|balancerules|crimson_duel|--at-time=600|s/{"hp": 0\.8, "dmg": 0\.85}/{"hp": 1.0, "dmg": 1.0}/
 # the Ascendant made a pushover: he no longer deals half the hero's health
 src/core/Tune.gd|balancerules|crimson_duel|--at-time=600|s/{"hp": 0\.8, "dmg": 0\.85}/{"hp": 0.3, "dmg": 0.5}/
