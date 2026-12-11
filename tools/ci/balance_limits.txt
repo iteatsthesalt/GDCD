@@ -1,0 +1,11 @@
+# The balance gate's limits (tools/ci/balance_runs.sh, python3 tools/playlog_report.py --gate; docs/DESIGN.md
+# "The balance gate"). One a line: <metric>|<op>|<value>|<source>, op >= or <=, source where the value came from.
+# Lines that begin with # and blank lines are not limits. tools/ci/selfcheck.sh checks every line.
+first_life_deepest|>=|3|provisional: balance audit 10 December
+later_deaths_shallow|<=|0.75|provisional: balance audit 10 December
+later_deaths_to_lords|<=|0.20|provisional: balance audit 10 December
+top_killer_share|<=|0.25|provisional: balance audit 10 December
+unnamed_deaths|<=|0.10|provisional: balance audit 10 December
+f2_f1_damage|<=|1.6|provisional: balance audit 10 December
+death_streak|<=|2|provisional: balance audit 10 December
+nightfox_knight_deaths|<=|1.5|provisional: balance audit 10 December

@@ -237,6 +237,39 @@ Each place's line in the play log says how long it took to appear and how much o
 loading screen keeps moving, is not built: the plan asks for it only if a place takes over ten seconds on the
 owner's PC, and that has not been measured yet.
 
+## The balance gate
+
+`tools/ci/balance_runs.sh` plays the balance audit's ten runs (`docs/reviews_2026-12-10/balance.md`, section 0)
+with the self-play bot: six natural runs of 900 game seconds, two of each being (`nat_`), three that start deep
+with a strong hero (`jump_`, at F4, F5 and F6) and one at Heat 2 (`heat_`). It keeps each run's play log and
+judges them with `python3 tools/playlog_report.py --gate` against `tools/ci/balance_limits.txt`. Lives are
+counted in the order of `life_begin` within a run's log; the first life is the run's first. Floors are 1-based
+in the names (F1 is floor 0 in the log). The metrics (`--metrics` lists them):
+
+- `first_life_deepest` (natural runs): the median over runs of the deepest floor the first life entered. The
+  first life should reach F3.
+- `later_deaths_shallow` (natural and Heat runs): of the deaths of second and later lives, the share on F1 or
+  F2. A later life should not always die where the last one did.
+- `later_deaths_to_lords` (all runs): of later lives' deaths, the share to a foe that was a Chaos Lord before the
+  blow (the death line's `lord`).
+- `top_killer_share` (all runs): the largest share of all deaths by one kind of killer (`killer_type`, every
+  golem one kind; a death with no foe counts by its killer's name). No one foe should own the deaths.
+- `unnamed_deaths` (all runs): the share of deaths whose killer is "the dark", "poison, fire or folly" or empty:
+  a death that names nothing to blame.
+- `f2_f1_damage` (natural runs): damage taken a game minute on F2 over that on F1, from every `floor_exit` of
+  those floors. The step from the first floor to the second should not be a wall.
+- `death_streak` (all runs): the longest row of deaths in one run to the same `killer_type`.
+- `nightfox_knight_deaths` (natural runs): mean deaths of a Nightfox run over those of a Knight run.
+
+A share with nothing to count (no later death, say) is 0; a ratio whose floor or being was never measured is
+"no data", which fails. A run whose log has no quit line was cut short: it is named, not counted, and fails the
+gate. The bot is not a player: it walks to the nearest foe and swings, drinks below 40% health, never rests,
+patches, forges or spends, and never walks round a lord. What it measures is a floor for difficulty, the game
+against a reckless player who keeps nothing up; it says nothing of the upper half of skill. The limits in
+`balance_limits.txt` are provisional, from the audit's targets (their source says so), until task 13 of the
+balance plan sets each from two passes of the campaign. The game of 10 December fails the gate; the balance
+changes are meant to bring it under the limits.
+
 ## Things worth tuning first
 
 The game has been exercised by the self-play bot, not balanced by human hands. If something feels off, look at:

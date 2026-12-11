@@ -637,6 +637,8 @@ func _ready() -> void:
 	start_mode = int(Save.settings.get("mode", 0))
 	Sfx.tree_exiting.connect(_say_hushed)
 	print("[AT] autotest start limit=", limit, " shots=", shots_dir, " being=", being, " seed=", Save.world["seed"], " speed=", speed)
+	# where this run's play log is, so that a runner can keep it (tools/ci/balance_runs.sh)
+	print("[AT] play log: ", ProjectSettings.globalize_path(PlayLog.path))
 
 
 func say(msg: String) -> void:

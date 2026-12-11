@@ -11,7 +11,8 @@
 #                                mutants it copies src/ aside, after them it compares:
 #                                "BATTERY source: identical to the copy taken before the mutants -> ok|FAILED"
 #   tools/ci/battery.sh slow     what needs a software renderer (xvfb and Mesa's software Vulkan):
-#                                playlog_test.sh picture and perf_shots.sh 2
+#                                playlog_test.sh picture and perf_shots.sh 2; then the balance gate,
+#                                balance_runs.sh (ten self-played runs, about 35 minutes)
 #
 # Each part prints one line: its name, its exit status, how long it took and its own verdict line, then -> ok or
 # -> FAILED. A part is ok when it exits 0 and its verdict line ends "-> ok"; a part that printed no verdict line
@@ -134,6 +135,7 @@ full_parts() {
 slow_parts() {
   part "PLAY TEST all" tools/ci/playlog_test.sh picture
   part "PERF TEST all" tools/ci/perf_shots.sh 2
+  part "BALANCE RUN all" tools/ci/balance_runs.sh
 }
 
 COPY="$OUT/battery_src_before"

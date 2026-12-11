@@ -232,6 +232,99 @@ RUNNING = [
     {"t": 120.0, "kind": "hit_taken", "by": "Goblin Scout", "amount": 5.0, "floor": -1, "who": "knight"},
 ]
 
+# Two visits of floor 0 (game seconds 60 and 120, damage taken 100 and 400: 500 in 180 game seconds is 166.7 a
+# game minute) and three lives: the first dies to a Goblin Scout, the second and third to "the dark". Of 200
+# damage taken in blows, 50 came from no foe ("the world": 25%).
+BALANCE = [
+    {"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-10 10:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 10.0, "kind": "hit_taken", "by": "the world", "amount": 50.0, "floor": 0, "who": "Sable"},
+    {"t": 20.0, "kind": "hit_taken", "by": "Goblin Scout", "amount": 150.0, "floor": 0, "who": "Sable"},
+    {"t": 62.0, "kind": "floor_exit", "floor": 0, "why": "town", "game_s": 60, "level_in": 1, "level_out": 2,
+     "kills": 4, "kills_by": {"goblin": 4}, "elites": 0, "dealt": 300, "taken": 100, "healed": 40, "flasks": 1,
+     "embers_gained": 50, "embers_banked": 0, "embers_lost": 0, "gear_broke": [], "lords_met": 0},
+    {"t": 70.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 80.0, "kind": "death", "killer": "Goblin Scout", "floor": 0, "lived_s": 80, "who": "Sable", "cause": "wounds",
+     "had_weapon": False, "killer_type": "goblin", "lord": False},
+    {"t": 190.0, "kind": "floor_exit", "floor": 0, "why": "death", "game_s": 120, "level_in": 2, "level_out": 2,
+     "kills": 8, "kills_by": {"goblin": 8}, "elites": 1, "dealt": 600, "taken": 400, "healed": 80, "flasks": 3,
+     "embers_gained": 150, "embers_banked": 0, "embers_lost": 30, "gear_broke": ["head"], "lords_met": 0},
+    {"t": 200.0, "kind": "life_begin", "being": "knight"},
+    {"t": 210.0, "kind": "death", "killer": "the dark", "floor": 0, "lived_s": 10, "who": "Aldric", "cause": "wounds",
+     "had_weapon": False, "killer_type": "", "lord": False},
+    {"t": 220.0, "kind": "life_begin", "being": "knight"},
+    {"t": 230.0, "kind": "death", "killer": "the dark", "floor": 0, "lived_s": 10, "who": "Bram", "cause": "wounds",
+     "had_weapon": False, "killer_type": "", "lord": False},
+    {"t": 240.0, "kind": "quit"},
+]
+
+
+def run_log(being, lives, exits, quit=True):
+    """A made-up self-played run: lives is a list of (floors entered, death or None), a death being (floor,
+    killer, killer_type, lord); exits its floor_exit lines as (floor, game_s, taken)."""
+    log = [{"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-10 11:00:00", "save": "none"}]
+    t = 1.0
+    for floors, death in lives:
+        log.append({"t": t, "kind": "life_begin", "being": being})
+        for floor in floors:
+            t += 1.0
+            log.append({"t": t, "kind": "floor_enter", "floor": floor, "name": "?", "build_ms": 1, "load_ms": 1, "files": []})
+        if death is not None:
+            t += 1.0
+            floor, killer, killer_type, lord = death
+            log.append({"t": t, "kind": "death", "killer": killer, "floor": floor, "lived_s": 10, "who": "x",
+                        "cause": "wounds", "had_weapon": False, "killer_type": killer_type, "lord": lord})
+        t += 1.0
+    for floor, game_s, taken in exits:
+        t += 1.0
+        log.append({"t": t, "kind": "floor_exit", "floor": floor, "why": "exit", "game_s": game_s, "level_in": 1,
+                    "level_out": 1, "kills": 1, "kills_by": {}, "elites": 0, "dealt": 1, "taken": taken, "healed": 0,
+                    "flasks": 0, "embers_gained": 0, "embers_banked": 0, "embers_lost": 0, "gear_broke": [], "lords_met": 0})
+    if quit:
+        log.append({"t": t + 1.0, "kind": "quit"})
+    return log
+
+
+# Three made-up runs for the gate. Deaths: 9 (Knight 2, Nightfox 4, the jump run 3).
+# nat Knight: the first life goes down to floor 2 (the third, F3) and dies to a golem; the second dies on floor 0
+#   to a golem that was a lord.
+# nat Nightfox: the first life dies on floor 0 to "poison, fire or folly"; the later lives on floor 1, floor 0
+#   (both to goblins: a row of 2) and floor 3 (a Horned Skull that was a lord).
+# jump Knight: the first life dies on floor 3 to "the dark", the later lives on floor 0 to a golem and to a bat.
+# So: first_life_deepest median of 3 and 1 = 2; later_deaths_shallow (nat only) 3 of 4 = 0.75;
+# later_deaths_to_lords 2 of 6 = 0.33; top_killer_share the golems, three kinds counted as one, 3 of 9 = 0.33;
+# unnamed_deaths 2 of 9 = 0.22; death_streak 2; nightfox_knight_deaths 4 / 2 = 2.
+# f2_f1_damage (nat only): floor 1 takes 200 + 150 in 120 s (175 a minute), floor 0 takes 100 + 200 in 180 s
+# (100 a minute): 1.75. The jump run's own floor 0 (600 in 60 s) is not counted.
+GATE_RUNS = {
+    "nat_k1.jsonl": run_log("knight", [
+        ([0, 1, 2], (2, "Emerald Golem", "golem_emerald", False)),
+        ([0], (0, "Topaz Golem Lord", "golem_topaz", True))],
+        [(0, 60, 100), (1, 60, 200)]),
+    "nat_n1.jsonl": run_log("nightfox", [
+        ([0], (0, "poison, fire or folly", "", False)),
+        ([0, 1], (1, "Goblin Scout", "goblin", False)),
+        ([0], (0, "Goblin Scout", "goblin", False)),
+        ([0, 1, 2, 3], (3, "Horned Skull Lord", "skull", True))],
+        [(0, 120, 200), (1, 60, 150)]),
+    "jump_k1.jsonl": run_log("knight", [
+        ([3], (3, "the dark", "", False)),
+        ([0], (0, "Obsidian Golem", "golem_obsidian", False)),
+        ([0], (0, "Gloom Bat", "bat", False))],
+        [(0, 60, 600)]),
+}
+GATE_EXPECT = {"first_life_deepest": 2.0, "later_deaths_shallow": 0.75, "later_deaths_to_lords": 2.0 / 6.0,
+               "top_killer_share": 3.0 / 9.0, "unnamed_deaths": 2.0 / 9.0, "f2_f1_damage": 1.75, "death_streak": 2.0,
+               "nightfox_knight_deaths": 2.0}
+# limits every run above meets, and one that death_streak (2) misses
+LIMITS_LOOSE = "\n".join([
+    "# a comment line",
+    "first_life_deepest|>=|2|test", "later_deaths_shallow|<=|0.75|test", "later_deaths_to_lords|<=|0.5|test",
+    "top_killer_share|<=|0.5|test", "unnamed_deaths|<=|0.3|test", "f2_f1_damage|<=|2|test",
+    "death_streak|<=|2|test", "nightfox_knight_deaths|<=|2|test"]) + "\n"
+LIMITS_TIGHT = LIMITS_LOOSE.replace("death_streak|<=|2|test", "death_streak|<=|1|test")
+
 failed = 0
 ran = 0
 
@@ -248,6 +341,31 @@ def report_text(text):
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
         return subprocess.run([sys.executable, REPORT, path], capture_output=True, text=True)
+
+
+def gate(runs, limits):
+    """Write the runs (file name -> lines) and the limits file, run the report's gate on them; returns the finished
+    process."""
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = []
+        for name, log in runs.items():
+            paths.append(os.path.join(tmp, name))
+            with open(paths[-1], "w", encoding="utf-8") as f:
+                f.write("".join(json.dumps(e) + "\n" for e in log))
+        limits_path = os.path.join(tmp, "limits.txt")
+        with open(limits_path, "w", encoding="utf-8") as f:
+            f.write(limits)
+        return subprocess.run([sys.executable, REPORT, "--gate", limits_path] + paths, capture_output=True, text=True)
+
+
+def gate_lines(text):
+    """The gate's lines by what they are about (a metric, a file or all)."""
+    got = {}
+    for line in text.splitlines():
+        m = re.match(r"BALANCE RUN ([^:]+): (.*)$", line)
+        if m:
+            got[m.group(1)] = m.group(2)
+    return got
 
 
 def minutes_of(text, places):
@@ -426,6 +544,59 @@ def main():
     said = [line for line in report(RUNNING).stdout.splitlines() if "2026-12-07 12:00:00" in line]
     ok("still_running", len(said) == 1 and "cut off" in said[0] and "crashed" in said[0] and "still running" in said[0],
        said[0].strip() if said else "the session is not said")
+
+    # the Balance section: per floor its visits and the medians of their floor_exit lines, damage taken a game
+    # minute, deaths by killer and by life, and the share of damage from no foe
+    bal = section(report(BALANCE).stdout, "Balance")
+    floor0 = row(bal, "floor 0")
+    per_minute = [line for line in bal if "game minute, every visit" in line]
+    killers = [line for line in bal if "deaths by killer" in line]
+    lives = [line for line in bal if "deaths by life" in line]
+    world = [line for line in bal if "no foe" in line]
+    ok("balance_section", "2 visits" in floor0 and "90.0 game s" in floor0 and "6.0 kills" in floor0
+       and "250.0 taken" in floor0 and "2.0 flasks" in floor0 and "100.0 embers gained" in floor0
+       and "15.0 embers lost" in floor0 and "166.7 taken a game minute" in floor0
+       and len(per_minute) == 1 and per_minute[0].rstrip().endswith("166.7")
+       and len(killers) == 1 and "the dark x2" in killers[0] and "Goblin Scout x1" in killers[0]
+       and len(lives) == 1 and "first life of a session 1" in lives[0] and "later lives 2" in lives[0]
+       and len(world) == 1 and "50 of 200" in world[0] and "25%" in world[0],
+       " | ".join(line.strip() for line in bal) if bal else "no Balance section")
+
+    # the gate's metrics over three made-up runs: each measured value is the case's own count
+    done = gate(GATE_RUNS, LIMITS_LOOSE)
+    got = gate_lines(done.stdout)
+    wrong = []
+    for metric, want in sorted(GATE_EXPECT.items()):
+        m = re.match(r"([0-9.]+) \(limit", got.get(metric, ""))
+        if m is None or abs(float(m.group(1)) - want) > 0.006:
+            wrong.append("%s [%s], not %.2f" % (metric, got.get(metric, "not printed"), want))
+    ok("gate_metrics", not wrong and len(GATE_EXPECT) == 8,
+       "; ".join(wrong) if wrong else "all 8 as counted by hand: " + ", ".join("%s %s" % (k, got[k].split(" ")[0]) for k in sorted(GATE_EXPECT)))
+
+    # a limit the runs miss fails its line, all, and the exit; loosened, everything is ok
+    tight = gate(GATE_RUNS, LIMITS_TIGHT)
+    tight_got = gate_lines(tight.stdout)
+    loose_all = got.get("all", "")
+    ok("gate_limit", tight.returncode == 1 and tight_got.get("death_streak", "").endswith("-> FAILED")
+       and tight_got.get("all", "").startswith("8 limits, 1 failed") and tight_got.get("all", "").endswith("-> FAILED")
+       and done.returncode == 0 and loose_all.startswith("8 limits, 0 failed") and loose_all.endswith("-> ok"),
+       "tight: death_streak [%s], all [%s], exit %d; loosened: all [%s], exit %d" % (
+           tight_got.get("death_streak", "not printed"), tight_got.get("all", "not printed"), tight.returncode,
+           loose_all or "not printed", done.returncode))
+
+    # a run without a quit line is cut short: named, not counted (the first life's deepest is then the Knight's
+    # alone, 3), and all fails
+    cut = dict(GATE_RUNS)
+    cut["nat_n1.jsonl"] = [e for e in GATE_RUNS["nat_n1.jsonl"] if e["kind"] != "quit"]
+    done = gate(cut, LIMITS_LOOSE)
+    cut_got = gate_lines(done.stdout)
+    deepest = re.match(r"([0-9.]+) \(limit", cut_got.get("first_life_deepest", ""))
+    ok("gate_cut_run", cut_got.get("nat_n1.jsonl", "") == "cut short, not counted -> FAILED"
+       and deepest is not None and float(deepest.group(1)) == 3.0
+       and cut_got.get("all", "").endswith("-> FAILED") and done.returncode == 1,
+       "nat_n1.jsonl [%s]; first_life_deepest [%s]; all [%s], exit %d" % (
+           cut_got.get("nat_n1.jsonl", "not named"), cut_got.get("first_life_deepest", "not printed"),
+           cut_got.get("all", "not printed"), done.returncode))
 
     print("REPORT TEST all: %d run, %d failed -> %s" % (ran, failed, "ok" if failed == 0 else "FAILED"))
     return 1 if failed else 0

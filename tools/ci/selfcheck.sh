@@ -2,19 +2,23 @@
 # The battery's own check: no test in tools/ci/ is left out of tools/ci/battery.sh, and nothing there names this
 # machine's folders. No Godot.
 #
-#   tools/ci/selfcheck.sh    three tests, one line each, then "SELF TEST all: 3 run, <k> failed -> ok|FAILED"
+#   tools/ci/selfcheck.sh    four tests, one line each, then "SELF TEST all: 4 run, <k> failed -> ok|FAILED"
 #     paths    no file under tools/ci/ holds the cloud workspace's home folder (a runner names no path of a machine)
 #     listed   every *.sh and *.py under tools/ci/ is run by battery.sh (a line "part ... tools/ci/<file> ...")
 #              or named in its header as not part of it, with the reason ("#   not run: <file> -- <reason>")
 #     modes    every runner that has a mode mutants is run in it by battery.sh full (a line
 #              "part ... tools/ci/<runner> mutants" inside full_parts)
+#     limits   every line of tools/ci/balance_limits.txt (but blank lines and lines that begin with #) is
+#              <metric>|<op>|<value>|<source>: a metric that python3 tools/playlog_report.py --metrics lists, >= or
+#              <=, a number and a source. BALANCE_LIMITS names another limits file to check instead
 #
-# Exits 0 when everything says ok. Needs bash, grep, awk and find; reads files only.
+# Exits 0 when everything says ok. Needs bash, grep, awk, find and python3; reads files only.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ASHROOT="${ASHROOT:-$(cd "$HERE/../.." && pwd)}"
 cd "$ASHROOT" || exit 1
 BATTERY="tools/ci/battery.sh"
+LIMITS="${BALANCE_LIMITS:-tools/ci/balance_limits.txt}"
 
 RUN=0
 FAILED=0
@@ -70,6 +74,35 @@ else
     say modes "all $N runners with a mode mutants are run in it by battery.sh full" 0
   else
     say modes "of $N runners with a mode mutants, not run in it by battery.sh full:$MISSING" 1
+  fi
+fi
+
+# limits: every limit of the balance gate names a metric the gate knows, an op, a number and a source
+if [ ! -f "$LIMITS" ]; then
+  say limits "there is no $LIMITS" 1
+else
+  KNOWN=$(python3 tools/playlog_report.py --metrics 2>/dev/null)
+  BAD=""
+  N=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    N=$((N + 1))
+    IFS='|' read -r metric op value source <<< "$line"
+    why=""
+    echo "$KNOWN" | grep -qxF -- "$metric" || why="no such metric"
+    case "$op" in '>='|'<=') ;; *) why="${why:+$why, }op '$op' is not >= or <=" ;; esac
+    [[ "$value" =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || why="${why:+$why, }'$value' is not a number"
+    [ -n "${source// /}" ] || why="${why:+$why, }no source"
+    [ -z "$why" ] || BAD="$BAD [$line: $why]"
+  done < "$LIMITS"
+  if [ -z "$KNOWN" ]; then
+    say limits "python3 tools/playlog_report.py --metrics lists no metric" 1
+  elif [ "$N" = 0 ]; then
+    say limits "$LIMITS holds no limit" 1
+  elif [ -z "$BAD" ]; then
+    say limits "all $N limits in $LIMITS name a metric of the gate, an op, a number and a source" 0
+  else
+    say limits "limits in $LIMITS that are not right:$BAD" 1
   fi
 fi
 

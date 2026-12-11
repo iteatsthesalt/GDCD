@@ -64,7 +64,10 @@ that looks or feels wrong.
   its own, marked as a guess), how long each place took to load (one over ten seconds is marked) with the frame
   it was built in and the one after, and each session's longest such frame after, named by what was built (a
   place, a lab, the second hero), models read from disk in play (those on the title or in a lab are said
-  apart, as not play), stalls in play and flags (each with its session and its place).
+  apart, as not play), stalls in play and flags (each with its session and its place). Last, from a game that
+  writes `floor_exit` lines, a section Balance: per floor its visits and the medians of game seconds, kills,
+  damage taken, flasks and embers gained and lost, damage taken a game minute, deaths by killer and by life (the
+  session's first, later ones) and the share of damage from no foe.
 - `perf_test.bat` lets the game walk through all seven places by itself and writes `perf_report.txt`: what each
   place asks of this PC's graphics card, and the frames a second it reached. Below the game's lines it adds its
   own, which begin with `perf_test.bat:`: the game's verdict (`PERF TEST all`) in plain words, the number of
@@ -396,7 +399,10 @@ tools/ci/selfplay_test.sh   SELFPLAY TEST: eight self-played runs (the floors, t
                             game, the three beings); each must exit 0 and reach its "done:" line without a script
                             error, an ANIM CHECK FAILED or any other FAILED or "button not found".
                             `<seed> <seconds> [arguments]` plays one
-python3 tools/ci/report_test.py     the play-log report
+tools/ci/balance_runs.sh    BALANCE RUN: the balance gate, the balance audit's ten self-played runs, then the
+                            gate over their play logs against tools/ci/balance_limits.txt (docs/DESIGN.md "The
+                            balance gate"). `check <dir>` only judges the logs in a folder
+python3 tools/ci/report_test.py     the play-log report, its Balance section and the balance gate
 python3 tools/ci/tex_modes_test.py  TEX TEST: tools/tex_modes.py check and apply, on textures it makes up in a
                                     temporary folder (apply fails on a texture never imported and on a project
                                     without models; --prune-cache reads Windows paths; six tests)
@@ -438,8 +444,10 @@ tools/ci/battery.sh full     quick, then loading in full, the armour, the effect
                              and compared after them (about an hour by the times of its parts; not yet run here
                              as one command)
 tools/ci/battery.sh slow     what needs xvfb and Mesa's software Vulkan: playlog_test.sh picture and
-                             perf_shots.sh 2 (more than the 25 minutes perf_shots.sh 2 takes alone; not yet
-                             run here as one command)
+                             perf_shots.sh 2 (more than the 25 minutes perf_shots.sh 2 takes alone); then the
+                             balance gate, tools/ci/balance_runs.sh (the balance audit's ten self-played runs and
+                             a gate over their play logs, about 35 minutes; see docs/DESIGN.md "The balance
+                             gate"); not yet run here as one command
 ```
 
 Each part prints one line with its exit status, how long it took and its own verdict line; a part without a
@@ -448,7 +456,8 @@ exit status says the same. When `GODOT` is neither an executable file nor a name
 before the first part that needs Godot (quick and full run the checks without Godot first) and its last line is
 `BATTERY FAILED: Godot not found (<what GODOT was>)`. `tools/ci/selfcheck.sh`, the battery's first part, fails when a script in `tools/ci/`
 is neither run by the battery nor named in its header with the reason, when a runner's mode `mutants` is
-missing from `full`, or when a file there names a folder of one machine.
+missing from `full`, when a file there names a folder of one machine, or when a line of the balance gate's
+limits (`tools/ci/balance_limits.txt`) names no metric of the gate or lacks its op, number or source.
 
 ## Save file
 
