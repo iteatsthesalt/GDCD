@@ -1185,9 +1185,105 @@ func drop_pickup(kind: String, pos: Vector3, amount: int = 1) -> void:
 
 
 # --- population ----------------------------------------------------------------------------------
+## A pack's threat: the sum of its foes' base health × the sum of their base damage / 1000 (Tune.ENCOUNTER).
+static func pack_threat(types: Array) -> float:
+	var hp := 0.0
+	var dmg := 0.0
+	for t in types:
+		var def: Dictionary = Enemy.TYPES[String(t)]
+		hp += float(def["hp"])
+		dmg += float(def["dmg"])
+	return hp * dmg / 1000.0
+
+
+## The threat a room of this floor level, this far from the way in, may hold (Tune.ENCOUNTER).
+static func room_budget(level_n: int, dist: int, chaos_mode: bool, chaos_k: float) -> float:
+	var e: Dictionary = Tune.ENCOUNTER
+	var b: float = float(e["base"]) + float(e["per_level"]) * (level_n - 1) \
+		+ float(e["per_dist"]) * mini(dist, int(e["dist_cap"]))
+	return b * (1.0 + (float(e["chaos_mode"]) if chaos_mode else 0.0)) * (1.0 + float(e["chaos_point"]) * chaos_k)
+
+
+## The foes of each room, one list of kinds for each dist given, from a generator of its own seeded with seed: a
+## pack of the biome within the room's budget, then the biome's fill foe up to it (Tune.ENCOUNTER, Tune.ROLES).
+static func plan_rooms(biome_id: String, level_n: int, dists: Array, seed: int, chaos_mode: bool,
+		chaos_k: float) -> Array:
+	var e: Dictionary = Tune.ENCOUNTER
+	var gen := RandomNumberGenerator.new()
+	gen.seed = seed
+	var pool: Array = ENCOUNTERS[biome_id]
+	var fill: String = String(e["fill"][biome_id])
+	var cheapest: Array = pool[0]
+	for pack in pool:
+		if pack_threat(pack) < pack_threat(cheapest):
+			cheapest = pack
+	var rolled := false          # the one brute roll of a floor of level brute_from to brute_until - 1
+	var out: Array = []
+	for d in dists:
+		var budget := room_budget(level_n, int(d), chaos_mode, chaos_k)
+		var picked: Array = []
+		if level_n >= int(e["brute_from"]) and level_n < int(e["brute_until"]) and not rolled \
+				and int(d) >= int(e["brute_dist"]):
+			rolled = true
+			if gen.randf() < float(e["brute_chance"]):
+				var heavy: Array = []
+				for p in pool:
+					if _has_brute(p) and pack_threat(p) <= float(e["brute_over"]) * budget:
+						heavy.append(p)
+				picked = _draw_pack(gen, heavy)
+		if picked.is_empty():
+			var brutes_free: bool = level_n >= int(e["brute_until"])
+			var fits: Array = []
+			for p in pool:
+				if (brutes_free or not _has_brute(p)) and pack_threat(p) <= float(e["over"]) * budget:
+					fits.append(p)
+			picked = _draw_pack(gen, fits if not fits.is_empty() else [cheapest])
+		var foes: Array = picked.duplicate()
+		while foes.size() < int(e["max_foes"]) and pack_threat(foes + [fill]) <= budget:
+			foes.append(fill)
+		out.append(foes)
+	return out
+
+
+## One of these packs, drawn with weight equal to its threat; [] when there are none.
+static func _draw_pack(gen: RandomNumberGenerator, packs: Array) -> Array:
+	var total := 0.0
+	for p in packs:
+		total += pack_threat(p)
+	var x := gen.randf() * total
+	for p in packs:
+		x -= pack_threat(p)
+		if x < 0.0:
+			return p
+	return packs.back() if not packs.is_empty() else []
+
+
+static func _has_brute(pack: Array) -> bool:
+	for t in pack:
+		if String(Tune.ROLES.get(String(t), "")) == "brute":
+			return true
+	return false
+
+
 func _spawn_all() -> void:
 	var chaos_k := chaos()
 	var chaos_mode: bool = Save.mode() == G.Mode.CHAOS
+	var cycle := int(Save.world.get("cycle", 0))
+	var champ_key := "champ_f%d_c%d" % [floor_index, cycle]
+	# the rooms the plan fills, and their foes: not the boss, the den, an unbeaten well's champion, nor floor 0's
+	# first rooms
+	var plan_ids: Array = []
+	var dists: Array = []
+	for r in rooms:
+		var k: String = r["kind"]
+		if k == "start" or k == "boss" or k == "den" or (k == "well" and not dive and not Save.is_opened(champ_key)):
+			continue
+		if not dive and floor_index == 0 and int(r["dist"]) <= 1:
+			continue
+		plan_ids.append(int(r["id"]))
+		dists.append(int(r["dist"]))
+	var plan_seed: int = rng.randi() if dive else int(Save.world["seed"]) + floor_index * 7919 + cycle * 104729 + 31337
+	var plans := plan_rooms(biome, level_scale, dists, plan_seed, chaos_mode, chaos_k)
 	for r in rooms:
 		var rid: int = r["id"]
 		var kind: String = r["kind"]
@@ -1201,26 +1297,10 @@ func _spawn_all() -> void:
 				boss.face(Vector3(0, 0, 1), true)
 				r["enemies"].append(boss)
 			continue
-		var list: Array = []
-		var pool: Array = ENCOUNTERS[biome]
-		var cap := pool.size()
-		if not dive and floor_index == 0:
-			cap = 5
-		elif level_scale < 2:
-			cap = 6
-		list = pool[rng.randi_range(0, cap - 1)].duplicate()
-		if int(r["dist"]) <= 1 and list.size() > 2:
-			list.pop_back()
-		if not dive and floor_index == 0 and int(r["dist"]) <= 1:
-			list = ["goblin", "goblin"]
-		if chaos_mode:
-			list.append(list[0])
-			if list.size() > 3:
-				list.append(list[1])
-		for i in int(floor(chaos_k + G.rng.randf() * 0.99)):
-			list.append(list[G.rng.randi_range(0, list.size() - 1)])
+		# the plan's foes (Chaos mode and the life's Chaos are in its budget); floor 0's first rooms: two goblins
+		var at := plan_ids.find(rid)
+		var list: Array = (plans[at] as Array).duplicate() if at >= 0 else ["goblin", "goblin"]
 		if kind == "well":
-			var champ_key := "champ_f%d_c%d" % [floor_index, int(Save.world.get("cycle", 0))]
 			if not dive and not Save.is_opened(champ_key):
 				list = ["champion_gloom" if biome != "cata" else "champion_crimson"]
 				if biome == "root":

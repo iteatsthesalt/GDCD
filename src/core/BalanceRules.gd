@@ -32,6 +32,19 @@ extends RefCounted
 ##   warden_floor_built  made with his floor, before the hero comes in: the life about to enter says
 ##   warden_wakes_hurt   hurt in his sleep, he keeps his share of health when he wakes at full strength
 ##   bar_note_clear      the boss bar's line about him is drawn clear of his statuses' row, inside the window
+##
+## The rooms' budgets (Tune.ENCOUNTER, Tune.ROLES; Dungeon.pack_threat, Dungeon.room_budget, Dungeon.plan_rooms),
+## each over the room dists [1, 1, 2, 2, 3, 3, 4, 4] and 200 seeds:
+##   budget_rooms        every floor of cycles 0 and 1, Normal: a room's threat is 0.6 to 1.15 × its budget (1.25 ×
+##                       for the brute room of a floor of level 2 or 3)
+##   brute_once          level 1: no brute room; levels 2 and 3: at most one a floor, and the mine at level 2 has one
+##                       on some floors
+##   no_dead_packs       every pack of every biome is chosen on some floor of its biome in cycles 0 and 1
+##   roles_complete      every foe of the packs and the fills has a role: fodder, line, ranged or brute
+##   budget_extremes     Chaos mode at Chaos 3, the floors of cycles 0 and 1 and the Dive at depth 10: 1 to 12 foes a
+##                       room; level 1 in Normal: every room holds a whole pack
+##   foe_cap             a deep Dive room of the mine (level 17, Chaos mode, Chaos 3): never more than 12 foes
+##   floor_follows_plan  the floor the hero stands on: each room's foes are what Dungeon.plan_rooms gives for it
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -616,8 +629,273 @@ static func all(bot) -> void:
 		"lord_marked": lord_marked, "lords_apart": lords_apart, "feed_named": feed_named,
 		"twin_lords_merged": twin_lords_merged, "sword_ratio": sword_ratio, "sword_here": sword_here,
 		"warden_gate": warden_gate, "warden_wakes_armed": warden_wakes_armed, "warden_floor_built": warden_floor_built,
-		"warden_wakes_hurt": warden_wakes_hurt, "bar_note_clear": bar_note_clear}
+		"warden_wakes_hurt": warden_wakes_hurt, "bar_note_clear": bar_note_clear, "budget_rooms": budget_rooms,
+		"brute_once": brute_once, "no_dead_packs": no_dead_packs, "roles_complete": roles_complete,
+		"budget_extremes": budget_extremes, "foe_cap": foe_cap, "floor_follows_plan": floor_follows_plan}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)
 	bot.say("BALANCE TEST all: %d run, %d failed -> %s" % [ran, failed, "ok" if failed == 0 else "FAILED"])
+
+
+# --- 4. the rooms' budgets and the foes' roles: Tune.ENCOUNTER and Tune.ROLES (Dungeon.plan_rooms) -----------
+
+## The rooms' dists every test below plans for (two rooms of each), and how many world seeds it tries.
+const _DISTS := [1, 1, 2, 2, 3, 3, 4, 4]
+const _SEEDS := 200
+
+
+## Dungeon's script, its static functions called through an untyped handle: a test that runs before they exist
+## says FAILED for that reason, and is not a script error.
+static func _dungeon():
+	return load("res://src/world/Dungeon.gd")
+
+
+## A table of Tune, or {} while it is not there.
+static func _tune(table: String) -> Dictionary:
+	var tune: Script = Tune          # as a Script (Tune.X would be a parse error while X is not there)
+	return tune.get_script_constant_map().get(table, {})
+
+
+## Says FAILED, naming what is missing, when the budget's functions or tables are not there yet.
+static func _budget_lacks(bot, test: String) -> bool:
+	var names: Array = (_dungeon() as Script).get_script_method_list().map(func(m): return String(m["name"]))
+	var lacks: Array = []
+	for fn in ["pack_threat", "room_budget", "plan_rooms"]:
+		if not names.has(fn):
+			lacks.append("Dungeon.gd has no function " + fn)
+	for table in ["ENCOUNTER", "ROLES"]:
+		if _tune(table).is_empty():
+			lacks.append("Tune.gd has no " + table)
+	if lacks.is_empty():
+		return false
+	_ok(bot, test, false, "; ".join(lacks))
+	return true
+
+
+## Every floor of the first two cycles: [biome, floor level, its name for the line].
+static func _floors() -> Array:
+	var out: Array = []
+	for cycle in 2:
+		for i in G.FLOORS.size():
+			var f: Dictionary = G.FLOORS[i]
+			out.append([String(f["biome"]), int(f["level"]) + 4 * cycle, "F%d cycle %d" % [i, cycle]])
+	return out
+
+
+## A room holds a brute pack when one of its foes has the role "brute".
+static func _brute(foes: Array) -> bool:
+	var roles: Dictionary = _tune("ROLES")
+	for t in foes:
+		if String(roles.get(String(t), "")) == "brute":
+			return true
+	return false
+
+
+static func budget_rooms(bot) -> void:
+	var t := "budget_rooms"
+	if _budget_lacks(bot, t):
+		return
+	var d = _dungeon()
+	var hi := 0.0
+	var lo := 99.0
+	var rooms := 0
+	var bad: Array = []
+	for f in _floors():
+		for s in _SEEDS:
+			var plans: Array = d.plan_rooms(f[0], f[1], _DISTS, s * 7919 + 13, false, 0.0)
+			if plans.size() != _DISTS.size():
+				bad.append("%s seed %d: %d rooms planned for %d" % [f[2], s, plans.size(), _DISTS.size()])
+				continue
+			for i in plans.size():
+				var budget: float = d.room_budget(f[1], _DISTS[i], false, 0.0)
+				var r: float = d.pack_threat(plans[i]) / budget
+				# the rule's own numbers, written out: at most 1.15 × the budget (1.25 × for the one brute room of a
+				# floor of level 2 or 3), at least 0.6 × it
+				var top: float = 1.25 if f[1] < 4 and _brute(plans[i]) else 1.15
+				rooms += 1
+				hi = maxf(hi, r)
+				lo = minf(lo, r)
+				if (r > top + 0.0001 or r < 0.6 - 0.0001) and bad.size() < 3:
+					bad.append("%s level %d dist %d: %s, %.2f × its budget %.2f" % [f[2], f[1], _DISTS[i],
+						str(plans[i]), r, budget])
+	_ok(bot, t, bad.is_empty() and rooms == _floors().size() * _SEEDS * _DISTS.size(), ("%d rooms of the floors"
+		+ " of cycles 0 and 1, Normal, %d seeds: threat from %.2f to %.2f × the budget (0.6 to 1.15, 1.25 for a"
+		+ " brute room below level 4)%s") % [rooms, _SEEDS, lo, hi, "" if bad.is_empty() else "; " + "; ".join(bad)])
+
+
+static func brute_once(bot) -> void:
+	var t := "brute_once"
+	if _budget_lacks(bot, t):
+		return
+	var d = _dungeon()
+	var said: Array = []
+	var good := true
+	var f2_brutes := 0
+	for biome in ["mine", "cata", "root"]:
+		for level in [1, 2, 3]:
+			var floors_with := 0
+			var most := 0
+			for s in _SEEDS:
+				var n := 0
+				for foes in d.plan_rooms(biome, level, _DISTS, s * 7919 + 13, false, 0.0):
+					if _brute(foes):
+						n += 1
+				most = maxi(most, n)
+				floors_with += 1 if n > 0 else 0
+			# level 1: never; levels 2 and 3: at most one brute room a floor
+			good = good and (most == 0 if level == 1 else most <= 1)
+			if biome == "mine" and level == 2:
+				f2_brutes = floors_with
+			said.append("%s level %d: %d of %d floors with a brute room, at most %d a floor" % [biome, level,
+				floors_with, _SEEDS, most])
+	# the mine at level 2 (the second floor) does meet its golem, on some floors
+	good = good and f2_brutes >= 1
+	_ok(bot, t, good, "; ".join(said) + " (want none at level 1, at most one a floor, some on the mine at level 2)")
+
+
+static func no_dead_packs(bot) -> void:
+	var t := "no_dead_packs"
+	if _budget_lacks(bot, t):
+		return
+	var d = _dungeon()
+	var fill: Dictionary = _tune("ENCOUNTER").get("fill", {})
+	var seen: Dictionary = {}          # "biome #i" of every pack chosen
+	for f in _floors():
+		var pool: Array = d.ENCOUNTERS[f[0]]
+		for s in _SEEDS:
+			for foes in d.plan_rooms(f[0], f[1], _DISTS, s * 7919 + 13, false, 0.0):
+				# a room is its pack, then the biome's fill foe: every pack it can be is marked
+				for i in pool.size():
+					var pack: Array = pool[i]
+					var rest: Array = foes.slice(pack.size())
+					if foes.slice(0, pack.size()) == pack and rest.all(func(x): return x == fill.get(f[0], "")):
+						seen["%s #%d" % [f[0], i]] = true
+	var dead: Array = []
+	var packs := 0
+	for biome in d.ENCOUNTERS:
+		for i in (d.ENCOUNTERS[biome] as Array).size():
+			packs += 1
+			if not seen.has("%s #%d" % [biome, i]):
+				dead.append("%s #%d %s" % [biome, i, str(d.ENCOUNTERS[biome][i])])
+	_ok(bot, t, dead.is_empty() and packs > 0, "%d of %d packs chosen on a floor of their biome (cycles 0 and 1, %d"
+		% [packs - dead.size(), packs, _SEEDS] + " seeds)%s" % ("" if dead.is_empty() else "; never: " + "; ".join(dead)))
+
+
+static func roles_complete(bot) -> void:
+	var t := "roles_complete"
+	var roles: Dictionary = _tune("ROLES")
+	var fill: Dictionary = _tune("ENCOUNTER").get("fill", {})
+	var kinds: Dictionary = {}
+	for biome in Dungeon.ENCOUNTERS:
+		for pack in Dungeon.ENCOUNTERS[biome]:
+			for k in pack:
+				kinds[String(k)] = true
+	for biome in fill:
+		kinds[String(fill[biome])] = true
+	var without: Array = []
+	for k in kinds:
+		if not ["fodder", "line", "ranged", "brute"].has(String(roles.get(k, ""))):
+			without.append(k)
+	_ok(bot, t, without.is_empty() and not fill.is_empty(), "%d kinds in the packs and the fill (%d fill kinds), %d"
+		% [kinds.size(), fill.size(), kinds.size() - without.size()] + " with a role of fodder, line, ranged or brute"
+		+ ("" if without.is_empty() else "; none for: " + ", ".join(without)))
+
+
+static func budget_extremes(bot) -> void:
+	var t := "budget_extremes"
+	if _budget_lacks(bot, t):
+		return
+	var d = _dungeon()
+	var cases: Array = _floors()
+	# the Dive at depth 10 is of the mine; its level is round(0.8 × the hero's level) + 9 (Dungeon.setup_dive)
+	for hero_level in [1, 10]:
+		cases.append(["mine", maxi(1, int(round(hero_level * 0.8)) + 9), "the Dive at depth 10, hero level %d"
+			% hero_level])
+	var fewest := 99
+	var most := 0
+	var bad: Array = []
+	for c in cases:
+		for s in _SEEDS:
+			for foes in d.plan_rooms(c[0], c[1], _DISTS, s * 7919 + 13, true, 3.0):
+				fewest = mini(fewest, foes.size())
+				most = maxi(most, foes.size())
+				if (foes.is_empty() or foes.size() > 12) and bad.size() < 3:
+					bad.append("%s (level %d): %d foes" % [c[2], c[1], foes.size()])
+	# the other end: the least budget, each biome at level 1 in Normal at Chaos 0, where a near room of the root has
+	# no pack within its budget and takes the cheapest; every room still holds a whole pack of its biome
+	var packless := 0
+	for biome in ["mine", "cata", "root"]:
+		for s in _SEEDS:
+			for foes in d.plan_rooms(biome, 1, _DISTS, s * 7919 + 13, false, 0.0):
+				var whole := false
+				for pack in d.ENCOUNTERS[biome]:
+					whole = whole or foes.slice(0, pack.size()) == pack
+				if not whole:
+					packless += 1
+					if bad.size() < 3:
+						bad.append("%s at level 1: %s, no whole pack" % [biome, str(foes)])
+	_ok(bot, t, bad.is_empty() and most > 0, ("Chaos mode at Chaos 3, the floors of cycles 0 and 1 and the Dive at"
+		+ " depth 10 (levels 10 and 17), %d seeds: %d to %d foes a room (want 1 to 12); level 1 in Normal: %d rooms"
+		+ " without a whole pack (0)%s") % [_SEEDS, fewest, most, packless, "" if bad.is_empty() else "; "
+			+ "; ".join(bad)])
+
+
+static func foe_cap(bot) -> void:
+	var t := "foe_cap"
+	if _budget_lacks(bot, t):
+		return
+	var d = _dungeon()
+	var most := 0
+	var at_cap := 0
+	var rooms := 0
+	# a deep Dive room of the mine: level 17, Chaos mode at Chaos 3, far from the way in, where the goblins of the
+	# fill would pass a dozen
+	for s in _SEEDS:
+		for foes in d.plan_rooms("mine", 17, [4, 4, 4, 4, 4, 4, 4, 4], s * 7919 + 13, true, 3.0):
+			rooms += 1
+			most = maxi(most, foes.size())
+			at_cap += 1 if foes.size() == 12 else 0
+	# the cap is reached in some rooms (it is what holds them), and never passed
+	_ok(bot, t, rooms > 0 and most <= 12 and at_cap > 0, "%d mine rooms at level 17, Chaos mode, Chaos 3, dist 4:"
+		% rooms + " at most %d foes (12), %d rooms at the cap" % [most, at_cap])
+
+
+static func floor_follows_plan(bot) -> void:
+	var t := "floor_follows_plan"
+	await _fresh(bot)
+	if _budget_lacks(bot, t):
+		return
+	var level: Dungeon = bot.main.level
+	var d = _dungeon()
+	var cycle := int(Save.world.get("cycle", 0))
+	# the floor's own seed, written out: the world seed + floor × 7919 + cycle × 104729 + 31337
+	var plan_seed: int = int(Save.world["seed"]) + level.floor_index * 7919 + cycle * 104729 + 31337
+	var ids: Array = []
+	var dists: Array = []
+	for r in level.rooms:
+		var kind: String = r["kind"]
+		# the boss, the den and an unbeaten well's champion are not the plan's, nor floor 0's first rooms
+		if kind == "start" or kind == "boss" or kind == "den":
+			continue
+		if kind == "well" and not Save.is_opened("champ_f%d_c%d" % [level.floor_index, cycle]):
+			continue
+		if level.floor_index == 0 and int(r["dist"]) <= 1:
+			continue
+		ids.append(int(r["id"]))
+		dists.append(int(r["dist"]))
+	var plans: Array = d.plan_rooms(level.biome, level.level_scale, dists, plan_seed, Save.mode() == G.Mode.CHAOS,
+		level.chaos())
+	var foes := 0
+	var wrong: Array = []
+	for i in ids.size():
+		var got: Array = []
+		for e in level.rooms[ids[i]]["enemies"]:
+			if is_instance_valid(e) and not (e as Enemy).is_lord:          # a Chaos Lord is the world's, not the plan's
+				got.append((e as Enemy).type_id)
+		foes += got.size()
+		if got != plans[i] and wrong.size() < 2:
+			wrong.append("room %d (dist %d): %s, the plan %s" % [ids[i], dists[i], str(got), str(plans[i])])
+	_ok(bot, t, wrong.is_empty() and ids.size() > 0 and foes > 0, "floor %d (level %d, %s): %d rooms, %d foes as"
+		% [level.floor_index, level.level_scale, level.biome, ids.size(), foes] + " Dungeon.plan_rooms gives them%s"
+		% ("" if wrong.is_empty() else "; " + "; ".join(wrong)))

@@ -55,11 +55,11 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Enemy scaling | health ×(1 + 0.25 per floor level), damage ×(1 + 0.13 per floor level) | `Tune.FOE_SCALE`, read by `Enemy.setup` |
 | Floor levels | 1, 2, 4, 6, 8, 10, +4 per completed cycle | `G.FLOORS`, `Dungeon.setup_floor` |
 | Heat (0–4) | enemy health +50% each, ember gain +10% each | `Tune.FOE_SCALE` (read by `Enemy.setup`), `Hero.recompute` |
-| Chaos mode | two beings, 2 melee attackers at once, +1–2 enemies per room, neighbours wake too, embers +25% | `Dungeon`, `Main` |
+| Chaos mode | two beings, 2 melee attackers at once, rooms' budgets ×1.3, neighbours wake too, embers +25% | `Tune.ENCOUNTER`, `Dungeon`, `Main` |
 | Elites | 5% + 3% per floor + 4% per Chaos point; health ×2.2, damage ×1.25, one affix | `Dungeon._spawn_all` |
 | Affixes | ten: Burning, Rimebound, Charged, Spore-ridden, Runed, Vampiric, Volatile, Deathless, Warded, Quickened (what each does is under Effects below and in `docs/EFFECTS.md`) | `Enemy.AFFIXES` |
 | Chaos / Luck | spending in one life: Chaos = spent / 900, Luck = spent / 1300, both capped at 3, applied to the next life | `Save.spend` |
-| Chaos effect | enemy damage +8% per point, extra enemies, more elites, ember gain +12% per point | `Tune.FOE_SCALE` (read by `Enemy.setup`), `Dungeon` |
+| Chaos effect | enemy damage +8% per point, rooms' budgets +10% per point, more elites, ember gain +12% per point | `Tune.FOE_SCALE` (read by `Enemy.setup`), `Tune.ENCOUNTER`, `Dungeon` |
 | Luck effect | +2% crit per point, better chests, more flasks, faster sword rediscovery | `Hero.recompute`, `Dungeon` |
 | Town tiers | 400 / 1,600 / 5,000 embers spent in total | `Save.spend`, `Hub` |
 | Stars | cost = 30 × tier^1.5 (notables ×1.8, keystones ×4, bridges ×1.25) | `Stars._cost` |
@@ -127,8 +127,8 @@ goblin scouts with one slinger, a skeleton procession with one archer, a cultist
 escorts, pods that lob spore clouds while something else keeps you busy. The Crimson Ossuary and the Red Nave also
 have the **Lava-Scaled Demon** with two Horned Skulls: the owner's own Demon Warrior on Meshy's own rig, carrying
 the owner's lava sword and shield, striking with the Obsidian Golem's three blows (swing, slam, both fists) at the
-golem's timing. It is stone and fire: it does not burn or bleed. Three more of the owner's characters come with the
-last packs of a biome's list, so only on deeper floors: **Drixelax** (fights like a Crimsontaken, sets you
+golem's timing. It is stone and fire: it does not burn or bleed. Three more of the owner's characters come in packs
+of their own: **Drixelax** (fights like a Crimsontaken, sets you
 burning) with two **Cinder Imps** (quick and weak, like Goblin Scouts) or a second Drixelax and a Crimsontaken, and
 the **Sporebark Hulk** (a golem's blows, poison instead of fire, and it burns: it is wood) with two Spore Pods.
 
@@ -148,6 +148,23 @@ already here, with that kind's clips carried onto its own skeleton:
 | Mycelium Warden | roots | the Crimsontaken (slash, lunge); poisons | the Abbot, or Sillaex and a Mosscap |
 | Celestial Valkyrie | roots | the Gloom Champion's slash, combo, spin and glaive sweep | two Spore Pods |
 | Sillaex | roots | the Reanimated Corpse (slash, heavy blow); chills | a Mycelium Warden and a Mosscap |
+
+**Rooms by budget** (`Tune.ENCOUNTER`, `Dungeon.plan_rooms`). A pack's threat is the sum of its foes' base health
+× the sum of their base damage / 1000. A room of floor level n, dist steps from the way in, has the budget
+3.0 + 1.0 × (n − 1) + 1.2 × min(dist, 4). It is ×1.3 in Chaos mode and +10% for each point of the life's Chaos.
+It takes one pack of its biome whose threat is at most 1.15 × the budget, drawn with weight equal to its threat (the
+cheapest pack when none fits). Then the biome's fill foe joins (a Goblin Scout in the mines, a Cinder Imp in the
+ossuary, a slime in the roots) while the room's threat stays within the budget, up to 12 foes. So a room holds 0.6
+to 1.15 of its budget. The plan comes from the floor's own seed (the world seed, the floor and the cycle), so every
+life meets the same rooms. The boss, the well's champion, the den's crabs and floor 0's first rooms (two goblins)
+are not budgeted.
+
+**Roles** (`Tune.ROLES`). Each foe of the packs is fodder (goblin, slime, bat, imp, Mosscap), ranged (slinger,
+archer, cultist, skull, spore pod, Wraith Archer, Mycelial Warden, Spore Abbot), a brute (the golems, the Slime
+Behemoth, the Lava-Scaled Demon, the Sporebark Hulk, the Claude Knight, the Valkyrie) or line (every other). A
+brute pack never comes on a floor of level 1. On floors of level 2 and 3 it comes at most once: the first room at
+dist 3 or more has an even chance of one, at a threat up to 1.25 × its budget, and no other room has one. From
+level 4 on, brute packs are drawn like any other.
 
 Every attack is drawn on the ground for exactly as long as its wind-up lasts (arc, circle, line or landing spot).
 If the mark is gone, the blow has landed.

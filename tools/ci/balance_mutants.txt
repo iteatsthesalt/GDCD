@@ -63,3 +63,20 @@ src/actors/Enemy.gd|balancerules|warden_wakes_hurt||s/hp = max_hp \* part/hp = m
 src/ui/Hud.gd|balancerules|bar_note_clear||s/_text(Vector2(x, y + 78), boss_ref/_text(Vector2(x, y + 40), boss_ref/
 # the boss bar draws the line when the boss has one
 src/ui/Hud.gd|balancerules|bar_note_clear||s/if boss_ref\.bar_note != "":/if false:/
+# the rooms: a pack is a candidate only up to Tune.ENCOUNTER's over (1.15) × its room's budget
+src/core/Tune.gd|balancerules|budget_rooms||s/"over": 1\.15,/"over": 9.0,/
+# the fill foe joins a room up to its budget (without it, rooms fall under 0.6 × the budget)
+src/world/Dungeon.gd|balancerules|budget_rooms||s/while foes.size() < int(e\["max_foes"\]) and /while false and /
+# brute packs are held back below brute_until (level 4), but for the one roll a floor
+src/world/Dungeon.gd|balancerules|brute_once||s/bool = level_n >= int(e\["brute_until"\])/bool = true/
+# the one brute roll of a floor of level 2 or 3 does bring a brute room on some floors
+src/world/Dungeon.gd|balancerules|brute_once||s/if gen\.randf() < float(e\["brute_chance"\]):/if false:/
+# every foe of the packs and the fills has a role
+src/core/Tune.gd|balancerules|roles_complete||s/ "abbot": "ranged",//
+# a room with no pack within its budget takes the cheapest one, not none
+src/world/Dungeon.gd|balancerules|budget_extremes||s/fits if not fits\.is_empty() else \[cheapest\]/fits/
+# the fill stops at Tune.ENCOUNTER's max_foes (12)
+src/core/Tune.gd|balancerules|foe_cap||s/"max_foes": 12,/"max_foes": 99,/
+src/core/Tune.gd|balancerules|budget_extremes||s/"max_foes": 12,/"max_foes": 99,/
+# a floor's foes are its plan's, from the floor's own seed (not drawn from G.rng)
+src/world/Dungeon.gd|balancerules|floor_follows_plan||s/= rng\.randi() if dive else /= G.rng.randi() if true else /

@@ -41,3 +41,31 @@ const LORD := {"max_per_floor": 2, "hp_base": 2.2, "hp_fed": 0.6, "dmg_base": 1.
 ##   his health (not his own 50%); he wakes at his full strength if a hero has drawn it by then
 const SWORD := {"mult": 1.35, "chance": 0.35, "luck": 0.07, "sure_after": 2, "warden_hp": 0.75,
 	"warden_phase": 0.35}
+
+## The rooms' budgets (Dungeon.pack_threat, Dungeon.room_budget, Dungeon.plan_rooms, read by Dungeon._spawn_all).
+## A pack's threat is the sum of its foes' base health × the sum of their base damage / 1000 (Enemy.TYPES). A room of
+## floor level n, dist steps from the way in, in Chaos mode m (0 or 1) at Chaos c has the budget
+##   (base + per_level × (n - 1) + per_dist × min(dist, dist_cap)) × (1 + chaos_mode × m) × (1 + chaos_point × c)
+## It takes a pack of its biome whose threat is at most over × the budget, drawn with weight equal to its threat (the
+## cheapest pack when none fits); then the biome's fill foe joins while the threat stays within the budget, up to
+## max_foes in the room. Brute packs (ROLES) are held back below brute_until: from brute_from on, the first room of a
+## floor at dist brute_dist or more rolls brute_chance once, and on success takes a brute pack of threat up to
+## brute_over × its budget. Below brute_from there are no brutes. floor_share is the least share of its budget a
+## room holds (the tests hold the rooms to it).
+const ENCOUNTER := {"base": 3.0, "per_level": 1.0, "per_dist": 1.2, "dist_cap": 4, "over": 1.15,
+	"floor_share": 0.6, "brute_from": 2, "brute_until": 4, "brute_dist": 3, "brute_chance": 0.5, "brute_over":
+	1.25, "chaos_mode": 0.3, "chaos_point": 0.1, "max_foes": 12, "fill": {"mine": "goblin", "cata": "imp",
+	"root": "slime"}}
+
+## Each foe of the packs and the fills by its part in a fight: fodder dies in a blow or two, the line holds you,
+## the ranged hurt from afar, a brute is the heavy one a room is built round (Dungeon.plan_rooms holds them back early).
+const ROLES := {
+	"goblin": "fodder", "slime": "fodder", "bat": "fodder", "imp": "fodder", "mosscap": "fodder",
+	"slinger": "ranged", "archer": "ranged", "cultist": "ranged", "skull": "ranged", "sporepod": "ranged",
+	"wraith_archer": "ranged", "flame_warden": "ranged", "abbot": "ranged",
+	"golem_emerald": "brute", "golem_topaz": "brute", "golem_obsidian": "brute", "golem_amethyst": "brute",
+	"golem_sapphire": "brute", "golem_frost": "brute", "slime_behemoth": "brute", "demon_lava": "brute",
+	"barkhulk": "brute", "claude_knight": "brute", "valkyrie": "brute",
+	"gloomtaken": "line", "crimsontaken": "line", "gearblade": "line", "skeleton": "line", "drixelax": "line",
+	"beastfolk": "line", "mossbound": "line", "myc_warden": "line", "sillaex": "line",
+}
