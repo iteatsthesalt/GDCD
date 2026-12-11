@@ -167,21 +167,23 @@ src/core/Main.gd|balancerules|mercy_ends||/Save\.pass_floor(G\.FLOORS\.size())/d
 # the rise line says "until you pass The Fall" in the middle of its sentence
 src/core/Main.gd|balancerules|mercy_said||s/if where\.begins_with("The "):/if false:/
 # task 12: a blow that would bleed what cannot bleed leaves no mark at all again
-src/actors/Hero.gd|balancerules|fracture_mark||s/^\tif e.has_method("status_immune") and e.status_immune("bleed"):$/\tif false:/
+src/actors/Hero.gd|balancerules|fracture_mark||s/and e\.status_immune("bleed"):/and false:/
 # a Fractured foe takes no more than before (Tune.MARKS fracture_taken 0)
 src/core/Tune.gd|balancerules|fracture_mark||s/"fracture_taken": 0\.10,/"fracture_taken": 0.0,/
 # Actor.take_damage forgets the fracture
 src/actors/Actor.gd|balancerules|fracture_mark||s/if statuses.has("fracture"):/if false:/
 # the Unwritten's burst on what cannot be poisoned leaves no mark at all again
-src/actors/Hero.gd|balancerules|wither_mark||s/^\t\tif e.has_method("status_immune") and e.status_immune("poison"):$/\t\tif false:/
+src/actors/Hero.gd|balancerules|wither_mark||s/and e\.status_immune("poison"):/and false:/
 # a Withered foe deals as much as before (Tune.MARKS wither_dealt 0)
 src/core/Tune.gd|balancerules|wither_mark||s/"wither_dealt": 0\.15,/"wither_dealt": 0.0,/
 # Enemy.dmg_out_mult forgets the wither
 src/actors/Enemy.gd|balancerules|wither_mark||s/if statuses.has("wither"):/if false:/
 # a ghost no longer shrugs off the fracture
 src/actors/Enemy.gd|balancerules|ghost_shrugs||s/"root", "fracture", "wither"\]/"root", "wither"]/
+# a ghost no longer shrugs off the wither
+src/actors/Enemy.gd|balancerules|ghost_shrugs||s/"fracture", "wither"\]/"fracture"]/
 # every foe is Fractured, flesh too, and nothing bleeds
-src/actors/Hero.gd|balancerules|flesh_still_bleeds||s/^\tif e.has_method("status_immune") and e.status_immune("bleed"):$/\tif true:/
+src/actors/Hero.gd|balancerules|flesh_still_bleeds||s/and e\.status_immune("bleed"):/or true:/
 # every being rolls as long as the Nightfox
 src/actors/Hero.gd|balancerules|nightfox_tune||s/ if being == "nightfox" else 0\.42//
 # the Nightfox has her old 90 health

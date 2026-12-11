@@ -360,6 +360,11 @@ def write(sections, mapping, lib, total):
     w("- **Fire and spores.** Fire reaching a spore cloud lights the whole cloud (`fire_explosion`). Fire lights ember kegs, and a Deathless body lying on the floor does not get up from it.")
     w("- **Kegs.** A struck keg burns a fuse (`keg_fuse`), then goes up and lights every keg and cloud in reach, a beat at a time.")
     w("- **Marks on damage.** Sundered takes a quarter more; Blessed a fifth less; Enraged hits harder and is easier to hurt; a ward takes the damage first (`block`, then `shield_break`).")
+    w("- **Every mark works on everyone.** A hero's blow that would make something bleed, on something that "
+      "cannot bleed (bone, stone, metal, chitin, goo), leaves it Fractured for 4 s instead: it takes a tenth more. "
+      "The Unwritten's burst, which poisons, leaves what cannot be poisoned (bone, stone, a Spore-ridden elite) "
+      "Withered for 4 s: it deals 15% less. A ghost shrugs off both. "
+      "Fractured and Withered borrow Sundered's and Cursed's pictures on the HUD, in a tint of their own.")
     w("")
     w("### What things are made of")
     w("")

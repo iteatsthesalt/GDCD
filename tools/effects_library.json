@@ -18138,6 +18138,30 @@
    "name": "Blessed",
    "rig_effect": "halo",
    "stacks": 1
+  },
+  {
+   "colour": "#ede3c7ff",
+   "does": "takes a tenth more damage",
+   "effect": "st_weak",
+   "hard_control": false,
+   "harmful": true,
+   "id": "fracture",
+   "kind": "mark",
+   "name": "Fractured",
+   "rig_effect": "",
+   "stacks": 1
+  },
+  {
+   "colour": "#8ca673ff",
+   "does": "deals 15% less damage",
+   "effect": "st_curse",
+   "hard_control": false,
+   "harmful": true,
+   "id": "wither",
+   "kind": "mark",
+   "name": "Withered",
+   "rig_effect": "",
+   "stacks": 1
   }
  ]
 }

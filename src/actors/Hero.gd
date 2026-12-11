@@ -819,8 +819,8 @@ func _strike(e, mult: float, heavy: bool) -> void:
 			Color(1.0, 0.82, 0.3) if is_crit else Color(1, 1, 1), 56 if is_crit else 40)
 
 
-## A blow that opens a wound: a foe that can bleed bleeds (p a second); one that cannot bleed (bone, stone, metal, chitin,
-## goo) is Fractured instead (Tune.MARKS), unless it shrugs that off too, as a ghost does.
+## A blow that opens a wound: a foe that can bleed bleeds (p a second); one that cannot bleed (bone, stone, metal,
+## chitin, goo) is Fractured instead (Tune.MARKS), unless it shrugs that off too, as a ghost does.
 func _wound(e, p: float) -> void:
 	if e.has_method("status_immune") and e.status_immune("bleed"):
 		e.add_status("fracture", float(Tune.MARKS["fracture_s"]), 0.0, self)

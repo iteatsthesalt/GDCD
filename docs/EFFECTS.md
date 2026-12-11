@@ -68,9 +68,7 @@ An effect here is never only a picture: it is the look and sound of a rule. Thes
 | Slowed | slows | Moves slower | `st_slow` |
 | Quickened | helps | Moves and strikes faster | `st_haste` |
 | Sundered | changes how damage lands | Takes a quarter more damage | `st_weak` |
-| Fractured | changes how damage lands | Takes a tenth more damage | `st_weak`, in bone white; Sundered's picture |
 | Cursed | changes how damage lands | Deals a quarter less; healing is halved | `st_curse`, worn: wisps |
-| Withered | changes how damage lands | Deals 15% less damage | `st_curse`, in ash green; Cursed's picture |
 | Terrified | takes control (hard) | Runs from what frightened it | `st_fear` |
 | Silenced | changes how damage lands | Cannot cast | `st_silence` |
 | Warded | helps | A shield takes the damage until it breaks | `st_shield` |
@@ -82,6 +80,8 @@ An effect here is never only a picture: it is the look and sound of a rule. Thes
 | Held in time | takes control (hard) | Stopped mid-motion | `st_timestop` |
 | Unseen | helps | Foes lose track of you; the first blow from hiding hits harder | a tint |
 | Blessed | helps | Takes a fifth less damage | `bless`, worn: halo |
+| Fractured | changes how damage lands | Takes a tenth more damage | `st_weak` |
+| Withered | changes how damage lands | Deals 15% less damage | `st_curse` |
 
 Hard control (stun, freeze, root, fear, held in time) is shorter on the mighty, and whatever it lets go of cannot be taken again for some seconds. Each status has a picture and a timer on the HUD, and the rim of the screen takes the colour of the worst thing on you.
 
@@ -93,7 +93,7 @@ Hard control (stun, freeze, root, fear, held in time) is shorter on the mighty, 
 - **Fire and spores.** Fire reaching a spore cloud lights the whole cloud (`fire_explosion`). Fire lights ember kegs, and a Deathless body lying on the floor does not get up from it.
 - **Kegs.** A struck keg burns a fuse (`keg_fuse`), then goes up and lights every keg and cloud in reach, a beat at a time.
 - **Marks on damage.** Sundered takes a quarter more; Blessed a fifth less; Enraged hits harder and is easier to hurt; a ward takes the damage first (`block`, then `shield_break`).
-- **Every mark works on everyone.** A hero's blow that would make something bleed, on something that cannot bleed (bone, stone, metal, chitin, goo), leaves it Fractured for 4 s instead: it takes a tenth more. The Unwritten's burst, which poisons, leaves what cannot be poisoned (bone, stone, a Spore-ridden elite) Withered for 4 s: it deals 15% less. A ghost shrugs off both.
+- **Every mark works on everyone.** A hero's blow that would make something bleed, on something that cannot bleed (bone, stone, metal, chitin, goo), leaves it Fractured for 4 s instead: it takes a tenth more. The Unwritten's burst, which poisons, leaves what cannot be poisoned (bone, stone, a Spore-ridden elite) Withered for 4 s: it deals 15% less. A ghost shrugs off both. Fractured and Withered borrow Sundered's and Cursed's pictures on the HUD, in a tint of their own.
 
 ### What things are made of
 
@@ -101,13 +101,13 @@ What a blow looks and sounds like, how the thing dies and what cannot take hold 
 
 | Material | Who | A blow on it | It dies as | Shrugs off |
 |---|---|---|---|---|
-| flesh | Goblin Scout, Goblin Slinger, Gloam Cultist, Gloom Bat, Gloomtaken, Crimsontaken, Reanimated Corpse, The Red Hierophant | `hit_flesh` | `death_ash` | nothing |
+| flesh | Goblin Scout, Goblin Slinger, Gloam Cultist, Gloom Bat, Gloomtaken, Crimsontaken, Reanimated Corpse, The Red Hierophant, Drixelax, Cinder Imp, Crimson Gearblade | `hit_flesh` | `death_ash` | nothing |
 | bone | Bone Pilgrim, Bone Archer, Horned Skull | `hit_bone` | `death_bones` | bleeding, poisoned |
 | stone | Lava-Scaled Demon, the six golems | `hit_stone` | `death_crumble` | bleeding, poisoned |
-| metal | The Pit Warden, The Gloom Champion, The Crimson Ascendant | `hit_metal` | `death_ash` | bleeding |
-| ghost | Called Ghost | `hit_ghost` | `death_ghost` | bleeding, poisoned, drenched, rooted, fractured, withered |
-| goo | Vein Slime, Slimelet | `hit_goo` | `death_splat` | bleeding |
-| plant | Spore Pod, Mycelial Beastfolk, The Ascended | `hit_plant` | `death_spores` | nothing |
+| metal | The Pit Warden, The Gloom Champion, The Crimson Ascendant, Mossbound Knight, The Claude Knight, Celestial Valkyrie, Sillaex | `hit_metal` | `death_ash` | bleeding |
+| ghost | Called Ghost, Ashen Wraith Archer | `hit_ghost` | `death_ghost` | bleeding, poisoned, drenched, rooted, fractured, withered |
+| goo | Vein Slime, Slimelet, Crimson Slime Behemoth | `hit_goo` | `death_splat` | bleeding |
+| plant | Spore Pod, Mycelial Beastfolk, The Ascended, Sporebark Hulk, Mosscap Goblin, The Spore Abbot, Mycelium Warden, Mycelial Warden | `hit_plant` | `death_spores` | nothing |
 | chitin | Dragon Crab | `hit_chitin` | `death_crumble` | bleeding |
 
 Three deaths overrule the material: anything killed frozen shatters; something small hit far harder than it could take is blown away (`vaporize`); a boss gets `death_boss`.
@@ -147,14 +147,14 @@ Six golems share one body and differ by element. The slam throws the element up 
 | Whose | Looks like | What it does besides fly straight |
 |---|---|---|
 | Goblin Slinger | stone | glances off a wall once |
-| Bone Archer | arrow | nothing |
-| Gloam Cultist | hex | turns after you |
+| Bone Archer, Ashen Wraith Archer | arrow | nothing |
+| Gloam Cultist, The Spore Abbot, Mycelial Warden | hex | turns after you |
 | Horned Skull | fire | bursts where it lands |
 | Crimsontaken | shard | 3 at once; breaks in two where it lands |
 | The Crimson Ascendant, The Ascended | fire | 12 at once, let go one after another |
 | The Red Hierophant | arcane | 3 at once; turns after you |
 | The Red Hierophant | hex | 14 at once; weaves from side to side |
-| The Gloom Champion | blade | comes back the way it went; goes through what it hits |
+| Celestial Valkyrie, The Gloom Champion | blade | comes back the way it went; goes through what it hits |
 | The Ascended | arcane | 5 at once; circles its thrower before flying out |
 
 A Charged elite's bolts arc on to two more bodies. A Burning, Rimebound or Spore-ridden elite's shots take the look of what they carry.
