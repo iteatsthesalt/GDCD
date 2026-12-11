@@ -35,7 +35,7 @@ src/world/Breakable.gd|looses|s/^\t\tout\.append(RISES)$/\t\tpass/
 src/core/Main.gd|play|/^func enter_floor/,/^func descend/s/^\tread_later()$/\tpass/
 src/core/AutoBot.gd|play|s/^\tAssets\.reads\.resize(before)$/\tpass/
 src/core/Main.gd|wake|s/PlayLog\.event("companion_wake", /PlayLog.event("companion_woke", /
-src/core/Main.gd|wake|/companion_wake/s/"files": _files_read()/"files": []/
+src/core/Main.gd|wake|/companion_wake/,+1s/"files": _files_read()/"files": []/
 src/autoload/PlayLog.gd|lab|s/^\t\tif _in_a_place():$/\t\tif true:/
 src/core/Main.gd|lab|s/PlayLog\.event("title_enter")/PlayLog.event("title_entered")/
 src/core/Main.gd|lab|s/PlayLog\.event("lab_enter")/PlayLog.event("lab_entered")/
