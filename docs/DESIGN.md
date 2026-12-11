@@ -53,11 +53,15 @@ it. (`Level._init`, `Main.on_hero_death`)
   are `Tune.LORD`. (`Save.crown_or_feed`, `Save.govern_lords`, `Dungeon.lord_fate`, `Enemy.setup`, `Enemy.crown`)
 * **A fall leaves a pit, and your body rises over it.** "What was <name>" holds the embers you carried, to be fought
   for: its health ×(1 + embers/200 + 0.12 × (level − 1)) and its damage ×(1 + embers/500), on top of what its floor's
-  level gives the foe, but never more than a Chaos Lord fed to its cap (×3.4 health, ×1.5 damage, `Tune.LORD`). It
-  drinks the embers of a hero within 7.5 m, keeps what it drinks and what it takes from a life it kills, and gives
-  them all back when it falls. Without the cap the body of a level-20 life that fell with 2,218 embers rose on the
-  Fall at ×14.4 health and ×5.4 damage and killed the next four lives (a level-1 Nightfox has 100 health) in a blow
-  or two each. (`Dungeon.hero_fell`, `Dungeon._world_memory`, `Enemy.setup`, `Enemy._affix_tick`)
+  level gives the foe; when it rises, never more than a Chaos Lord fed to its cap (×3.4 health, ×1.5 damage,
+  `Tune.LORD`). The cap holds only as it rises: it drinks the embers of a hero within 7.5 m, and each ember drunk
+  gives it +0.5 health and +0.02 damage on the spot, with no cap, so a hero carrying many embers who lingers by it
+  makes it stronger than a fed lord until the floor is built again. It keeps what it drinks and what it takes from
+  a life it kills, and gives them all back when it falls. Without the cap the body of a level-20 life that fell
+  with 2,218 embers rose on the Fall at ×14.4 health and ×5.4 damage and killed the next four lives (a level-1
+  Nightfox has 100 health) in a blow or two each; capped (374 health, 19.5 damage on the Fall) a level-1 hero of
+  each being, from 60% health with one flask, beat it and lived in 24 of 24 duels (8 of 24 uncapped).
+  (`Dungeon.hero_fell`, `Dungeon._world_memory`, `Enemy.setup`, `Enemy._affix_tick`)
 
 ## Numbers
 

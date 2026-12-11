@@ -460,7 +460,7 @@ static func corpse_keeps_drain(bot) -> void:
 # --- 11b. a pit's corpse is never stronger than a Chaos Lord fed to its cap (Tune.LORD) ----------------------------
 ## The body of a level-20 life that fell carrying 2,218 embers (play log jump_n208, 11 December) rose on the Fall at
 ## ×14.4 health and ×5.4 damage and killed the next four lives, each a level-1 Nightfox of 100 health, in a blow or
-## two. A small corpse keeps its own numbers; a rich one stops at the fed lord's ×3.4 health and ×1.5 damage.
+## two. A small corpse keeps its own numbers; a rich one stops at the fed lord's ×3.4 health and ×1.5 damage, and still holds every ember.
 static func corpse_bounded(bot) -> void:
 	await _fresh(bot)
 	var lvl: Dungeon = bot.main.level
@@ -471,7 +471,7 @@ static func corpse_bounded(bot) -> void:
 			"level": k[2], "embers": k[1]}
 		var e: Enemy = lvl.spawn_enemy("corpse", pos, {"room": lvl.room_at(pos), "corpse": pit,
 			"model": G.BEINGS["nightfox"]["model"]})
-		got[k[0]] = [e.max_hp, e.base_dmg]
+		got[k[0]] = [e.max_hp, e.base_dmg, e.held_embers]
 		lvl.enemies.erase(e)
 		e.queue_free()
 	var hp0: float = got["plain"][0]
@@ -484,10 +484,12 @@ static func corpse_bounded(bot) -> void:
 	var rich_hp: float = got["rich"][0] / hp0
 	var rich_dmg: float = got["rich"][1] / dmg0
 	var good := absf(small_hp - 1.74) < 0.01 and absf(small_dmg - 1.2) < 0.01 \
-		and rich_hp <= hp_top + 0.001 and rich_dmg <= dmg_top + 0.001 and rich_hp > 3.0
+		and rich_hp <= hp_top + 0.001 and rich_dmg <= dmg_top + 0.001 and rich_hp > 3.0 \
+		and int(got["rich"][2]) == 2218
 	_ok(bot, "corpse_bounded", good, ("against a corpse of 0 embers at level 1: one of 100 at level 3 has health"
 		+ " ×%.2f (want 1.74), damage ×%.2f (want 1.20); one of 2,218 at level 20 has health ×%.2f, damage ×%.2f"
-		+ " (want at most the fed lord's ×%.2f and ×%.2f)") % [small_hp, small_dmg, rich_hp, rich_dmg, hp_top, dmg_top])
+		+ " (want at most the fed lord's ×%.2f and ×%.2f), holding %d embers (want all 2,218)") % [small_hp, small_dmg,
+			rich_hp, rich_dmg, hp_top, dmg_top, int(got["rich"][2])])
 
 
 ## The first pit cell of the floor, as a point at its middle (Dungeon's cells are 4 m), or Vector3.INF if it has none.

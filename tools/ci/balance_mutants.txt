@@ -200,3 +200,5 @@ src/core/Tune.gd|balancerules|crimson_tune||s/\({"champion_crimson": .*\)}$/\1, 
 src/core/Tune.gd|balancerules|crimson_duel|--at-time=600|s/{"hp": 0\.8, "dmg": 0\.85}/{"hp": 1.0, "dmg": 1.0}/
 # the Ascendant made a pushover: he no longer deals half the hero's health
 src/core/Tune.gd|balancerules|crimson_duel|--at-time=600|s/{"hp": 0\.8, "dmg": 0\.85}/{"hp": 0.3, "dmg": 0.5}/
+# a pit's corpse uncapped, as it was: the body of the level-20 life with 2,218 embers: a level-1 hero from 60% health wins and lives in 8 of 24 duels
+src/actors/Enemy.gd|balancerules|corpse_duel|--at-time=900|s/^\t\thp_mult \*= minf(1\.0 + held_embers/\t\thp_mult *= maxf(1.0 + held_embers/;s/^\t\tdmg_mult \*= minf(1\.0 + held_embers/\t\tdmg_mult *= maxf(1.0 + held_embers/

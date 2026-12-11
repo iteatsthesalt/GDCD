@@ -99,6 +99,8 @@ extends RefCounted
 ##   crimson_duel        twenty-four duels, the bot fighting: a hero of level 5 who comes to him at 60% health with
 ##                       one flask beats him and lives in at least 14, and he deals at least half the hero's health on
 ##                       average
+##   corpse_duel         twenty-four duels, the bot fighting: a hero of level 1 at 60% health with one flask beats
+##                       the body of a level-20 life that fell with 2,218 embers (capped: Enemy.setup) in at least 18
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -692,7 +694,7 @@ static func all(bot) -> void:
 		"mercy_streak": mercy_streak, "mercy_ends": mercy_ends, "mercy_said": mercy_said,
 		"fracture_mark": fracture_mark, "wither_mark": wither_mark, "ghost_shrugs": ghost_shrugs,
 		"flesh_still_bleeds": flesh_still_bleeds, "nightfox_tune": nightfox_tune, "crimson_tune": crimson_tune,
-		"crimson_duel": crimson_duel}
+		"crimson_duel": crimson_duel, "corpse_duel": corpse_duel}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)
@@ -1906,6 +1908,92 @@ static func _duel(bot, being: String, seed_n: int) -> Dictionary:
 	if not won:
 		_gone(level, [asc])
 	return r
+
+
+## One duel of corpse_duel: a new life of that being at level 1 with the Emberbrand (as Sable II to V drew it on the
+## Fall), at full health with a new life's flasks and no embers, in its whole set as new, on floor 1 with every other
+## foe gone; 7 m ahead, awake, the body of a level-20 Nightfox that fell carrying 2,218 embers, made at level 1 (the
+## Fall's level), as Dungeon._world_memory raises it; the bot at the controls until one of them falls. What it says:
+## the hero won and lived, the time, and the corpse's health and damage.
+static func _corpse_duel(bot, being: String, seed_n: int) -> Dictionary:
+	var main = bot.main
+	if main.hero == null or not is_instance_valid(main.hero) or not main.hero.alive:
+		await bot._wait(0.5)
+	main.close_all()
+	if Save.meta.has("gear"):
+		(Save.meta["gear"] as Dictionary).erase(being)
+	Save.meta.erase("mercy")          # a duel lost is not a row of deaths that helps the next
+	main.life = Save.begin_life(being)
+	main.life["level"] = 1
+	main.life["weapon"] = true
+	main.life["chaos"] = 0.0
+	main.life["embers"] = 0
+	await main.enter_floor(1)
+	await bot._frames(30)
+	var hero: Hero = main.hero
+	var level: Dungeon = main.level
+	_gone(level, level.enemies.filter(func(e): return is_instance_valid(e)))
+	_ready_to_hurt(hero)
+	hero.hp = hero.max_hp * 0.6          # as it comes to the pit's room after the floor's first fights
+	hero.flasks = 1
+	var at: Vector3 = level.random_open_near(hero.global_position + hero.facing * 7.0, 1.0)
+	var pit := {"floor": 0, "x": at.x, "z": at.z, "being": "nightfox", "name": "Sable I", "level": 20, "embers": 2218}
+	var body: Enemy = level.spawn_enemy("corpse", at, {"room": -1, "level": 1, "awake": true, "corpse": pit,
+		"model": G.BEINGS["nightfox"]["model"]})
+	var foe_hp: float = body.max_hp
+	var foe_dmg: float = body.base_dmg
+	G.rng.seed = seed_n
+	var was_passive: bool = bot.passive
+	bot.passive = false
+	var t := 0.0
+	while t < _DUEL_LIMIT and hero.alive and is_instance_valid(body) and body.alive:
+		await bot._wait(0.1)
+		t += 0.1
+	bot.passive = was_passive
+	await bot._wait(1.0)
+	var won: bool = not is_instance_valid(body) or not body.alive
+	var r := {"won": won, "lived": hero.alive, "t": t, "foe_hp": foe_hp, "foe_dmg": foe_dmg}
+	if not won:
+		_gone(level, [body])
+	return r
+
+
+## The body of a rich life that fell on the Fall is a fight the next life wins, not a wall: the Knight, the Nightfox
+## and the Unwritten at level 1, from 60% health with one flask, eight duels each, the bot fighting, against the body
+## of the level-20 Nightfox that fell with 2,218 embers (play log jump_n208, 11 December). The hero wins and lives in
+## at least 18 of the 24 (measured on 12 December, capped at the fed lord's ×3.4 health and ×1.5 damage: 24 of 24;
+## 24 of 24 from full health; 24 of 24 without the Emberbrand. Uncapped, ×14.4 and ×5.4: 8 of 24 from 60%, 16 of 24
+## from full health). With 0.95 a duel it fails falsely under 0.1% of the time; with the uncapped 0.33 it passes
+## falsely under 0.01%.
+static func corpse_duel(bot) -> void:
+	var t := "corpse_duel"
+	var world: Dictionary = Save.world.duplicate(true)
+	var meta: Dictionary = Save.meta.duplicate(true)
+	var heat_was = Save.settings.get("heat", 0)
+	Save.settings["heat"] = 0
+	var said: Array = []
+	var lived := 0
+	var n := 0
+	var foe := []
+	var times: Array = []
+	for being in ["knight", "nightfox", "unwritten"]:
+		var won_b := 0
+		for i in _DUELS:
+			var r: Dictionary = await _corpse_duel(bot, being, 2000 + i)
+			n += 1
+			won_b += 1 if r["won"] and r["lived"] else 0
+			times.append(snappedf(float(r["t"]), 0.1))
+			foe = [r["foe_hp"], r["foe_dmg"]]
+		lived += won_b
+		said.append("%s %d" % [being, won_b])
+	Save.settings["heat"] = heat_was
+	Save.world = world
+	Save.meta = meta
+	var ended: bool = times.all(func(s): return s < _DUEL_LIMIT)
+	_ok(bot, t, n == 3 * _DUELS and ended and lived >= 18, ("%d duels at level 1, from 60%% health and one flask,"
+		+ " against the body of a level-20 life with 2,218 embers (health %.0f, damage %.1f): the hero won and lived"
+		+ " in %d (want 18 or more; %s); seconds %s")
+		% [n, float(foe[0]), float(foe[1]), lived, ", ".join(said), str(times)])
 
 
 ## The Crimson Ascendant is a hard optional fight, not a near-certain death: the Knight, the Nightfox and the Unwritten

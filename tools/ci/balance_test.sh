@@ -1,6 +1,6 @@
 #!/bin/bash
 # The balance numbers: each rule that src/core/Tune.gd holds is what the game uses (src/core/BalanceRules.gd,
-# scene "balancerules"). Forty-eight tests: a foe's health, damage, experience and embers by its floor level
+# scene "balancerules"). Forty-nine tests: a foe's health, damage, experience and embers by its floor level
 # (Tune.FOE_SCALE), and the Chaos Lord governor (Tune.LORD): at most two lords a floor, no champion or boss lords, a
 # lord's strength, a lord born of an elite, the crowning where it kills, old saves merged (two copies of one record
 # too), a champion's hoard across cycles, no lord from a death that carried nothing, a lord's room marked and named
@@ -21,11 +21,13 @@
 # (Tune.MARKS): what cannot bleed is Fractured, what cannot be poisoned is Withered by the Unwritten's burst, a ghost
 # shrugs off both, flesh still bleeds, and the Nightfox's own tune (her health, her roll, the lifesteal star); and
 # the wells' champions (Tune.CHAMPION): the Crimson Ascendant's health and damage by his row, and twenty-four duels
-# the bot fights against him from 60% health and one flask at level 5, 14 or more won.
+# the bot fights against him from 60% health and one flask at level 5, 14 or more won; and twenty-four duels at
+# level 1, from 60% health and one flask, against the body of a level-20 life that fell with 2,218 embers, 18 or
+# more won (a pit's corpse capped at the fed lord's strength).
 #
-#   tools/ci/balance_test.sh            one run of the scene "balancerules" (48 tests) as the knight. It is ok when
+#   tools/ci/balance_test.sh            one run of the scene "balancerules" (49 tests) as the knight. It is ok when
 #                                       Godot exits 0, its log holds no script error and no line with FAILED, and it
-#                                       prints "BALANCE TEST all: 48 run, 0 failed -> ok". One line for the run, then
+#                                       prints "BALANCE TEST all: 49 run, 0 failed -> ok". One line for the run, then
 #                                       "BALANCE TEST everything: 1 runs, <k> failed -> ok|FAILED"
 #   tools/ci/balance_test.sh mutants    break each rule on purpose, one at a time (the lines of balance_mutants.txt),
 #                                       and check that the test meant to notice says FAILED; every file is put back
@@ -66,7 +68,7 @@ if [ "${1:-}" != "mutants" ]; then
     echo "BALANCE TEST $sc as $being: exit=$rc script_errors=$errs failed_lines=$fails, \"$want\"" \
       "$(grep -q -F "$want" "$log" && echo printed || echo 'not printed') -> $verdict"
   }
-  scene balancerules 600 knight 'BALANCE TEST all: 48 run, 0 failed -> ok'
+  scene balancerules 900 knight 'BALANCE TEST all: 49 run, 0 failed -> ok'
   VERDICT=FAILED
   [ "$FAILS" = 0 ] && [ "$RUNS" = 1 ] && VERDICT=ok
   echo "BALANCE TEST everything: $RUNS runs, $FAILS failed -> $VERDICT"
