@@ -1795,6 +1795,7 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 	Save.note_mercy(floor_index)          # Ashen Mercy: another death in a row on this floor
 	var entry := Save.end_life(life, cause, killer_name, title)
 	entry["fate"] = fate
+	by["named"] = killer_name != Actor.UNBLAMED          # the death line says whether it named anything to blame
 	G.main.on_hero_death(hero, entry, by)
 	if living_heroes().is_empty():
 		close_visit("death")          # in Chaos the other hero may fight on: the visit goes on with it

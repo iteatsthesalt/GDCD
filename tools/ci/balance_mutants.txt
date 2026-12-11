@@ -148,3 +148,21 @@ src/autoload/Save.gd|balancerules|mercy_ends||s/ and int(row\.get("floor", -1)) 
 src/core/Main.gd|balancerules|mercy_said||s/^\t\tlines\.append(mercy)$/\t\tpass/
 # the rise screen speaks of Ashen Mercy with no row of deaths
 src/core/Main.gd|balancerules|mercy_said||s/if steps <= 0:/if false:/
+# fix round 1: the burning ground of the hero's own keg kills him after all: it no longer spares him
+src/world/Breakable.gd|balancerules|own_spark||s/ground\.spares = by/pass/
+# its ticks on him are lethal again
+src/world/Zone.gd|balancerules|own_spark||s/opts\["nonlethal"\] = true/pass/
+# it sets him burning again, and the burn of his own kills him
+src/world/Zone.gd|balancerules|own_spark||s/^\t\tif spared:$/\t\tif false:/
+# a burn is called by the status's adjective again ("burning from ..."), not a noun
+src/actors/Actor.gd|balancerules|named_deaths||s/"burn": "burns", //
+# a Volatile corpse's blast is "a blow from nowhere" again
+src/actors/Actor.gd|balancerules|named_deaths||s/^\t\t"volatile":$/\t\t"volatile_not":/
+# the play log says a foe was behind every blow
+src/autoload/PlayLog.gd|balancerules|named_deaths||s/"foe": Actor\.is_foe(source)/"foe": true/
+# the death line says every death named something
+src/world/Dungeon.gd|balancerules|named_deaths||s/by\["named"\] = killer_name != Actor\.UNBLAMED/by["named"] = true/
+# a row of deaths on the Root Throne outlives its cycle
+src/core/Main.gd|balancerules|mercy_ends||/Save\.pass_floor(G\.FLOORS\.size())/d
+# the rise line says "until you pass The Fall" in the middle of its sentence
+src/core/Main.gd|balancerules|mercy_said||s/if where\.begins_with("The "):/if false:/

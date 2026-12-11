@@ -32,6 +32,7 @@ var effect := ""
 var hits := "hero"          # "hero" (heroes and their allies), "enemy" or "all"
 var color := Color(0.4, 1.0, 0.5)
 var source
+var spares: Node = null     # the hero whose own fire made it by itself (a keg's ground): it never kills him
 var pull := 0.0             # metres a second toward the middle (gravity wells)
 var _tick := 0.0
 var _heal_n := 0
@@ -193,8 +194,14 @@ func _physics_process(delta: float) -> void:
 			if _heal_n % 3 == 1:
 				FxLib.play(level, "heal_light", a.global_position, {"quiet": _heal_n > 1, "scale": 0.8})
 			continue
+		var spared: bool = spares != null and a == spares
 		if dps > 0.0:
-			a.take_damage(dps * 0.5, src, Vector3.ZERO, {"dot": true, "zone": effect})
+			var opts := {"dot": true, "zone": effect}
+			if spared:
+				opts["nonlethal"] = true
+			a.take_damage(dps * 0.5, src, Vector3.ZERO, opts)
+		if spared:
+			continue          # and it does not set him burning: a burn of his own would kill him a moment later
 		if effect == "poison" and a is Hero:
 			(a as Hero).breathe_spores(0.16)     # spore-sickness builds while you stand in it
 		match effect:

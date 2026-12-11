@@ -599,6 +599,20 @@ const ZONE_BLAME := {"burn": "burning ground", "poison": "a spore cloud", "chill
 	"pull": "a gravity well"}
 
 
+## What a status that hurts over time is called when it is to blame: a noun, so that the death screen reads
+## "Killed by burns from the Horned Skull" (Status.DEFS names are adjectives: "Burning", "Poisoned").
+const STATUS_BLAME := {"burn": "burns", "poison": "poison", "bleed": "bleeding", "shock": "shocks"}
+
+## What blame says when it can name nothing; the play log's death line then says named false (Main.on_hero_death).
+const UNBLAMED := "a blow from nowhere"
+
+
+## Whether this source is a foe that blame names (a living foe's own blow, or one it called up): the play log's
+## hit_taken says so in "foe", so that damage with no foe behind it can be counted whatever its words.
+static func is_foe(source) -> bool:
+	return source != null and is_instance_valid(source) and source is Actor and source.team == "enemy"
+
+
 ## How a sentence names a being: a foe known by its kind takes "the" ("the Horned Skull"); a name of its own stands
 ## as it is (a hero, a Chaos Lord, "What was Aldric", "The Pit Warden"). "" for anything that is not a being.
 static func spoken_of(who) -> String:
@@ -612,32 +626,37 @@ static func spoken_of(who) -> String:
 
 ## Who or what is to blame for damage on this body, in the words the death screen, the Memorial and the play log
 ## show: "your own spark" for what this body did to itself; a foe by its name (its summoner's, if a living one called
-## it up, as Dungeon.on_hero_death gives the embers); for damage over time the status and who laid it ("Burning
-## (from the Horned Skull)"), or the ground by what it does ("burning ground"); "a keg"; "a spike trap". Never empty.
+## it up, as Dungeon.on_hero_death gives the embers); for damage over time what hurt and who laid it ("burns from
+## the Horned Skull"), or the ground by what it does ("burning ground"); "a keg"; "a spike trap"; a Volatile foe's
+## corpse going off ("the corpse of the Volatile Goblin Scout"). UNBLAMED when it can name nothing. Never empty.
 func blame(source, opts: Dictionary) -> String:
 	var src = source if source != null and is_instance_valid(source) else null
 	if src == self:
 		return "your own spark"
-	if src is Actor and src.team == "enemy":
+	if is_foe(src):
 		var foe = src
 		var summoner = foe.get("summoner")
 		if summoner != null and is_instance_valid(summoner) and summoner.alive:
 			foe = summoner
 		return String(foe.display_name)
+	var by: String = String(opts.get("by", ""))
 	if opts.has("status"):
 		var id: String = String(opts["status"])
-		var named: String = String(Status.DEFS[id]["name"]) if Status.DEFS.has(id) else id
-		var by: String = String(opts.get("by", ""))
-		return named if by == "" else "%s (from %s)" % [named, by]
+		var named: String = String(STATUS_BLAME.get(id, String(Status.DEFS[id]["name"]).to_lower()
+			if Status.DEFS.has(id) else id))
+		return named if by == "" else "%s from %s" % [named, by]
 	if opts.has("zone"):
 		return String(ZONE_BLAME.get(String(opts["zone"]), "tainted ground"))
 	if opts.get("keg", false):
 		return "a keg"
-	if String(opts.get("cause", "")) == "spikes":
-		return "a spike trap"
+	match String(opts.get("cause", "")):
+		"spikes":
+			return "a spike trap"
+		"volatile":
+			return "a Volatile corpse" if by == "" else "the corpse of %s" % by
 	if src is Actor:
 		return String(src.display_name)
-	return "a blow from nowhere"
+	return UNBLAMED
 
 
 ## Everything worn for a status comes off (death, leaving the level).

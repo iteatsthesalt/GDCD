@@ -261,9 +261,30 @@ BALANCE = [
 ]
 
 
+# A newer game says on each hit_taken line whether a foe was behind it (foe) and on each death line whether it named
+# something to blame (named); the words of "by" no longer say "the world". Of 120 damage taken, 60 had no foe
+# behind it: 30 of burns whose foe was gone and 10 of the hero's own spark (foe false), and 20 on an older line
+# without the field, read by its words ("the world"): 50%.
+BALANCE_FIELDS = [
+    {"t": 0.0, "kind": "launch", "version": "1.2.0", "when": "2026-12-11 10:00:00", "save": "ok"},
+    {"t": 1.0, "kind": "life_begin", "being": "knight"},
+    {"t": 2.0, "kind": "floor_enter", "floor": 0, "name": "The Fall", "build_ms": 800, "load_ms": 700, "files": []},
+    {"t": 10.0, "kind": "hit_taken", "by": "burns from the Horned Skull", "foe": False, "dot": True, "amount": 30.0,
+     "floor": 0, "who": "Sable"},
+    {"t": 11.0, "kind": "hit_taken", "by": "your own spark", "foe": False, "amount": 10.0, "floor": 0, "who": "Sable"},
+    {"t": 12.0, "kind": "hit_taken", "by": "Goblin Scout", "foe": True, "amount": 60.0, "floor": 0, "who": "Sable"},
+    {"t": 13.0, "kind": "hit_taken", "by": "the world", "amount": 20.0, "floor": 0, "who": "Sable"},
+    {"t": 62.0, "kind": "floor_exit", "floor": 0, "why": "town", "game_s": 60, "level_in": 1, "level_out": 1,
+     "kills": 0, "kills_by": {}, "elites": 0, "dealt": 0, "taken": 120, "healed": 0, "flasks": 0,
+     "embers_gained": 0, "embers_banked": 0, "embers_lost": 0, "gear_broke": [], "lords_met": 0},
+    {"t": 70.0, "kind": "quit"},
+]
+
+
 def run_log(being, lives, exits, quit=True):
     """A made-up self-played run: lives is a list of (floors entered, death or None), a death being (floor,
-    killer, killer_type, lord); exits its floor_exit lines as (floor, game_s, taken)."""
+    killer, killer_type, lord), or with a fifth, named (the newer game's field); exits its floor_exit lines as
+    (floor, game_s, taken)."""
     log = [{"t": 0.0, "kind": "launch", "version": "1.1.0", "when": "2026-12-10 11:00:00", "save": "none"}]
     t = 1.0
     for floors, death in lives:
@@ -273,9 +294,11 @@ def run_log(being, lives, exits, quit=True):
             log.append({"t": t, "kind": "floor_enter", "floor": floor, "name": "?", "build_ms": 1, "load_ms": 1, "files": []})
         if death is not None:
             t += 1.0
-            floor, killer, killer_type, lord = death
+            floor, killer, killer_type, lord = death[:4]
             log.append({"t": t, "kind": "death", "killer": killer, "floor": floor, "lived_s": 10, "who": "x",
                         "cause": "wounds", "had_weapon": False, "killer_type": killer_type, "lord": lord})
+            if len(death) > 4:
+                log[-1]["named"] = death[4]
         t += 1.0
     for floor, game_s, taken in exits:
         t += 1.0
@@ -587,6 +610,27 @@ def main():
        and len(lives) == 1 and "first life of a session 1" in lives[0] and "later lives 2" in lives[0]
        and len(world) == 1 and "50 of 200" in world[0] and "25%" in world[0],
        " | ".join(line.strip() for line in bal) if bal else "no Balance section")
+
+    # a newer game's lines: damage with no foe behind it is counted from hit_taken's foe, an older line by its words
+    bal = section(report(BALANCE_FIELDS).stdout, "Balance")
+    world = [line for line in bal if "no foe" in line]
+    ok("balance_no_foe", len(world) == 1 and "60 of 120" in world[0] and "50%" in world[0],
+       world[0].strip() if world else "no line about damage with no foe behind it")
+
+    # a newer game's deaths: one that named nothing says named false ("a blow from nowhere"); an older line is read
+    # by its words ("the dark"). Beside the four runs above (2 of 11 unnamed): 4 of 15
+    named_runs = dict(GATE_RUNS)
+    named_runs["nat_k2.jsonl"] = run_log("knight", [
+        ([0], (0, "a blow from nowhere", "", False, False)),
+        ([0], (0, "burns from the Horned Skull", "", False, True)),
+        ([0], (0, "the corpse of the Volatile Goblin Scout", "", False, True)),
+        ([0], (0, "the dark", "", False))],
+        [(0, 60, 100)])
+    unnamed = gate_lines(gate(named_runs, LIMITS_LOOSE).stdout).get("unnamed_deaths", "not printed")
+    m = re.match(r"([0-9.]+) \(limit", unnamed)
+    ok("gate_unnamed_named", m is not None and abs(float(m.group(1)) - 4.0 / 15.0) < 0.006,
+       "unnamed_deaths over the four runs and a newer one with 'a blow from nowhere' (named false), two named deaths"
+       " and an older 'the dark': [%s], want 0.27" % unnamed)
 
     # the gate's metrics over three made-up runs: each measured value is the case's own count
     done = gate(GATE_RUNS, LIMITS_LOOSE)

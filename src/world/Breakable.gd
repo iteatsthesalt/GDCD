@@ -220,7 +220,9 @@ func explode() -> void:
 		# the fire follows only a blast that landed: a dodge through it, or a ward that took it all, does not burn
 		if dealt > 0.0 and not own:
 			a.add_status("burn", 2.5, 2.0 + level.level_scale, by)
-	level.add_zone(at, 2.0, 3.0, 4.0 + level.level_scale, "burn", Color(1.0, 0.5, 0.15), "all", by)
+	var ground: Zone = level.add_zone(at, 2.0, 3.0, 4.0 + level.level_scale, "burn", Color(1.0, 0.5, 0.15), "all", by)
+	if _auto and by is Hero:
+		ground.spares = by          # nor does the ground it leaves kill the hero whose own fire lit it
 	# everything else that can break nearby breaks, and other kegs catch (a beat later, so it runs as a chain)
 	for b in level.breakables.duplicate():
 		if not is_instance_valid(b) or b == self or b.broken:

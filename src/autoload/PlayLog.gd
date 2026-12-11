@@ -197,7 +197,9 @@ func hero_hit(actor, amount, source) -> void:
 	var by: String = _name_of(source)
 	if actor != null and is_instance_valid(actor) and actor is Actor:
 		by = String(actor.blame(source, actor.last_hit_opts))
-	var d := {"by": by, "amount": snappedf(lost, 0.1), "floor": current_floor(), "who": who}
+	# whether a foe was behind it, whatever the words: the report counts the damage that had none
+	var d := {"by": by, "foe": Actor.is_foe(source), "amount": snappedf(lost, 0.1), "floor": current_floor(),
+		"who": who}
 	if actor != null and is_instance_valid(actor) and actor is Hero and actor.dot_hit:
 		d["dot"] = true          # a tick of damage over time, not a blow
 	event("hit_taken", d)

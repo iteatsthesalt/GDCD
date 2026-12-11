@@ -1977,6 +1977,8 @@ func _go_off() -> void:
 	var r := 3.4
 	var dmg := base_dmg * 1.6
 	var lvl := level
+	# no hand behind it once it is dead (so its embers go to no one), but the blow names it: "the corpse of ..."
+	var blast := {"kb": 9.0, "cause": "volatile", "by": spoken_of(self)}
 	Fx.telegraph(lvl.fx, at, "circle", 1.1, Color(1.0, 0.45, 0.1), r)
 	FxLib.play(lvl, "keg_fuse", at + Vector3(0, 0.5, 0), {"quiet": false})
 	var tw := lvl.create_tween()
@@ -1986,7 +1988,7 @@ func _go_off() -> void:
 			return
 		FxLib.play(lvl, "death_explode", at)
 		for h in lvl.in_radius(lvl.targets_for("enemy"), at, r):
-			if h.take_damage(dmg, null, h.global_position - at, {"kb": 9.0}) > 0.0:
+			if h.take_damage(dmg, null, h.global_position - at, blast) > 0.0:
 				Status.inflict(h, "burn", dmg * 0.6, null)
 		for o in lvl.in_radius(lvl.targets_for("hero"), at, r):
 			o.take_damage(dmg * 0.5, null, o.global_position - at, {"kb": 7.0})

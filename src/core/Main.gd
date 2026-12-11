@@ -511,6 +511,8 @@ func mercy_line() -> String:
 		return ""
 	var row: Dictionary = Save.meta.get("mercy", {})
 	var where: String = String(G.FLOORS[clampi(int(row.get("floor", 0)), 0, G.FLOORS.size() - 1)]["name"])
+	if where.begins_with("The "):
+		where = "the" + where.substr(3)          # "until you pass the Fall": in the middle of a sentence
 	var flasks: int = int(Tune.MERCY["flasks"]) * steps
 	return "The ash remembers: +%d%% resist, +%d flask%s until you pass %s." % [
 		roundi(float(Tune.MERCY["resist"]) * steps * 100.0), flasks, "" if flasks == 1 else "s", where]
@@ -691,6 +693,7 @@ func return_to_surface() -> void:
 
 func _finish_cycle() -> void:
 	## The Root Throne is empty. The Root does not stay empty.
+	Save.pass_floor(G.FLOORS.size())          # the last floor is passed: a row of deaths there ends (Ashen Mercy)
 	Save.world["cycle"] = int(Save.world.get("cycle", 0)) + 1
 	Save.add_deed(life, "Emptied the Root Throne (cycle %d)" % int(Save.world["cycle"]))
 	Save.add_triumph(String(life["being"]), 5)
@@ -836,13 +839,14 @@ func on_tamed(e) -> void:
 
 
 ## A hero's life has ended (entry is its Memorial record). by, from the Dungeon: the killing foe's kind (type, ""
-## when no foe killed) and whether it was a Chaos Lord before the blow (lord), for the play log's death line.
+## when no foe killed), whether it was a Chaos Lord before the blow (lord) and whether the death named anything to
+## blame (named; a fall names the fall), for the play log's death line.
 func on_hero_death(h, entry: Dictionary, by: Dictionary = {}) -> void:
 	PlayLog.event("death", {"killer": String(entry.get("killer", "")), "floor": PlayLog.current_floor(),
 		"lived_s": int(entry.get("playtime", 0.0)), "who": String(entry.get("name", "")),
 		"cause": String(entry.get("cause", "")), "had_weapon": bool(entry.get("had_weapon", false)),
 		"killer_type": String(by.get("type", "")),
-		"lord": bool(by.get("lord", false))})
+		"lord": bool(by.get("lord", false)), "named": bool(by.get("named", true))})
 	var was_active: bool = h == hero
 	var other: Hero = companion if was_active else hero
 	if other and is_instance_valid(other) and other.alive:

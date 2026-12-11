@@ -14,9 +14,10 @@
 # broken pieces at 30%, a rest at a well patches the worst piece (the partner's too) and names it, the well's
 # buttons say what they will do, and a toast names each hero's broken piece in the town, in plain words; and deaths
 # you can read and Ashen Mercy (Tune.SELF_HARM, Tune.MERCY): a keg or spore cloud the hero's own fire lit by itself
-# costs him half and never kills him, every death names something to blame (the status and who laid it, the ground,
-# a keg, a spike trap), and a row of deaths on one floor gives the next lives resist and flasks, ends on a deeper
-# floor and is told on the rise screen.
+# costs him half and never kills him (nor does its burning ground), every death names what hurt (burns and who laid
+# them, the ground, a keg, a spike trap, a Volatile corpse) and the play log says whether a foe was behind each blow
+# and whether a death named anything, and a row of deaths on one floor gives the next lives resist and flasks, ends
+# on a deeper floor or with the cycle, and is told on the rise screen.
 #
 #   tools/ci/balance_test.sh            one run of the scene "balancerules" (41 tests) as the knight. It is ok when
 #                                       Godot exits 0, its log holds no script error and no line with FAILED, and it

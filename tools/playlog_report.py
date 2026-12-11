@@ -19,7 +19,8 @@ belongs to no place; so does the time after a death that seems the last hero's (
 which is a guess and is printed on a line of its own under the minutes.
 Last, where the log has floor_exit lines, a section Balance: per floor (and Dive depth) its visits and the medians
 of their game seconds, kills, damage taken, flasks, embers gained and lost, and damage taken a game minute; deaths
-by killer and by life (the first of its session, later ones); the share of damage from no foe ("the world").
+by killer and by life (the first of its session, later ones); the share of damage from no foe (hit_taken's foe
+false; in an older log without that field, "the world").
 
 The gate (tools/ci/balance_runs.sh, docs/DESIGN.md "The balance gate") reads one self-played run a log, its kind
 the file name's beginning (nat_, jump_ or heat_), and a limits file of lines <metric>|<op>|<value>|<source>. It
@@ -105,10 +106,18 @@ def per_minute(taken, game_s):
     return taken * 60.0 / game_s if game_s > 0 else 0.0
 
 
+def no_foe(hit):
+    """Whether a hit_taken line had no foe behind it: its field foe (the game writes it since Actor.blame named the
+    blows), or in an older log without it the words "the world"."""
+    if "foe" in hit:
+        return hit["foe"] is False
+    return hit.get("by") == "the world"
+
+
 def balance_section(events):
     """The Balance section's lines: per floor (and Dive depth) its visits and the medians of their floor_exit
     lines; damage taken a game minute; deaths by killer and by life (the first of its session or a later one); the
-    share of damage taken (every hit_taken, ticks of damage over time too) from no foe ("the world")."""
+    share of damage taken (every hit_taken, ticks of damage over time too) from no foe (no_foe)."""
     visits = defaultdict(list)      # (floor, Dive depth or 0) -> [floor_exit line]
     killers = defaultdict(int)
     first_deaths = 0
@@ -133,7 +142,7 @@ def balance_section(events):
         elif kind == "hit_taken":
             amount = float(e.get("amount", 0.0))
             hits += amount
-            if e.get("by") == "the world":
+            if no_foe(e):
                 world += amount
     lines = ["Balance (from the floor_exit lines, one a visit of a floor or a Dive depth; game seconds leave out"
              " time under a menu)"]
@@ -158,7 +167,7 @@ def balance_section(events):
     lines.append("  deaths by killer: %s" % (", ".join("%s x%d" % kv for kv in sorted(
         killers.items(), key=lambda kv: (-kv[1], kv[0]))) or "none"))
     lines.append("  deaths by life: first life of a session %d, later lives %d" % (first_deaths, later_deaths))
-    lines.append("  damage taken with no foe behind it (by the world): %.0f of %.0f (%.0f%%)" % (
+    lines.append("  damage taken with no foe behind it: %.0f of %.0f (%.0f%%)" % (
         world, hits, 100.0 * world / hits if hits > 0 else 0.0))
     return lines
 
@@ -386,7 +395,7 @@ def main(path):
 # --- the balance gate (tools/ci/balance_runs.sh; docs/DESIGN.md "The balance gate") -----------------------------
 
 RUN_KINDS = ("nat", "jump", "heat")      # a run's kind is its file name's beginning: nat_, jump_ or heat_
-UNNAMED = ("the dark", "poison, fire or folly", "")      # a death whose killer says nothing to blame
+UNNAMED = ("the dark", "poison, fire or folly", "a blow from nowhere", "")      # words that blame nothing
 
 
 def run_of(path):
@@ -451,10 +460,18 @@ def top_killer_share(runs):
     return share(max(counts.values()) if counts else 0, sum(counts.values()))
 
 
+def unnamed(death):
+    """Whether a death line names nothing to blame: its field named (the game writes it since Actor.blame named the
+    deaths; false is "a blow from nowhere"), or in an older log its killer's words (UNNAMED)."""
+    if "named" in death:
+        return death["named"] is False
+    return str(death.get("killer", "")) in UNNAMED
+
+
 def unnamed_deaths(runs):
     """The share of deaths whose killer names nothing to blame."""
     deaths = [d for r in runs for d in r["deaths"]]
-    return share(sum(1 for d in deaths if str(d.get("killer", "")) in UNNAMED), len(deaths))
+    return share(sum(1 for d in deaths if unnamed(d)), len(deaths))
 
 
 def f2_f1_damage(runs):
