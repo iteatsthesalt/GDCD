@@ -1721,7 +1721,7 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 		return
 	var life: Dictionary = hero.life
 	var carried: int = int(life.get("embers", 0))
-	var killer_name := "the dark"
+	var killer_name: String = hero.blame(killer, opts)          # every death names something to blame
 	var cause := String(opts.get("cause", "wounds"))
 	var pos: Vector3 = hero.global_position
 	var monument_embers := 0
@@ -1732,9 +1732,8 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 		var k: Enemy = killer
 		if k.summoner and is_instance_valid(k.summoner) and k.summoner.alive:
 			k = k.summoner
-		killer_name = k.display_name
 		by = {"type": String(k.type_id), "lord": k.is_lord}
-		fate = "%s keeps your %d embers. Kill it and they are yours again." % [killer_name, carried]
+		fate = "%s keeps your %d embers. Kill it and they are yours again." % [k.display_name, carried]
 		match lord_fate(k, Save.lords_on(floor_index).size()):
 			"hoard":
 				# a boss or a champion is never crowned: it keeps what it took, and gives it back when it falls
@@ -1742,7 +1741,7 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 				if not Save.world.has("boss_hoard"):
 					Save.world["boss_hoard"] = {}
 				Save.world["boss_hoard"][key] = int(Save.world["boss_hoard"].get(key, 0)) + carried
-				fate = "%s adds your %d embers to its hoard." % [killer_name, carried]
+				fate = "%s adds your %d embers to its hoard." % [k.display_name, carried]
 			"grow":
 				# it has done this before, and grows
 				for l in Save.world["chaos_lords"]:
@@ -1782,10 +1781,6 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 	else:
 		# no hand to take them: the embers sink into the stone that marks the place
 		monument_embers = carried
-		if cause == "spikes":
-			killer_name = "a spike trap"
-		elif killer == null:
-			killer_name = "poison, fire or folly"
 		fate = "Your %d embers sank into the stone that marks where you ended. They wait there." % carried
 	if carried <= 0:
 		fate = "You carried nothing. Nothing was taken."
@@ -1797,6 +1792,7 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 		Save.world["monuments"].pop_front()
 	if bool(life.get("weapon", false)):
 		Save.world["weapon"] = {"state": "lost", "floor": floor_index, "misses": 0}
+	Save.note_mercy(floor_index)          # Ashen Mercy: another death in a row on this floor
 	var entry := Save.end_life(life, cause, killer_name, title)
 	entry["fate"] = fate
 	G.main.on_hero_death(hero, entry, by)
@@ -1829,6 +1825,7 @@ func hero_fell(hero, pit_pos: Vector3) -> void:
 		Save.world["pits"].pop_front()
 	if bool(life.get("weapon", false)):
 		Save.world["weapon"] = {"state": "lost", "floor": floor_index, "misses": 0}
+	Save.note_mercy(floor_index)          # Ashen Mercy: a fall counts as a death on this floor
 	var entry := Save.end_life(life, "fell", "the fall", title)
 	entry["fate"] = "The fall left a pit. The pit keeps the body, and the body keeps your %d embers. Go near it carrying more and it will pull those out of you too." % carried
 	G.main.on_hero_death(hero, entry)

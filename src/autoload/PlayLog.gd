@@ -192,7 +192,12 @@ func hero_hit(actor, amount, source) -> void:
 		lost += minf(float(actor.hp), 0.0)          # the signal comes after the blow: health below zero is overkill
 	if lost <= 0.0:
 		return
-	var d := {"by": _name_of(source), "amount": snappedf(lost, 0.1), "floor": current_floor(), "who": who}
+	# who or what is to blame, in the words the death screen uses (Actor.blame): the foe, your own spark, the status
+	# and who laid it, the ground, a keg, a spike trap
+	var by: String = _name_of(source)
+	if actor != null and is_instance_valid(actor) and actor is Actor:
+		by = String(actor.blame(source, actor.last_hit_opts))
+	var d := {"by": by, "amount": snappedf(lost, 0.1), "floor": current_floor(), "who": who}
 	if actor != null and is_instance_valid(actor) and actor is Hero and actor.dot_hit:
 		d["dot"] = true          # a tick of damage over time, not a blow
 	event("hit_taken", d)

@@ -477,6 +477,32 @@ func end_life(life: Dictionary, cause: String, killer: String, where: String) ->
 	return entry
 
 
+## Ashen Mercy (Tune.MERCY): meta["mercy"] = {"floor", "deaths"}, the row of deaths on one floor. A death on that floor
+## adds one; a death on another floor starts the row again at 1 there (Dungeon.on_hero_death, Dungeon.hero_fell).
+func note_mercy(floor_index: int) -> void:
+	var row: Dictionary = meta.get("mercy", {})
+	if not row.is_empty() and int(row.get("floor", -1)) == floor_index:
+		row["deaths"] = int(row.get("deaths", 0)) + 1
+	else:
+		row = {"floor": floor_index, "deaths": 1}
+	meta["mercy"] = row
+	mark()
+
+
+## A floor has been entered (Main.enter_floor): one deeper than the row's floor ends Ashen Mercy, as passing it.
+func pass_floor(floor_index: int) -> void:
+	var row: Dictionary = meta.get("mercy", {})
+	if not row.is_empty() and int(row.get("floor", 0)) < floor_index:
+		meta.erase("mercy")
+		mark()
+
+
+## How many steps of Ashen Mercy the next life has: the deaths in the row, at most Tune.MERCY's steps; 0 without one.
+func mercy_steps() -> int:
+	var row: Dictionary = meta.get("mercy", {})
+	return mini(int(row.get("deaths", 0)), int(Tune.MERCY["steps"]))
+
+
 func add_deed(life: Dictionary, deed: String) -> void:
 	if not life["deeds"].has(deed):
 		life["deeds"].append(deed)

@@ -62,6 +62,22 @@ extends RefCounted
 ##                   and the Patch button says all is whole (and is off) once the rest made it so
 ##   partner_rest    in Chaos the well's Rest patches the partner's worst piece too, and names it
 ##   chaos_toast     in Chaos the town's toast names the partner's broken piece, not only the lead's
+##
+## Deaths you can read and Ashen Mercy (Tune.SELF_HARM, Tune.MERCY; Level.ignite, Breakable.explode, Zone.detonate,
+## Actor.blame, Save.note_mercy, Save.mercy_steps, Hero.recompute, Main.enter_floor, Main.begin_life):
+##   own_spark     a keg lit by the hero's own automatic spark costs him half of what one he strikes on purpose does
+##                 (at 10% health he lives, at 1 or more), and at 2% health it still leaves him at 1 or more; a spore
+##                 cloud so lit, half too
+##   named_deaths  the burn of a Horned Skull since freed is "Burning (from the Horned Skull)", on the play log's
+##                 line too; spikes, burning ground, his own keg and a burn laid by nothing are "a spike trap",
+##                 "burning ground", "your own spark" and "Burning", never "the dark" or "poison, fire or folly"; a
+##                 life the spikes end is "a spike trap" on the Memorial
+##   mercy_streak  a death on floor 1 starts a row there; three deaths on floor 1: +0.15 resist and +3 flasks to a
+##                 recomputed hero, none in the Dive; a fourth gives no more
+##   mercy_ends    entering floor 1 again keeps the streak, entering floor 2 ends it; a death on floor 0 starts it
+##                 again at 1 there
+##   mercy_said    with two deaths on floor 1 the rise lines hold "The ash remembers: +10% resist, +2 flasks until you
+##                 pass Gloomvein Mines."; without a streak, no such line
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -651,7 +667,8 @@ static func all(bot) -> void:
 		"budget_extremes": budget_extremes, "foe_cap": foe_cap, "floor_follows_plan": floor_follows_plan,
 		"wear_by_depth": wear_by_depth, "forge_no_chaos": forge_no_chaos, "rise_patched": rise_patched,
 		"rest_patches": rest_patches, "broken_toast": broken_toast, "pair_toast": pair_toast, "well_words": well_words,
-		"partner_rest": partner_rest, "chaos_toast": chaos_toast}
+		"partner_rest": partner_rest, "chaos_toast": chaos_toast, "own_spark": own_spark, "named_deaths": named_deaths,
+		"mercy_streak": mercy_streak, "mercy_ends": mercy_ends, "mercy_said": mercy_said}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)
@@ -1257,3 +1274,279 @@ static func chaos_toast(bot) -> void:
 	_solo(bot, keep)
 	_ok(bot, t, partner == "nightfox" and named == [want], ("Chaos, the lead whole and the partner (%s) with its %s"
 		+ " broken: the toasts %s; want one, \"%s\"") % [partner, Gear.worn_name(partner, st, "limbs"), str(said), want])
+
+
+# --- 6. deaths you can read, and Ashen Mercy: Tune.SELF_HARM and Tune.MERCY ------------------------------------
+
+## How many arguments a function of this object takes (0 when it has none of that name).
+static func _args(obj: Object, fn: String) -> int:
+	for m in obj.get_method_list():
+		if String(m["name"]) == fn:
+			return (m["args"] as Array).size()
+	return 0
+
+
+## One keg beside the hero, 1.2 m off, made to go up at once once it is lit: by the hero's own automatic spark
+## (Level.ignite with auto) or struck by him on purpose (light_fuse). The hero starts at hp. Returns what the blast
+## did to him: [the damage of the blow, his health after it, alive].
+static func _keg_on(bot, hero: Hero, at: Vector3, hp: float, auto: bool) -> Array:
+	var level = bot.main.level
+	hero.global_position = at
+	hero.velocity = Vector3.ZERO
+	hero.knock = Vector3.ZERO
+	hero.drop_statuses()
+	hero.set_state(Hero.St.IDLE)          # a floor below the first is landed on in a cinematic, which takes no blow
+	hero.invulnerable = 0.0
+	hero.hp = hp
+	var keg: Breakable = level.breakable("keg", at + Vector3(1.2, 0.0, 0.0))
+	var others: Array = (level.breakables as Array).filter(func(b): return b != keg)
+	level.breakables = [keg]          # no other keg or crate of the floor goes up with it
+	var blows: Array = []
+	var seen := func(_a, amount, _s) -> void:
+		if hero.get("last_hit_opts") is Dictionary and bool(hero.get("last_hit_opts").get("keg", false)):
+			blows.append(float(amount))
+	hero.damaged.connect(seen)
+	if auto:
+		level.ignite(keg.global_position, 0.5, hero, true)
+	else:
+		keg.light_fuse(hero)
+	if keg.fuse >= 0.0:
+		keg.explode()
+	await bot._frames(2)
+	hero.damaged.disconnect(seen)
+	level.breakables = others.filter(func(b): return is_instance_valid(b))
+	var after := [blows[0] if not blows.is_empty() else 0.0, hero.hp, hero.alive]
+	hero.drop_statuses()          # the burn a blast on purpose leaves is not this test's
+	return after
+
+
+## A spore cloud on the hero, lit at once by him: by his own automatic spark or not. Returns the blast's blow on him.
+static func _cloud_on(bot, hero: Hero, at: Vector3, auto: bool) -> float:
+	var level = bot.main.level
+	hero.global_position = at
+	hero.drop_statuses()
+	hero.set_state(Hero.St.IDLE)
+	hero.invulnerable = 0.0
+	hero.hp = hero.max_hp
+	level.add_zone(at, 2.0, 20.0, 4.0, "poison", Color(0.5, 1.0, 0.35), "all", null)
+	var blows: Array = []
+	var seen := func(_a, amount, _s) -> void:
+		if not bool(hero.get("last_hit_opts").get("dot", false)):
+			blows.append(float(amount))
+	hero.damaged.connect(seen)
+	if auto:
+		level.ignite(at, 0.5, hero, true)
+	else:
+		level.ignite(at, 0.5, hero)
+	await bot._frames(2)
+	hero.damaged.disconnect(seen)
+	hero.drop_statuses()
+	return blows[0] if not blows.is_empty() else 0.0
+
+
+## Your own spark: a keg the hero lit by itself (the Emberbrand's hit, the Cinderstorm) hurts him by Tune.SELF_HARM's
+## own_spark of what a keg he strikes on purpose does, and never kills him; a spore cloud so lit, the same.
+static func own_spark(bot) -> void:
+	var t := "own_spark"
+	var hero: Hero = await _fresh(bot)
+	var level = bot.main.level
+	var half: float = float(_tune("SELF_HARM").get("own_spark", 0.0))
+	if half <= 0.0 or _args(level, "ignite") < 4:
+		_ok(bot, t, false, "Tune.gd's SELF_HARM own_spark %.2f, Level.ignite takes %d arguments (want auto, the fourth)"
+			% [half, _args(level, "ignite")])
+		return
+	hero.bare()          # no armour piece takes a share: every blast below is the same blast
+	var at: Vector3 = hero.global_position
+	var struck: Array = await _keg_on(bot, hero, at, hero.max_hp, false)
+	var low: Array = await _keg_on(bot, hero, at, hero.max_hp * 0.1, true)
+	var nearly: Array = await _keg_on(bot, hero, at, hero.max_hp * 0.02, true)
+	var cloud: float = await _cloud_on(bot, hero, at, false)
+	var cloud_own: float = await _cloud_on(bot, hero, at, true)
+	hero.hp = hero.max_hp
+	var ratio: float = float(low[0]) / float(struck[0]) if float(struck[0]) > 0.0 else 0.0
+	var cloud_ratio: float = cloud_own / cloud if cloud > 0.0 else 0.0
+	# the rule's own number, written out: half, within 5% of it
+	var good: bool = absf(ratio - 0.5) <= 0.025 and bool(low[2]) and float(low[1]) >= 1.0 and bool(nearly[2]) \
+		and float(nearly[1]) >= 1.0 and absf(cloud_ratio - 0.5) <= 0.025
+	_ok(bot, t, good, ("a keg struck on purpose costs the hero at full health %.1f; lit by his own spark beside him at"
+		+ " 10%% health %.1f (x%.3f, want 0.5), leaving him alive %s at %.1f (1 or more); at 2%% health alive %s at"
+		+ " %.1f (1 or more); a spore cloud lit %.1f, by his own spark %.1f (x%.3f, want 0.5)") % [struck[0], low[0],
+			ratio, low[2], low[1], nearly[2], nearly[1], cloud, cloud_own, cloud_ratio])
+
+
+## The words a death leaves (Actor.blame): the burn of a foe that is gone still names it; spikes, burning ground, the
+## hero's own keg and a burn laid by nothing each name something, never "the dark" or "poison, fire or folly".
+static func named_deaths(bot) -> void:
+	var t := "named_deaths"
+	var hero: Hero = await _fresh(bot)
+	if _missing(bot, t, hero, "blame"):
+		return
+	var h = hero
+	var level: Dungeon = bot.main.level
+	hero.set_state(Hero.St.IDLE)
+	hero.drop_statuses()
+	hero.hp = hero.max_hp
+	var ticks: Array = []
+	var seen := func(_a, _amount, source) -> void:
+		if String(h.last_hit_opts.get("status", "")) == "burn":
+			ticks.append(String(h.blame(source, h.last_hit_opts)))
+	hero.damaged.connect(seen)
+	# a Horned Skull lays a burn, and is freed before it ticks; the play log's hit_taken lines name it too
+	var log_was: int = FileAccess.get_file_as_string(PlayLog.path).split("\n", false).size()
+	var skull: Enemy = _foe(level, "skull")
+	hero.add_status("burn", 1.2, 0.4, skull)
+	_gone(level, [skull])
+	await bot._wait(1.0)
+	var from_skull: String = ticks[0] if not ticks.is_empty() else "(no tick)"
+	var logged: Array = []
+	for line in FileAccess.get_file_as_string(PlayLog.path).split("\n", false).slice(log_was):
+		var e = JSON.parse_string(line)
+		if e is Dictionary and String(e.get("kind", "")) == "hit_taken" and bool(e.get("dot", false)):
+			logged.append(String(e.get("by", "")))
+	var log_by: String = logged[0] if not logged.is_empty() else "(no line)"
+	# a burn laid by nothing
+	hero.drop_statuses()
+	ticks.clear()
+	hero.add_status("burn", 1.2, 0.4, null)
+	await bot._wait(1.0)
+	var from_nothing: String = ticks[0] if not ticks.is_empty() else "(no tick)"
+	hero.damaged.disconnect(seen)
+	hero.drop_statuses()
+	hero.hp = hero.max_hp
+	var said := {"spikes": String(h.blame(null, {"cause": "spikes"})),
+		"burning ground": String(h.blame(null, {"dot": true, "zone": "burn"})),
+		"his own keg": String(h.blame(hero, {"keg": true})), "a burn laid by nothing": from_nothing}
+	# a life the spikes end: the Memorial's record names them (Dungeon.on_hero_death)
+	var mercy_was = Save.meta.get("mercy", null)
+	hero.set_state(Hero.St.IDLE)
+	hero.invulnerable = 0.0
+	hero.take_damage(1.0e6, null, Vector3.ZERO, {"cause": "spikes"})
+	var gone: Array = Save.data["memorial"]
+	said["the Memorial"] = String(gone[0].get("killer", "")) if not gone.is_empty() else ""
+	if mercy_was == null:
+		Save.meta.erase("mercy")
+	else:
+		Save.meta["mercy"] = mercy_was
+	var unnamed: Array = said.keys().filter(func(k): return ["the dark", "poison, fire or folly", ""].has(said[k]))
+	var good: bool = from_skull == "Burning (from the Horned Skull)" and log_by == from_skull and unnamed.is_empty() \
+		and said.values() == ["a spike trap", "burning ground", "your own spark", "Burning", "a spike trap"]
+	_ok(bot, t, good, ("a burn laid by a Horned Skull since freed: '%s' (want 'Burning (from the Horned Skull)'),"
+		+ " the play log's line '%s' (the same); %s") % [from_skull, log_by, str(said)])
+
+
+## Save's Ashen Mercy, through an untyped handle: a test that runs before it exists says FAILED, not a script error.
+static func _mercy_lacks(bot, test: String) -> bool:
+	if _tune("MERCY").is_empty():
+		_ok(bot, test, false, "Tune.gd has no MERCY")
+		return true
+	for fn in ["note_mercy", "mercy_steps"]:
+		if _missing(bot, test, Save, fn):
+			return true
+	return false
+
+
+## Ashen Mercy: three deaths on floor 1 in a row (the first a real one, which the floor notes) give a recomputed hero
+## +5% resist and +1 flask each, not in the Dive; a fourth gives no more (Tune.MERCY's steps).
+static func mercy_streak(bot) -> void:
+	var t := "mercy_streak"
+	var hero: Hero = await _fresh(bot)
+	if _mercy_lacks(bot, t):
+		return
+	var sv = Save
+	var was = Save.meta.get("mercy", null)
+	Save.meta.erase("mercy")
+	hero.set_state(Hero.St.IDLE)          # landed: a cinematic takes no blow
+	hero.invulnerable = 0.0
+	hero.drop_statuses()
+	hero.take_damage(1.0e6, null)
+	var died: Dictionary = (Save.meta.get("mercy", {}) as Dictionary).duplicate()
+	hero = await _fresh(bot)
+	Save.meta.erase("mercy")
+	hero.recompute()
+	var none := [hero.resist, hero.max_flasks]
+	Save.meta["mercy"] = died.duplicate()          # the row as the death left it; died stays as it was seen
+	for i in 2:
+		sv.note_mercy(1)
+	var steps3: int = sv.mercy_steps()
+	hero.recompute()
+	var three := [hero.resist, hero.max_flasks]
+	hero.dive = true
+	hero.recompute()
+	var dived := [hero.resist, hero.max_flasks]
+	hero.dive = false
+	sv.note_mercy(1)
+	var steps4: int = sv.mercy_steps()
+	if was == null:
+		Save.meta.erase("mercy")
+	else:
+		Save.meta["mercy"] = was
+	hero.recompute()
+	# the rule's own numbers, written out: 3 × 5% = 0.15 resist, 3 × 1 flask
+	var good: bool = died == {"floor": 1, "deaths": 1} and steps3 == 3 \
+		and absf(float(three[0]) - float(none[0]) - 0.15) < 0.0001 and int(three[1]) - int(none[1]) == 3 \
+		and steps4 == 3 and dived == none
+	_ok(bot, t, good, ("the hero killed on floor 1: %s (floor 1, deaths 1); two more noted: steps %d (3), resist %.4f"
+		+ " over %.4f (+0.15), flasks %d over %d (+3); in the Dive resist %.4f, flasks %d (as with none); a fourth"
+		+ " death: steps %d (3)") % [str(died), steps3, three[0], none[0], three[1], none[1], dived[0], dived[1],
+			steps4])
+
+
+## Ashen Mercy ends when a deeper floor is entered, and not on the floor of the streak; a death on another floor
+## starts it again at 1 there.
+static func mercy_ends(bot) -> void:
+	var t := "mercy_ends"
+	await _fresh(bot)
+	if _mercy_lacks(bot, t):
+		return
+	var sv = Save
+	var main = bot.main
+	var was = Save.meta.get("mercy", null)
+	Save.meta.erase("mercy")
+	sv.note_mercy(1)
+	sv.note_mercy(1)
+	await main.enter_floor(1)
+	await bot._frames(5)
+	var same: int = sv.mercy_steps()
+	await main.enter_floor(2)
+	await bot._frames(5)
+	var deeper: int = sv.mercy_steps()
+	sv.note_mercy(1)
+	sv.note_mercy(1)
+	sv.note_mercy(0)
+	var other: Dictionary = (Save.meta.get("mercy", {}) as Dictionary).duplicate()
+	if was == null:
+		Save.meta.erase("mercy")
+	else:
+		Save.meta["mercy"] = was
+	var good: bool = same == 2 and deeper == 0 and int(other.get("deaths", -1)) == 1 \
+		and int(other.get("floor", -1)) == 0
+	_ok(bot, t, good, ("two deaths on floor 1, floor 1 entered again: steps %d (2); floor 2 entered: steps %d (0); two"
+		+ " on floor 1, then one on floor 0: %s (deaths 1, floor 0)") % [same, deeper, str(other)])
+
+
+## The rise screen tells the new life what Ashen Mercy gives it, and until when; without a streak it says nothing.
+static func mercy_said(bot) -> void:
+	var t := "mercy_said"
+	await _fresh(bot)
+	if _mercy_lacks(bot, t):
+		return
+	var main = bot.main
+	var was = Save.meta.get("mercy", null)
+	var heard := []
+	for streak in [{"floor": 1, "deaths": 2}, {}]:
+		Save.meta["mercy"] = streak
+		main.begin_life("knight")
+		await bot._frames(2)
+		var top = main.modals[-1] if not main.modals.is_empty() else null
+		var lines: Array = top.get("lines") if top != null and top.get("lines") is Array else []
+		heard.append(lines.filter(func(l): return String(l).begins_with("The ash remembers")))
+		main.close_all()
+		await bot._frames(2)
+	if was == null:
+		Save.meta.erase("mercy")
+	else:
+		Save.meta["mercy"] = was
+	# the rule's own numbers, written out: 2 × 5% resist, 2 × 1 flask, floor 1 is Gloomvein Mines
+	var want := "The ash remembers: +10% resist, +2 flasks until you pass Gloomvein Mines."
+	_ok(bot, t, heard == [[want], []], "the rise lines with two deaths on floor 1 %s (want \"%s\"); with no streak %s"
+		% [str(heard[0]), want, str(heard[1])])

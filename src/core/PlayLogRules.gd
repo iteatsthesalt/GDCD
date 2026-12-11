@@ -138,7 +138,7 @@ static func _boss_dead(bot, main) -> void:
 
 
 ## PLAY TEST dot_marked: damage over time on the hero is marked as such in its hit_taken line, a blow is not. A
-## burn with no source (so that its lines say "the world", and a blow of the woken foe cannot be taken for one) is
+## burn with no source (so that its lines say "Burning", and a blow of the woken foe cannot be taken for one) is
 ## laid on the hero; its first tick must write a line with "dot": true. Then the burn is taken off and the hero
 ## takes one blow, from nobody: that line has no "dot".
 static func _dot_marked(bot, hero: Hero) -> void:
@@ -147,7 +147,7 @@ static func _dot_marked(bot, hero: Hero) -> void:
 	var tick: Dictionary = {}
 	for i in 90:
 		for e in _of(read_log(), "hit_taken").slice(before):
-			if String(e.get("by", "")) == "the world":
+			if String(e.get("by", "")) == "Burning":
 				tick = e
 				break
 		if not tick.is_empty():

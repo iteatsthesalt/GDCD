@@ -24,6 +24,11 @@ it. (`Level._init`, `Main.on_hero_death`)
 * **Every death makes every later life slightly harder to kill.** +0.25% damage resistance per death, added to the
   being's resist, capped only by the overall 80% resist cap. It is never shown anywhere in the game.
   (`Save.end_life`, `Hero.recompute`)
+* **Ashen Mercy, beside it and shown.** Each death in a row on one floor (a fall too) gives every later life +5%
+  damage resistance and +1 flask, up to three deaths (+15%, +3), until a hero enters a deeper floor; a death on
+  another floor starts the row again there. It does not count in the Dive, and the resist stays under the 80% cap.
+  The rise screen says it: "The ash remembers: +10% resist, +2 flasks until you pass Gloomvein Mines." The numbers
+  are `Tune.MERCY`. (`Save.note_mercy`, `Save.pass_floor`, `Save.mercy_steps`, `Hero.recompute`, `Main.mercy_line`)
 * **Emberbrand rediscovery.** While it is lost, it waits on the floor where it was lost; any other floor you enter
   rolls 35% + 7% per point of Luck to hold it, and it is guaranteed after two dry floors. The numbers are
   `Tune.SWORD`. (`Dungeon.sword_here`, `Dungeon._world_memory`)
@@ -86,7 +91,7 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Shocked | 12% for 3.2 s, landing as a jolt every second; ×1.4 on the drenched, and it leaps to others | `Actor._jolt` |
 | Chilled, Frozen | each chill slows; the third freezes for 2.2 s (at once if drenched); a real blow on the frozen does ×1.5 and ends it | `Actor.add_status`, `Actor.take_damage` |
 | Marks | Sundered +25% damage taken; Blessed −20%; Enraged ×1.3 dealt and +15% taken; a ward soaks damage first | `Actor.take_damage`, `Actor.dmg_out_mult` |
-| A blow on a hero, in order | the hero's resist, the Bulwark and Nine Lives; then Sundered, Enraged, Blessed and the shatter of ice; then the ward; then the armour takes its share of what got past the ward (a blow the ward takes whole wears no piece); only then the safety nets: a blow that never kills you (a spore cloud your own fire lit) leaves you at 1 health at most, and the Kindled Heart leaves you at 1, once per life (spent, it stays spent on every floor of that life) | `Actor.take_damage`, `Hero.soak_after_ward`, `Hero.cheat_death` |
+| A blow on a hero, in order | the hero's resist, the Bulwark and Nine Lives; then Sundered, Enraged, Blessed and the shatter of ice; then the ward; then the armour takes its share of what got past the ward (a blow the ward takes whole wears no piece); only then the safety nets: a blow that never kills you (a spore cloud going up, or a keg your own fire lit by itself) leaves you at 1 health at most, and the Kindled Heart leaves you at 1, once per life (spent, it stays spent on every floor of that life) | `Actor.take_damage`, `Hero.soak_after_ward`, `Hero.cheat_death` |
 | Control | stun, freeze, root, fear and time-stop last ×0.6 on heroes and on anything that never flinches, ×0.45 on champions and Chaos Lords, ×0.3 on bosses; afterwards the body cannot be controlled again for 4 s (heroes 6 s, bosses 8 s) | `cc_scale`, `cc_rest` |
 | Guard | three heavy blows or crits within 6 s of each other (five on a boss) on something that never flinches: staggered 1.2 s (boss 0.7 s) and Sundered 5 s; then the guard rests 5 s (boss 8 s) | `Enemy.on_damaged` |
 | Ember Art | fills to 100: +3.5 a light blow, +7 a heavy one, +4 more for a crit, +14 for a perfect dodge. Cinderstorm 4.5 s, Gloamstep 6 s, Unmaking 3.2 s | `Hero.charge_art`, `Hero.ARTS` |
@@ -99,7 +104,8 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Deathless | falls for 2.8 s, rises at 45% health; fire reaching it on the floor ends it | `Enemy.cheat_death`, `Enemy.scorched` |
 | Warded, Vampiric, Runed | a ward that returns 9 s after it breaks; heals 60% of what it deals; takes 35% less | `Enemy._affix_tick`, `Enemy._hurt`, `Enemy.modify_incoming` |
 | Volatile | 1.1 s after dying the corpse goes off: 3.4 m, 1.6 × its damage to you, half that to its own side | `Enemy._go_off` |
-| Ember keg | fuse 0.9 s (0.3 s when another explosion lights it), blast 3.7 m, lights every keg and spore cloud in reach; it sets burning only what the blast hurt (a roll through it, or a ward that takes it all, does not burn) | `Breakable` |
+| Ember keg | fuse 0.9 s (0.3 s when another explosion lights it), blast 3.7 m, lights every keg and spore cloud in reach; it sets burning only what the blast hurt (a roll through it, or a ward that takes it all, does not burn). Your own spark: a keg or a spore cloud that the Emberbrand's hit or the Cinderstorm lit by itself (and the kegs that one sets off) costs the hero who lit it half of what it would and never kills him, and the keg does not set him burning; a keg he strikes on purpose costs him in full | `Breakable`, `Zone.detonate`, `Level.ignite`, `Tune.SELF_HARM` |
+| Who is to blame | the death screen, the Memorial and the play log's `hit_taken` always name something: a foe (its summoner if a living one called it up); "your own spark"; damage over time by the status and who laid it, even when that one is gone ("Burning (from the Horned Skull)"), or alone ("Burning"); the ground by what it does ("burning ground", "a spore cloud", "a chilling mist"); "a keg"; "a spike trap"; "the fall" | `Actor.blame`, `Dungeon.on_hero_death`, `PlayLog.hero_hit` |
 | Elite shots | a Burning, Rimebound or Spore-ridden elite's shots take that look, unless the shot already carries an effect of its own | `Enemy._shoot` |
 | Weather | six states in Lastlight, moving on every 70 to 120 s | `Ambience` |
 

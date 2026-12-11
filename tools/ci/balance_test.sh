@@ -1,6 +1,6 @@
 #!/bin/bash
 # The balance numbers: each rule that src/core/Tune.gd holds is what the game uses (src/core/BalanceRules.gd,
-# scene "balancerules"). Thirty-six tests: a foe's health, damage, experience and embers by its floor level
+# scene "balancerules"). Forty-one tests: a foe's health, damage, experience and embers by its floor level
 # (Tune.FOE_SCALE), and the Chaos Lord governor (Tune.LORD): at most two lords a floor, no champion or boss lords, a
 # lord's strength, a lord born of an elite, the crowning where it kills, old saves merged (two copies of one record
 # too), a champion's hoard across cycles, no lord from a death that carried nothing, a lord's room marked and named
@@ -12,11 +12,15 @@
 # nor past 12 foes at the extremes, and the floor built as Dungeon.plan_rooms plans it; and armour upkeep
 # (Tune.UPKEEP): wear scaled back by the floor's level, the forge's spending stirs no Chaos, a new life finds its
 # broken pieces at 30%, a rest at a well patches the worst piece (the partner's too) and names it, the well's
-# buttons say what they will do, and a toast names each hero's broken piece in the town, in plain words.
+# buttons say what they will do, and a toast names each hero's broken piece in the town, in plain words; and deaths
+# you can read and Ashen Mercy (Tune.SELF_HARM, Tune.MERCY): a keg or spore cloud the hero's own fire lit by itself
+# costs him half and never kills him, every death names something to blame (the status and who laid it, the ground,
+# a keg, a spike trap), and a row of deaths on one floor gives the next lives resist and flasks, ends on a deeper
+# floor and is told on the rise screen.
 #
-#   tools/ci/balance_test.sh            one run of the scene "balancerules" (36 tests) as the knight. It is ok when
+#   tools/ci/balance_test.sh            one run of the scene "balancerules" (41 tests) as the knight. It is ok when
 #                                       Godot exits 0, its log holds no script error and no line with FAILED, and it
-#                                       prints "BALANCE TEST all: 36 run, 0 failed -> ok". One line for the run, then
+#                                       prints "BALANCE TEST all: 41 run, 0 failed -> ok". One line for the run, then
 #                                       "BALANCE TEST everything: 1 runs, <k> failed -> ok|FAILED"
 #   tools/ci/balance_test.sh mutants    break each rule on purpose, one at a time (the lines of balance_mutants.txt),
 #                                       and check that the test meant to notice says FAILED; every file is put back
@@ -56,7 +60,7 @@ if [ "${1:-}" != "mutants" ]; then
     echo "BALANCE TEST $sc as $being: exit=$rc script_errors=$errs failed_lines=$fails, \"$want\"" \
       "$(grep -q -F "$want" "$log" && echo printed || echo 'not printed') -> $verdict"
   }
-  scene balancerules 300 knight 'BALANCE TEST all: 36 run, 0 failed -> ok'
+  scene balancerules 300 knight 'BALANCE TEST all: 41 run, 0 failed -> ok'
   VERDICT=FAILED
   [ "$FAILS" = 0 ] && [ "$RUNS" = 1 ] && VERDICT=ok
   echo "BALANCE TEST everything: $RUNS runs, $FAILS failed -> $VERDICT"

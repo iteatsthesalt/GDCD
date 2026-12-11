@@ -65,6 +65,17 @@ const ENCOUNTER := {"base": 3.0, "per_level": 1.0, "per_dist": 1.2, "dist_cap": 
 ## again finds every broken piece it wears put back together at rise_patch of its durability.
 const UPKEEP := {"rise_patch": 0.3, "wear_depth": 0.13}
 
+## Your own spark (Level.ignite, Breakable.explode, Zone.detonate). A keg or a spore cloud that the hero's sword or
+## Cinderstorm lit by itself hurts the hero who lit it by own_spark of what it would, and never kills him. A keg he
+## strikes on purpose hurts him in full.
+const SELF_HARM := {"own_spark": 0.5}
+
+## Ashen Mercy (Save.note_mercy, Save.mercy_steps, Hero.recompute, Main.begin_life, Main.enter_floor). Each death in a
+## row on one floor is a step, up to steps: every life after it has + resist × steps damage resistance (under the
+## 80% cap) and + flasks × steps flasks, outside the Dive, until a hero enters a deeper floor. A death on another
+## floor starts the row again there. The rise screen says so.
+const MERCY := {"resist": 0.05, "flasks": 1, "steps": 3}
+
 ## Each foe of the packs and the fills by its part in a fight: fodder dies in a blow or two, the line holds you,
 ## the ranged hurt from afar, a brute is the heavy one a room is built round (Dungeon.plan_rooms holds them back early).
 const ROLES := {

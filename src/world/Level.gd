@@ -429,16 +429,17 @@ func ground_at(pos: Vector3) -> Dictionary:
 	return {"sound": "stone", "dust": Color(0.5, 0.53, 0.6, 0.36)}
 
 
-## Fire at a place: any spore cloud it touches goes up (see Zone.detonate), and kegs catch.
-func ignite(pos: Vector3, radius: float, by = null) -> int:
+## Fire at a place: any spore cloud it touches goes up (see Zone.detonate), and kegs catch. auto: the hero's fire
+## that lights by itself (the Emberbrand's hit, the Cinderstorm), which spares the hero who lit it (Tune.SELF_HARM).
+func ignite(pos: Vector3, radius: float, by = null, auto: bool = false) -> int:
 	var n := 0
 	for z in zones.duplicate():
 		if is_instance_valid(z) and z.effect == "poison" and G.flat_dist(z.global_position, pos) < z.radius + radius:
-			z.detonate(by)
+			z.detonate(by, auto)
 			n += 1
 	for b in breakables.duplicate():
 		if is_instance_valid(b) and b.volatile and not b.broken and G.flat_dist(b.global_position, pos) < radius + 0.6:
-			b.light_fuse(by)
+			b.light_fuse(by, false, auto)
 	for e in enemies.duplicate():
 		if is_instance_valid(e) and e.alive and G.flat_dist(e.global_position, pos) < radius + e.radius:
 			e.scorched(by)           # a Deathless thing lying there does not get up from fire

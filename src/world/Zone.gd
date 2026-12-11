@@ -7,6 +7,8 @@ extends Node3D
 ## A spore cloud that fire reaches goes up at once (see detonate): fire fields, explosions, a
 ## burning foe dying, the Emberbrand cutting through it.
 
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
+
 ## how each kind looks: the standing emitter (a library effect), the mark on the floor, its glow
 const LOOK := {
 	"burn": {"emit": "fire_ground", "mark": "d_scorch", "glow": 0.0, "light": 1.8, "loop": "amb_fire"},
@@ -192,7 +194,7 @@ func _physics_process(delta: float) -> void:
 				FxLib.play(level, "heal_light", a.global_position, {"quiet": _heal_n > 1, "scale": 0.8})
 			continue
 		if dps > 0.0:
-			a.take_damage(dps * 0.5, src, Vector3.ZERO, {"dot": true})
+			a.take_damage(dps * 0.5, src, Vector3.ZERO, {"dot": true, "zone": effect})
 		if effect == "poison" and a is Hero:
 			(a as Hero).breathe_spores(0.16)     # spore-sickness builds while you stand in it
 		match effect:
@@ -209,8 +211,9 @@ func _physics_process(delta: float) -> void:
 			"pull": a.apply_slow(0.7, 0.8)
 
 
-## Fire has reached a spore cloud: it goes up. Everyone in it is caught, whoever lit it.
-func detonate(by = null) -> void:
+## Fire has reached a spore cloud: it goes up. Everyone in it is caught, whoever lit it. auto: the hero's fire that
+## lights by itself lit it (Level.ignite), and the hero who lit it takes Tune.SELF_HARM's share.
+func detonate(by = null, auto: bool = false) -> void:
 	if _ending or effect != "poison":
 		return
 	var at := global_position
@@ -222,8 +225,10 @@ func detonate(by = null) -> void:
 		if G.flat_dist(a.global_position, at) > radius + a.radius:
 			continue
 		if a is Hero:
-			# your own spark never kills you outright: a tenth of your health, and you are thrown clear
-			a.take_damage(a.max_hp * 0.1, src, a.global_position - at, {"kb": 9.0, "nonlethal": true})
+			# your own spark never kills you outright: a tenth of your health, and you are thrown clear; half that
+			# for the hero whose own fire lit it by itself
+			var share: float = float(Tune.SELF_HARM["own_spark"]) if auto and a == src else 1.0
+			a.take_damage(a.max_hp * 0.1 * share, src, a.global_position - at, {"kb": 9.0, "nonlethal": true})
 		else:
 			a.take_damage(maxf(dps * 4.0, 14.0), src, a.global_position - at, {"kb": 9.0, "stagger": 0.5})
 			a.add_status("burn", 3.0, maxf(dps * 0.5, 2.0), src)

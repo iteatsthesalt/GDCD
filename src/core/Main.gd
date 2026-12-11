@@ -1,6 +1,8 @@
 extends Node
 ## Game flow: title, lives, the town, the floors, the Dive, death and rising again.
 
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
+
 var level: Level
 var hero: Hero
 var companion: Hero
@@ -491,11 +493,27 @@ func begin_life(being: String) -> void:
 			"But somewhere else another of you has just fallen, and the Root has gathered that one too.",
 			"What it makes from them will be you again. New. Unpractised. Level one.",
 			"The world below has not moved. It remembers what you did. So does whatever killed you."]
+	var mercy: String = mercy_line()
+	if mercy != "":
+		lines.append(mercy)
 	_clear_level()
 	state = "rise"
 	Sfx.music("mus_title")
 	hud.fade = 0.0
 	push(RiseScreen.make_rise(lines, func(): enter_hub(true)))
+
+
+## Ashen Mercy in words, for the rise screen: what the row of deaths on one floor gives this life, and until when
+## ("The ash remembers: +10% resist, +2 flasks until you pass Gloomvein Mines."); "" without a row (Tune.MERCY).
+func mercy_line() -> String:
+	var steps: int = Save.mercy_steps()
+	if steps <= 0:
+		return ""
+	var row: Dictionary = Save.meta.get("mercy", {})
+	var where: String = String(G.FLOORS[clampi(int(row.get("floor", 0)), 0, G.FLOORS.size() - 1)]["name"])
+	var flasks: int = int(Tune.MERCY["flasks"]) * steps
+	return "The ash remembers: +%d%% resist, +%d flask%s until you pass %s." % [
+		roundi(float(Tune.MERCY["resist"]) * steps * 100.0), flasks, "" if flasks == 1 else "s", where]
 
 
 func continue_life(l: Dictionary) -> void:
@@ -603,6 +621,7 @@ func enter_floor(index: int) -> void:
 	diving = false
 	life["floor"] = index
 	life["deepest"] = max(int(life.get("deepest", 0)), index + 1)
+	Save.pass_floor(index)          # a floor deeper than a row of deaths ends Ashen Mercy, before the heroes are made
 	var d := Dungeon.new()
 	level = d
 	add_child(d)

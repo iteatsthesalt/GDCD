@@ -4,6 +4,8 @@ extends StaticBody3D
 ## a short fuse when struck and then explode, lighting every other keg (and spore cloud) in reach.
 ## Anyone's blow will do: yours, a golem's slam, a stray bolt.
 
+const Tune := preload("res://src/core/Tune.gd")          # the numbers of the rules (no class_name: by its path)
+
 const KINDS := {
 	"crate": {"name": "Crate", "prop": "prop_crate", "size": 1.05, "axis": "h", "r": 0.62, "hp": 14.0, "fx": "break_wood", "loot": 0.55},
 	"urn": {"name": "Burial urn", "prop": "prop_urn", "size": 1.3, "axis": "h", "r": 0.42, "hp": 6.0, "fx": "break_pot", "loot": 0.65, "haunt": 0.08},
@@ -32,6 +34,7 @@ var fuse := -1.0
 var color := Color(1.0, 0.55, 0.15)
 var model: Node3D
 var _lit_by
+var _auto := false               # lit by the hero's own fire, which lights by itself: it spares him (light_fuse)
 var _blocked: Array = []
 var _wobble: Tween
 
@@ -166,12 +169,14 @@ func smash(by = null, rel: Vector3 = Vector3.ZERO) -> void:
 	queue_free()
 
 
-## A keg has been struck: a moment to get clear, shown on the ground, then it goes up.
-func light_fuse(by = null, quick: bool = false) -> void:
+## A keg has been struck: a moment to get clear, shown on the ground, then it goes up. auto: lit by the hero's fire
+## that lights by itself (Level.ignite), not by a blow he meant; the kegs it sets off in turn are lit the same way.
+func light_fuse(by = null, quick: bool = false, auto: bool = false) -> void:
 	if broken or fuse >= 0.0 or not volatile:
 		return
 	fuse = 0.3 if quick else FUSE
 	_lit_by = by
+	_auto = auto
 	FxLib.play(level, "keg_fuse", global_position)
 	Fx.telegraph(level.fx, global_position, "circle", fuse, Color(1.0, 0.35, 0.15), BLAST)
 
@@ -202,12 +207,18 @@ func explode() -> void:
 			continue
 		var k := clampf(1.25 - d / BLAST, 0.35, 1.0)
 		var dealt := 0.0
-		if a is Hero:
-			dealt = a.take_damage(a.max_hp * 0.18 * k, by, a.global_position - at, {"kb": 11.0})
+		# the hero whose own fire lit it by itself takes Tune.SELF_HARM's share, is never killed by it and is not
+		# set burning (as a spore cloud's blast spares heroes the burn)
+		var own: bool = _auto and a == by
+		if own:
+			dealt = a.take_damage(a.max_hp * 0.18 * k * float(Tune.SELF_HARM["own_spark"]), by, a.global_position - at,
+				{"kb": 11.0, "keg": true, "nonlethal": true})
+		elif a is Hero:
+			dealt = a.take_damage(a.max_hp * 0.18 * k, by, a.global_position - at, {"kb": 11.0, "keg": true})
 		else:
-			dealt = a.take_damage(force * k, by, a.global_position - at, {"kb": 11.0, "stagger": 0.6})
+			dealt = a.take_damage(force * k, by, a.global_position - at, {"kb": 11.0, "stagger": 0.6, "keg": true})
 		# the fire follows only a blast that landed: a dodge through it, or a ward that took it all, does not burn
-		if dealt > 0.0:
+		if dealt > 0.0 and not own:
 			a.add_status("burn", 2.5, 2.0 + level.level_scale, by)
 	level.add_zone(at, 2.0, 3.0, 4.0 + level.level_scale, "burn", Color(1.0, 0.5, 0.15), "all", by)
 	# everything else that can break nearby breaks, and other kegs catch (a beat later, so it runs as a chain)
@@ -217,10 +228,10 @@ func explode() -> void:
 		if G.flat_dist(b.global_position, at) > BLAST + 0.6:
 			continue
 		if b.volatile:
-			b.light_fuse(by, true)
+			b.light_fuse(by, true, _auto)
 		else:
 			b.smash(by, b.global_position - at)
-	level.ignite(at, BLAST, by)
+	level.ignite(at, BLAST, by, _auto)
 	queue_free()
 
 

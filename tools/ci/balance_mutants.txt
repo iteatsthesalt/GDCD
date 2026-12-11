@@ -120,3 +120,31 @@ src/core/Main.gd|balancerules|chaos_toast||/^func enter_hub/,/^func fall_to_floo
 src/core/Gear.gd|balancerules|broken_toast||s/for slot in SLOTS:          # the first/for slot in [SLOTS[2]]:  #/
 # a pair is "they" and "them", what they gave in brackets
 src/core/Gear.gd|balancerules|pair_toast||s/if many(being, slot):          # a pair/if false:          # a pair/
+# your own spark never kills you: the keg's blast on the hero whose own fire lit it is lethal again
+src/world/Breakable.gd|balancerules|own_spark||s/"keg": true, "nonlethal": true}/"keg": true}/
+# the hero's own fire lights a keg as a blow he meant: the keg's half is gone
+src/world/Level.gd|balancerules|own_spark||s/b\.light_fuse(by, false, auto)/b.light_fuse(by)/
+# a spore cloud his own fire lit costs him all of its tenth, not half
+src/world/Zone.gd|balancerules|own_spark||s/float(Tune\.SELF_HARM\["own_spark"\]) if auto and a == src else 1\.0/1.0/
+# a status forgets who laid it once that one is gone
+src/actors/Actor.gd|balancerules|named_deaths||/cur\["by"\] = spoken_of(source)/d
+# the play log names the source as it did, not what is to blame
+src/autoload/PlayLog.gd|balancerules|named_deaths||s/by = String(actor\.blame(source, actor\.last_hit_opts))/pass/
+# the Memorial's record falls back on the old words that blame nothing
+src/world/Dungeon.gd|balancerules|named_deaths||s/hero\.blame(killer, opts)/"poison, fire or folly"/
+# Ashen Mercy grows without end: steps 9, not 3
+src/core/Tune.gd|balancerules|mercy_streak||s/"steps": 3}/"steps": 9}/
+# Ashen Mercy in the Dive too
+src/actors/Hero.gd|balancerules|mercy_streak||s/= 0 if dive else Save\.mercy_steps()/= Save.mercy_steps()/
+# a death on a floor is not noted for Ashen Mercy
+src/world/Dungeon.gd|balancerules|mercy_streak||/Save\.note_mercy(floor_index)          # Ashen Mercy: another death/d
+# entering a deeper floor does not end Ashen Mercy
+src/core/Main.gd|balancerules|mercy_ends||/^\tSave\.pass_floor(index)/d
+# entering the floor of the row again ends it too
+src/autoload/Save.gd|balancerules|mercy_ends||s/0)) < floor_index/0)) <= floor_index/
+# a death on another floor adds to the row instead of starting it again there
+src/autoload/Save.gd|balancerules|mercy_ends||s/ and int(row\.get("floor", -1)) == floor_index:/:/
+# the rise screen does not say what Ashen Mercy gives
+src/core/Main.gd|balancerules|mercy_said||s/^\t\tlines\.append(mercy)$/\t\tpass/
+# the rise screen speaks of Ashen Mercy with no row of deaths
+src/core/Main.gd|balancerules|mercy_said||s/if steps <= 0:/if false:/

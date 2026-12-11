@@ -12,7 +12,7 @@ src/actors/Hero.gd|fightrules|kindled_once_per_life||s/^\t\tlife\["kindled"\] = 
 src/actors/Actor.gd|fightrules|ward_spares_armour||s/^\tdmg = soak_after_ward(dmg, source, opts)$/\tpass/
 src/actors/Actor.gd|fightrules|ward_spares_armour||s/^\tdmg = soak_after_ward(dmg, source, opts)$/\tpass/;s/^\t# a ward takes the damage first$/\tdmg = soak_after_ward(dmg, source, opts)/
 # a keg's fire follows only a blast that landed
-src/world/Breakable.gd|fightrules|keg_dodged||s/^\t\tif dealt > 0\.0:$/\t\tif true:/
+src/world/Breakable.gd|fightrules|keg_dodged||s/^\t\tif dealt > 0\.0 and not own:$/\t\tif not own:/
 # a boss's death holds its slow motion through the killing swing's hit-stop, and through the finisher's slow motion
 # of a heavy blow or a crit (each guard broken alone: the address picks hitstop's lines or slowmo's)
 src/autoload/G.gd|fightrules|boss_slowmo||/^func hitstop/,/^func slowmo/s/^\tif time_scale_tween and time_scale_tween\.is_valid() and time_scale_tween\.has_meta("held"):$/\tif false:/

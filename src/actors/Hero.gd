@@ -219,9 +219,12 @@ func recompute() -> void:
 		chaos += 0.5
 	crit = float(info["crit"]) + float(bonus.get("crit", 0.0)) + luck * 0.02
 	crit_mult = 1.75 + float(bonus.get("crit_dmg", 0.0))
-	# the hidden gift of every past death rides along here, unseen
-	resist = clampf(float(bonus.get("resist", 0.0)) + float(Save.meta.get("hidden_resist", 0.0)), 0.0, 0.8)
-	max_flasks = 3 + int(bonus.get("flask", 0))
+	# the hidden gift of every past death rides along here, unseen; and Ashen Mercy, shown on the rise screen: a row of
+	# deaths on one floor gives every life after it more resist and flasks until a deeper floor (not in the Dive)
+	var mercy: int = 0 if dive else Save.mercy_steps()
+	resist = clampf(float(bonus.get("resist", 0.0)) + float(Save.meta.get("hidden_resist", 0.0))
+		+ float(Tune.MERCY["resist"]) * mercy, 0.0, 0.8)
+	max_flasks = 3 + int(bonus.get("flask", 0)) + int(Tune.MERCY["flasks"]) * mercy
 	ember_mult = 1.0 + float(bonus.get("ember_pct", 0.0)) + chaos * 0.12 + 0.1 * Save.heat()
 	if Save.mode() == G.Mode.CHAOS:
 		ember_mult += 0.25
@@ -766,7 +769,8 @@ func _strike(e, mult: float, heavy: bool) -> void:
 	var dot_mult := 1.0 + float(bonus.get("dot_pct", 0.0))
 	if has_weapon:
 		e.apply_burn(base_dmg * 0.22 * dot_mult, 3.0, self)
-		level.ignite(e.global_position, 0.9, self)       # the Emberbrand lights any spore cloud it cuts through
+		# the Emberbrand lights any spore cloud or keg it cuts through, by itself: that spares him (Tune.SELF_HARM)
+		level.ignite(e.global_position, 0.9, self, true)
 	if _atk.get("burst", false):
 		e.add_status("silence", 4.0, 0.0, self)      # the Unwritten's burst takes their words
 		e.weak_timer = 5.0
@@ -885,7 +889,7 @@ func _art_run(delta: float) -> void:
 				for e in level.in_radius(level.enemies, global_position, 3.6):
 					if e.take_damage(base_dmg * 0.55 * dmg_out_mult(), self, e.global_position - global_position, {"kb": 2.0}) > 0.0:
 						e.add_status("burn", 3.0, base_dmg * 0.22, self)
-				level.ignite(global_position, 3.6, self)
+				level.ignite(global_position, 3.6, self, true)
 				level.hit_breakables(global_position, 3.6, base_dmg * 0.5, self)
 				if art_t > 0.3:
 					FxLib.play(level, "cinderstorm", global_position, {"quiet": _art_n % 3 != 0})
@@ -902,7 +906,7 @@ func _art_run(delta: float) -> void:
 				FxLib.play(level, "fire_nova", global_position, {"scale": 1.25})
 				for e in level.in_radius(level.enemies, global_position, 4.2):
 					e.take_damage(base_dmg * 1.5 * dmg_out_mult(), self, e.global_position - global_position, {"kb": 8.0, "stagger": 0.5})
-				level.ignite(global_position, 4.2, self)
+				level.ignite(global_position, 4.2, self, true)
 			"unwritten":
 				# the moment lets go, and everything it held takes the blow it was owed
 				FxLib.play(level, "time_resume", global_position)

@@ -23,9 +23,11 @@ var invulnerable := 0.0
 var stagger := 0.0
 var slow_factor := 1.0
 var damage_taken_mult := 1.0
-## Status effects in force: id -> {"t": seconds left, "p": power, "n": stacks, "src": who did it}.
-## What each one does is in Status.gd (the table) and in add_status / tick_status below (the rules).
+## Status effects in force: id -> {"t": seconds left, "p": power, "n": stacks, "src": who did it, "by": its name as a
+## sentence says it, kept after it is gone}. What each one does is in Status.gd (the table) and in add_status /
+## tick_status below (the rules).
 var statuses: Dictionary = {}
+var last_hit_opts: Dictionary = {}       # the options of the damage being dealt now, set before "damaged" (see blame)
 var shield := 0.0               # what is left of a ward (status "shield")
 var shield_max := 0.0
 var cc_immune := 0.0            # after being stunned, frozen, rooted or frightened: a breather
@@ -241,12 +243,13 @@ func add_status(id: String, time: float, power: float = 0.0, source = null) -> b
 				_steam()
 	var fresh := not statuses.has(id)
 	if fresh:
-		statuses[id] = {"t": 0.0, "p": 0.0, "n": 0, "src": null}
+		statuses[id] = {"t": 0.0, "p": 0.0, "n": 0, "src": null, "by": ""}
 	var cur: Dictionary = statuses[id]
 	cur["t"] = maxf(float(cur["t"]), time)
 	cur["p"] = maxf(float(cur["p"]), power)
 	if source != null:
 		cur["src"] = source
+		cur["by"] = spoken_of(source)          # the name stays when the one who laid it is gone
 	var most: int = int(def.get("stack", 1))
 	cur["n"] = mini(int(cur["n"]) + 1, most)
 	if id == "chill":
@@ -474,7 +477,7 @@ func tick_status(delta: float) -> void:
 				dmg *= 2.0 * (1.4 if statuses.has("wet") else 1.0)
 				_jolt(dmg, src)
 		if dmg > 0.0:
-			take_damage(dmg, src, Vector3.ZERO, {"dot": true, "status": id})
+			take_damage(dmg, src, Vector3.ZERO, {"dot": true, "status": id, "by": String(cur.get("by", ""))})
 	if statuses.has("regen") and alive:
 		heal(float(statuses["regen"]["p"]) * 0.5)
 
@@ -497,7 +500,8 @@ func _jolt(dmg: float, src) -> void:
 			continue
 		leaps += 1
 		FxLib.play(level, "chain_zap", global_position, {"to": o.global_position})
-		o.take_damage(dmg * 0.6, src, Vector3.ZERO, {"dot": true, "status": "shock"})
+		var by: String = String(statuses["shock"].get("by", "")) if statuses.has("shock") else ""
+		o.take_damage(dmg * 0.6, src, Vector3.ZERO, {"dot": true, "status": "shock", "by": by})
 		o.add_status("shock", 2.0, float(statuses["shock"]["p"]) * 0.6 if statuses.has("shock") else 0.0, src)
 	if leaps >= 2:
 		FxLib.play(level, "overcharge", global_position)
@@ -571,6 +575,7 @@ func take_damage(amount: float, source, kb_dir: Vector3 = Vector3.ZERO, opts: Di
 			model.flash(0.9 if opts.get("crit", false) else 0.6)
 		if opts.get("stagger", 0.0) > 0.0:
 			stagger = max(stagger, float(opts["stagger"]))
+	last_hit_opts = opts
 	damaged.emit(self, dmg, source)
 	on_damaged(dmg, source, opts)
 	if hp <= 0.0:
@@ -585,6 +590,54 @@ func take_damage(amount: float, source, kb_dir: Vector3 = Vector3.ZERO, opts: Di
 		on_death(source, opts)
 		died.emit(self, source)
 	return dmg
+
+
+## What a patch of ground is called when it is to blame (Zone.effect: every effect a zone can have).
+const ZONE_BLAME := {"burn": "burning ground", "poison": "a spore cloud", "chill": "a chilling mist",
+	"shock": "a lightning field", "wet": "standing water", "weak": "a sundering hex", "curse": "a cursed circle",
+	"bleed": "a pool of blood", "root": "grasping roots", "heal": "a healing circle", "slow": "a clinging mire",
+	"pull": "a gravity well"}
+
+
+## How a sentence names a being: a foe known by its kind takes "the" ("the Horned Skull"); a name of its own stands
+## as it is (a hero, a Chaos Lord, "What was Aldric", "The Pit Warden"). "" for anything that is not a being.
+static func spoken_of(who) -> String:
+	if who == null or not is_instance_valid(who) or not (who is Actor):
+		return ""
+	var n: String = String(who.display_name)
+	if who.team != "enemy" or who.get("is_lord") == true or n.begins_with("What was ") or n.begins_with("The "):
+		return n
+	return "the " + n
+
+
+## Who or what is to blame for damage on this body, in the words the death screen, the Memorial and the play log
+## show: "your own spark" for what this body did to itself; a foe by its name (its summoner's, if a living one called
+## it up, as Dungeon.on_hero_death gives the embers); for damage over time the status and who laid it ("Burning
+## (from the Horned Skull)"), or the ground by what it does ("burning ground"); "a keg"; "a spike trap". Never empty.
+func blame(source, opts: Dictionary) -> String:
+	var src = source if source != null and is_instance_valid(source) else null
+	if src == self:
+		return "your own spark"
+	if src is Actor and src.team == "enemy":
+		var foe = src
+		var summoner = foe.get("summoner")
+		if summoner != null and is_instance_valid(summoner) and summoner.alive:
+			foe = summoner
+		return String(foe.display_name)
+	if opts.has("status"):
+		var id: String = String(opts["status"])
+		var named: String = String(Status.DEFS[id]["name"]) if Status.DEFS.has(id) else id
+		var by: String = String(opts.get("by", ""))
+		return named if by == "" else "%s (from %s)" % [named, by]
+	if opts.has("zone"):
+		return String(ZONE_BLAME.get(String(opts["zone"]), "tainted ground"))
+	if opts.get("keg", false):
+		return "a keg"
+	if String(opts.get("cause", "")) == "spikes":
+		return "a spike trap"
+	if src is Actor:
+		return String(src.display_name)
+	return "a blow from nowhere"
 
 
 ## Everything worn for a status comes off (death, leaving the level).
