@@ -585,7 +585,8 @@ func govern_lords() -> void:
 			strongest["embers"] = int(strongest.get("embers", 0)) + int(l.get("embers", 0))
 			strongest["kills"] = int(strongest.get("kills", 1)) + int(l.get("kills", 1))
 		var gone: Array = here.slice(cap)
-		world["chaos_lords"] = world["chaos_lords"].filter(func(l): return not gone.has(l))
+		# by identity, not by value: a copy of a kept record (an old save can hold one) is removed, the kept one stays
+		world["chaos_lords"] = world["chaos_lords"].filter(func(l): return not gone.any(func(g): return is_same(g, l)))
 		mark()
 
 

@@ -393,10 +393,12 @@ static func brings(kind: String) -> Array:
 
 # --- construction --------------------------------------------------------------------------------
 ## A lord's name as it is shown: the name it was crowned with, after its affix's label when it was born of an elite
-## ("Burning Urkarn, Goblin Scout the Kindled"), as an elite's name carries it.
-func _lord_name(l: Dictionary) -> String:
+## ("Burning Urkarn, Goblin Scout the Kindled"), as an elite's name carries it. Read from the lord's record, so that
+## a lord that is not standing here is named as it would be shown (Dungeon.feed_words).
+static func lord_shown_name(l: Dictionary) -> String:
 	var n: String = String(l.get("name", "Chaos Lord"))
-	return "%s %s" % [AFFIXES[affix]["label"], n] if affix != "" and AFFIXES.has(affix) else n
+	var a: String = String(l.get("affix", ""))
+	return "%s %s" % [AFFIXES[a]["label"], n] if a != "" and AFFIXES.has(a) else n
 
 
 ## The foe that has just killed a life is crowned where it stands (Dungeon.on_hero_death, when the governor makes a
@@ -408,7 +410,7 @@ func crown(l: Dictionary) -> void:
 	is_lord = true
 	lord = l
 	held_embers = int(l.get("embers", 0))
-	display_name = _lord_name(l)
+	display_name = lord_shown_name(l)
 	if fx == null:
 		fx = RigFx.new()
 		fx.setup(model, Color(1.0, 0.15, 0.2), "full")
@@ -470,7 +472,7 @@ func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 		dmg_mult *= float(lt["dmg_base"]) + float(lt["dmg_fed"]) * fed
 		scale_mult *= float(lt["scale"])
 		xp *= float(lt["xp"])
-		display_name = _lord_name(lord)
+		display_name = lord_shown_name(lord)
 		aura_color = Color(1.0, 0.15, 0.2)
 		poise = 1.0
 	if opts.has("corpse"):

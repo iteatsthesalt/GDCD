@@ -389,7 +389,7 @@ tools/ci/fight_test.sh      FIGHT TEST: the hero's damage taken, in its order (t
                             title wins over the sinkhole, the last hero's death lets go of its screen effects;
                             a menu that pauses the game stops the world under it (a floor, the town, each menu)
 tools/ci/balance_test.sh    BALANCE TEST: the numbers of src/core/Tune.gd are the ones the game uses (the scene
-                            balancerules, eleven tests, as the knight): a foe's health, damage, experience and
+                            balancerules, thirteen tests, as the knight): a foe's health, damage, experience and
                             embers by its floor level, and the Chaos Lord governor (at most two lords a floor, no
                             champion or boss lords, a lord's strength, the crowning where it kills, old saves
                             merged, a champion's hoard, a lord's room marked and named)

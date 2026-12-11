@@ -19,6 +19,8 @@ extends RefCounted
 ##   lord_marked       a floor with lords marks their rooms for the map and names them in one toast on the way in;
 ##                     a slain lord's mark goes
 ##   lords_apart       as many lords as rooms they may stand in: each stands in a room of its own
+##   feed_named        a death on a full floor says, in plain words, which foe killed and which lord takes the embers
+##   twin_lords_merged two copies of one record in an old save: one stays, the other is merged into the strongest
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -258,17 +260,23 @@ static func champ_hoard(bot) -> void:
 	var t := "champ_hoard"
 	var hero: Hero = await _fresh(bot)
 	var level: Dungeon = bot.main.level
-	var key := "champ_f%d_c%d" % [level.floor_index, int(Save.world.get("cycle", 0))]
+	# the hoard is the floor's, whatever the cycle: lives taken in one cycle, the champion felled in the next (an
+	# optional champion can outlive the cycle that fed it)
+	var key := "champ_hoard_f%d" % level.floor_index
+	var cycle_was: int = int(Save.world.get("cycle", 0))
+	var opened_key := "champ_f%d_c%d" % [level.floor_index, cycle_was + 1]
 	if not Save.world.has("boss_hoard"):
 		Save.world["boss_hoard"] = {}
 	var hoards: Dictionary = Save.world["boss_hoard"]
 	var hoard_was = hoards.get(key)
-	var opened_was = Save.world["opened"].get(key)
+	var opened_was = Save.world["opened"].get(opened_key)
 	hoards[key] = 120
 	var champ := _foe(level, "champion_gloom")
 	var own: int = champ.ember_drop + champ.held_embers
 	var before: int = _embers_lying(level)
+	Save.world["cycle"] = cycle_was + 1
 	level.on_enemy_death(champ, hero)
+	Save.world["cycle"] = cycle_was
 	var dropped: int = _embers_lying(level) - before
 	var left: int = int(hoards.get(key, 0))
 	# put the world back: the hoard and the opened mark this death wrote
@@ -277,13 +285,13 @@ static func champ_hoard(bot) -> void:
 	else:
 		hoards[key] = hoard_was
 	if opened_was == null:
-		Save.world["opened"].erase(key)
+		Save.world["opened"].erase(opened_key)
 	else:
-		Save.world["opened"][key] = opened_was
+		Save.world["opened"][opened_key] = opened_was
 	_gone(level, [champ])
-	_ok(bot, t, dropped - own == 120 and left == 0, "a Gloom Champion with 120 in its hoard (%s) dies: %d embers"
-		% [key, dropped] + " dropped, its own %d, so %d more (120); %d left in the hoard (0)"
-		% [own, dropped - own, left])
+	_ok(bot, t, dropped - own == 120 and left == 0, ("a Gloom Champion with 120 in its hoard (%s, written in cycle %d)"
+		+ " dies in cycle %d: %d embers dropped, its own %d, so %d more (120); %d left in the hoard (0)")
+		% [key, cycle_was, cycle_was + 1, dropped, own, dropped - own, left])
 
 
 static func no_empty_lord(bot) -> void:
@@ -311,12 +319,18 @@ static func no_empty_lord(bot) -> void:
 static func lord_marked(bot) -> void:
 	var t := "lord_marked"
 	var was: Array = Save.world["chaos_lords"]
-	Save.world["chaos_lords"] = [_lord("goblin", 1, 200), _lord("slinger", 1, 100)]
+	# named as G.chaos_lord_name names a lord: each name holds a comma of its own
+	var gob_lord: Dictionary = _lord("goblin", 1, 200)
+	gob_lord["name"] = "Vorgath, Goblin Scout the Kindled"
+	var sling_lord: Dictionary = _lord("slinger", 1, 100)
+	sling_lord["name"] = "Malrim, Goblin Slinger the Gorged"
+	Save.world["chaos_lords"] = [gob_lord, sling_lord]
 	await _fresh(bot)
 	var level: Dungeon = bot.main.level
 	var marks: Array = level.rooms.filter(func(r): return r.has("lord")).map(func(r): return String(r["lord"]))
 	marks.sort()
-	var want_toast: String = "Test goblin, Test slinger waits in %s." % level.title
+	var want_toast: String = ("Vorgath, Goblin Scout the Kindled and Malrim, Goblin Slinger the Gorged wait in %s."
+		% level.title)
 	var toasts: Array = (bot.main.hud._toasts as Array).map(func(x): return String(x[0]))
 	var toasted: int = toasts.count(want_toast)
 	# the goblin lord slain: its room's mark goes, unless the slinger lord stands in the same room
@@ -328,12 +342,56 @@ static func lord_marked(bot) -> void:
 		level.on_enemy_death(gob[0], bot.main.hero)
 		after = level.rooms.filter(func(r): return r.has("lord")).map(func(r): return String(r["lord"]))
 		_gone(level, gob)
+	# the floor entered again with the one lord left: one name, "waits"
+	await _fresh(bot)
+	var want_one: String = "Malrim, Goblin Slinger the Gorged waits in %s." % (bot.main.level as Dungeon).title
+	var toasted_one: int = (bot.main.hud._toasts as Array).map(func(x): return String(x[0])).count(want_one)
 	Save.world["chaos_lords"] = was
-	var good: bool = marks == ["Test goblin", "Test slinger"] and toasted == 1 and gob.size() == 1 \
-		and after == ["Test slinger"]
+	var good: bool = marks == ["Malrim, Goblin Slinger the Gorged", "Vorgath, Goblin Scout the Kindled"] \
+		and toasted == 1 and gob.size() == 1 and after == ["Malrim, Goblin Slinger the Gorged"] and toasted_one == 1
 	_ok(bot, t, good, ("two lords on floor 1: rooms marked %s (the goblin's and the slinger's); the toast '%s' shown"
-		+ " %d times (1); the goblin lord slain, rooms marked %s (the slinger's)") % [str(marks), want_toast, toasted,
-			str(after)])
+		+ " %d times (1); the goblin lord slain, rooms marked %s (the slinger's); entered again, '%s' shown %d times"
+		+ " (1)") % [str(marks), want_toast, toasted, str(after), want_one, toasted_one])
+
+
+static func feed_named(bot) -> void:
+	var t := "feed_named"
+	await _fresh(bot)
+	var level: Dungeon = bot.main.level
+	if _missing(bot, t, level, "feed_words"):
+		return
+	var d = level
+	var killer := _foe(level, "goblin", {"affix": "burning"})
+	var strongest: Dictionary = _lord("slinger", 1, 300, 2, "charged")
+	strongest["name"] = "Urkarn, Goblin Slinger the Gorged"
+	var said: String = d.feed_words(killer, 40, strongest)
+	_gone(level, [killer])
+	# the killer by the name it shows (its affix's label too), and the lord that takes the embers by its shown name
+	var want := "The Burning Goblin Scout that killed you gives the 40 embers you carried to Charged Urkarn, Goblin" \
+		+ " Slinger the Gorged."
+	_ok(bot, t, said == want, "a death to a Burning goblin on a full floor: '%s'; want '%s'" % [said, want])
+
+
+## A save from before the governor can hold the same record twice (a copy, not the same one): the governor keeps
+## one of them and gives the other's embers and kill to the strongest; it never takes a kept record away because
+## another, removed one reads the same.
+static func twin_lords_merged(bot) -> void:
+	var t := "twin_lords_merged"
+	var was: Array = Save.world["chaos_lords"]
+	var twin: Dictionary = _lord("bat", 1, 100, 1)
+	Save.world["chaos_lords"] = [_lord("skeleton", 1, 400, 1), twin, twin.duplicate(true)]
+	Save.govern_lords()
+	var here: Array = Save.lords_on(1)
+	Save.world["chaos_lords"] = was
+	var said: Array = here.map(func(l): return "%s %d embers %d kills" % [l["type"], int(l["embers"]), int(l["kills"])])
+	# the rule written out: the skeleton (400) and one bat (100) stay; the other bat's 100 and 1 kill go to the
+	# skeleton: 500 embers, 2 kills
+	var skel: Array = here.filter(func(l): return l["type"] == "skeleton")
+	var bats: Array = here.filter(func(l): return l["type"] == "bat")
+	var good: bool = here.size() == 2 and skel.size() == 1 and bats.size() == 1 and int(skel[0]["embers"]) == 500 \
+		and int(skel[0]["kills"]) == 2 and int(bats[0]["embers"]) == 100
+	_ok(bot, t, good, "a skeleton lord of 400 and two copies of one bat lord of 100 on floor 1, governed: %s; want the"
+		% ", ".join(said) + " skeleton 500 embers 2 kills and one bat 100")
 
 
 static func lords_apart(bot) -> void:
@@ -370,7 +428,8 @@ static func all(bot) -> void:
 	var tests := {"tune_foe": tune_foe, "lords_capped": lords_capped, "no_champion_lord": no_champion_lord,
 		"lord_strength": lord_strength, "elite_lord_affix": elite_lord_affix, "crown_in_session": crown_in_session,
 		"old_lords_merged": old_lords_merged, "champ_hoard": champ_hoard, "no_empty_lord": no_empty_lord,
-		"lord_marked": lord_marked, "lords_apart": lords_apart}
+		"lord_marked": lord_marked, "lords_apart": lords_apart, "feed_named": feed_named,
+		"twin_lords_merged": twin_lords_merged}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)

@@ -1542,13 +1542,13 @@ func on_enemy_death(enemy, killer) -> void:
 		life["elite_kills"] = int(life.get("elite_kills", 0)) + 1
 		Save.add_triumph(being, 1)
 	if enemy.is_champion:
-		var champ_key := "champ_f%d_c%d" % [floor_index, int(Save.world.get("cycle", 0))]
-		Save.set_opened(champ_key)
-		# the embers of the lives it took (on_hero_death's "hoard") come back with it
-		var champ_hoard: int = int(Save.world.get("boss_hoard", {}).get(champ_key, 0))
+		Save.set_opened("champ_f%d_c%d" % [floor_index, int(Save.world.get("cycle", 0))])
+		# the embers of the lives it took (on_hero_death's "hoard") come back with it, in whichever cycle it fed
+		var hoard_key: String = champ_hoard_key(floor_index)
+		var champ_hoard: int = int(Save.world.get("boss_hoard", {}).get(hoard_key, 0))
 		if champ_hoard > 0:
 			drop_embers(enemy.global_position, champ_hoard)
-			Save.world["boss_hoard"][champ_key] = 0
+			Save.world["boss_hoard"][hoard_key] = 0
 		Save.add_triumph(being, 2)
 		Save.add_deed(life, "Felled %s" % enemy.display_name)
 		G.main.banner("CHAMPION FELLED", enemy.display_name)
@@ -1609,6 +1609,19 @@ static func lord_fate(killer: Enemy, lords_here: int) -> String:
 	return "crown"
 
 
+## Where a floor's champion keeps the embers of the lives it took (boss_hoard). The floor's, not the cycle's: a
+## champion guards an optional well and can outlive the cycle in which it fed, and what it took waits for it.
+static func champ_hoard_key(floor_i: int) -> String:
+	return "champ_hoard_f%d" % floor_i
+
+
+## What the death screen says when the floor is full and the strongest lord takes the embers: the foe that killed by
+## the name it shows (an elite's affix too), and the lord by the name it shows.
+static func feed_words(killer: Enemy, carried: int, lord: Dictionary) -> String:
+	return "The %s that killed you gives the %d embers you carried to %s." % [killer.display_name, carried,
+		Enemy.lord_shown_name(lord)]
+
+
 func on_hero_death(hero, killer, opts: Dictionary) -> void:
 	if dive:
 		G.main.end_dive(true, "death")
@@ -1632,8 +1645,7 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 		match lord_fate(k, Save.lords_on(floor_index).size()):
 			"hoard":
 				# a boss or a champion is never crowned: it keeps what it took, and gives it back when it falls
-				var cycle: int = int(Save.world.get("cycle", 0))
-				var key: String = boss_id if k.is_boss else "champ_f%d_c%d" % [floor_index, cycle]
+				var key: String = boss_id if k.is_boss else champ_hoard_key(floor_index)
 				if not Save.world.has("boss_hoard"):
 					Save.world["boss_hoard"] = {}
 				Save.world["boss_hoard"][key] = int(Save.world["boss_hoard"].get(key, 0)) + carried
@@ -1673,7 +1685,7 @@ func on_hero_death(hero, killer, opts: Dictionary) -> void:
 					for e in enemies:
 						if is_instance_valid(e) and e.is_lord and String(e.lord.get("id", "")) == took_id:
 							e.held_embers += carried
-					fate = "%s takes your %d embers to %s." % [String(took.get("name", "A Chaos Lord")), carried, title]
+					fate = feed_words(k, carried, took)
 	else:
 		# no hand to take them: the embers sink into the stone that marks the place
 		monument_embers = carried

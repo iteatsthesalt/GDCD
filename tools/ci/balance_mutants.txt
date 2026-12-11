@@ -29,3 +29,15 @@ src/core/Main.gd|balancerules|lord_marked||s/if not lords.is_empty():/if false:/
 src/world/Dungeon.gd|balancerules|lord_marked||s/rooms\[enemy.room\].erase("lord")/pass/
 # each lord in a room of its own while there are rooms enough
 src/world/Dungeon.gd|balancerules|lords_apart||s/if not free.is_empty():/if false:/
+# a champion's hoard is its floor's, not the cycle's
+src/world/Dungeon.gd|balancerules|champ_hoard||s/% floor_i$/% floor_i + "_c%d" % int(Save.world["cycle"])/
+# the lords' names, which hold commas, are joined by "and"
+src/core/Main.gd|balancerules|lord_marked||s/" and ".join(lords)/", ".join(lords)/
+# two lords "wait"
+src/core/Main.gd|balancerules|lord_marked||s/"wait" if lords.size() > 1 else "waits"/"waits"/
+# one lord "waits"
+src/core/Main.gd|balancerules|lord_marked||s/"wait" if lords.size() > 1 else "waits"/"wait"/
+# the feed words name the foe that killed as it shows (its affix's label too)
+src/world/Dungeon.gd|balancerules|feed_named||s/% \[killer.display_name,/% [killer.type_id,/
+# the governor removes records by identity, not by value
+src/autoload/Save.gd|balancerules|twin_lords_merged||s/is_same(g, l)/g == l/

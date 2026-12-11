@@ -35,9 +35,10 @@ it. (`Level._init`, `Main.on_hero_death`)
   floor: on a floor that holds them, a death to any other foe gives the life's embers and one kill to the strongest
   lord there (most embers, then most kills) instead of crowning a new one, and a save from before this rule keeps the
   strongest two of a floor, the strongest taking the others' embers and kills. Bosses and champions are never
-  crowned: what they take goes to their hoard, which they drop when they fall. A life that carried no embers
-  leaves no lord. Each lord stands in a room of its own while there are rooms enough; the map marks a lord's room
-  with a red dot, found or not, and entering a floor names its lords ("... waits in Gloomvein Mines."). The numbers
+  crowned: what they take goes to their hoard, which they drop when they fall (a champion's hoard is its floor's,
+  and waits for it from one cycle to the next). A life that carried no embers leaves no lord. Each lord stands in a
+  room of its own while there are rooms enough; the map marks a lord's room with a red dot, found or not, and
+  entering a floor names its lords in one line ("... and ... wait in Gloomvein Mines."). The numbers
   are `Tune.LORD`. (`Save.crown_or_feed`, `Save.govern_lords`, `Dungeon.lord_fate`, `Enemy.setup`, `Enemy.crown`)
 
 ## Numbers

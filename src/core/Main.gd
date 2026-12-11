@@ -619,8 +619,10 @@ func enter_floor(index: int) -> void:
 	for e in d.enemies:
 		if is_instance_valid(e) and e.is_lord:
 			lords.append(e.display_name)
+	# a lord's name holds a comma of its own ("Urkarn, Goblin Scout the Kindled"), so the names are joined by "and"
 	if not lords.is_empty():
-		toast("%s waits in %s." % [", ".join(lords), d.title], Color(1.0, 0.3, 0.3), 6.0)
+		var verb: String = "wait" if lords.size() > 1 else "waits"
+		toast("%s %s in %s." % [" and ".join(lords), verb, d.title], Color(1.0, 0.3, 0.3), 6.0)
 	if index == 0 and int(Save.meta.get("deaths", 0)) == 0 and not bool(life.get("weapon", false)):
 		toast("Something burns in the rubble ahead.", G.C_EMBER_HOT, 6.0)
 		toast("Embers you carry are lost if you die. Only an Ember Well makes them safe.", G.C_BONE, 9.0)
