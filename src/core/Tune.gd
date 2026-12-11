@@ -85,6 +85,13 @@ const MERCY := {"resist": 0.05, "flasks": 1, "steps": 3}
 const MARKS := {"fracture_taken": 0.10, "fracture_s": 4.0, "wither_dealt": 0.15, "wither_s": 4.0,
 	"nightfox_roll_s": 0.48}
 
+## The wells' champions (Enemy.setup). A champion with a row here has, on top of its growth by its level (FOE_SCALE),
+## its health × hp and its damage × dmg (its burns too: they are made from its damage); one without a row has its own.
+## The Crimson Ascendant of the Crimson Ossuary (level 4) was the top killer of the campaign: a hero of level 5 who
+## came to him at 60% health with one flask lived in 18 of 90 duels; with his row, in 72 of 90 (docs/DESIGN.md,
+## BalanceRules' crimson_duel).
+const CHAMPION := {"champion_crimson": {"hp": 0.8, "dmg": 0.85}}
+
 ## Each foe of the packs and the fills by its part in a fight: fodder dies in a blow or two, the line holds you,
 ## the ranged hurt from afar, a brute is the heavy one a room is built round (Dungeon.plan_rooms holds them back early).
 const ROLES := {

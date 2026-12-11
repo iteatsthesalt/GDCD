@@ -92,6 +92,13 @@ extends RefCounted
 ##   flesh_still_bleeds  a goblin struck by a Nightfox crit bleeds and is not Fractured (a pin)
 ##   nightfox_tune       the Nightfox has 100 health at level 1 and a roll untouchable for 0.48 s (the Knight's 0.42);
 ##                       the lifesteal star gives 2.0 a kill
+##
+## The wells' champions (Tune.CHAMPION; Enemy.setup):
+##   crimson_tune        the Crimson Ascendant at level 4 has 500 × 1.75 × 0.8 = 700 health and 22 × 1.39 × 0.85 =
+##                       25.993 damage; the Gloom Champion, which has no row, 537.5 and 21.47 at level 2
+##   crimson_duel        eighteen duels, the bot fighting: a hero of level 5 who comes to him at 60% health with one
+##                       flask beats him and lives in at least 9, and he deals at least half the hero's health on
+##                       average
 
 const Tune := preload("res://src/core/Tune.gd")
 
@@ -684,7 +691,8 @@ static func all(bot) -> void:
 		"partner_rest": partner_rest, "chaos_toast": chaos_toast, "own_spark": own_spark, "named_deaths": named_deaths,
 		"mercy_streak": mercy_streak, "mercy_ends": mercy_ends, "mercy_said": mercy_said,
 		"fracture_mark": fracture_mark, "wither_mark": wither_mark, "ghost_shrugs": ghost_shrugs,
-		"flesh_still_bleeds": flesh_still_bleeds, "nightfox_tune": nightfox_tune}
+		"flesh_still_bleeds": flesh_still_bleeds, "nightfox_tune": nightfox_tune, "crimson_tune": crimson_tune,
+		"crimson_duel": crimson_duel}
 	for t in tests:
 		if only == "" or only.split(",").has(t):
 			await (tests[t] as Callable).call(bot)
@@ -1804,3 +1812,134 @@ static func nightfox_tune(bot) -> void:
 	_ok(bot, t, good, ("the Nightfox at level 1: health %.1f (100), her roll untouchable %.2f s (0.48), the Knight's"
 		+ " %.2f s (0.42); the lifesteal star %.1f a kill (2.0)") % [hp, fox_roll, knight_roll, ls])
 
+
+
+# --- 8. the wells' champions: Tune.CHAMPION (Enemy.setup) -------------------------------------------------------
+
+## Says FAILED, naming what is missing, while Tune.gd has no CHAMPION.
+static func _champion_lacks(bot, test: String) -> bool:
+	if _tune("CHAMPION").is_empty():
+		_ok(bot, test, false, "Tune.gd has no CHAMPION")
+		return true
+	return false
+
+
+## The Crimson Ascendant on his own floor (the Crimson Ossuary, level 4), at Heat 0 and Chaos 0, has the health and
+## damage that FOE_SCALE and his row of Tune.CHAMPION give him; the Gloom Champion of Gloomvein (level 2), which has
+## no row, has its own.
+static func crimson_tune(bot) -> void:
+	var t := "crimson_tune"
+	await _fresh(bot)
+	if _champion_lacks(bot, t):
+		return
+	var main = bot.main
+	var level: Dungeon = main.level
+	var heat_was = Save.settings.get("heat", 0)
+	var chaos_was = main.life.get("chaos", 0.0)
+	Save.settings["heat"] = 0
+	main.life["chaos"] = 0.0
+	var asc := _foe(level, "champion_crimson", {"level": 4})
+	var gloom := _foe(level, "champion_gloom", {"level": 2})
+	Save.settings["heat"] = heat_was
+	main.life["chaos"] = chaos_was
+	var row: Dictionary = (_tune("CHAMPION") as Dictionary).get("champion_crimson", {})
+	_gone(level, [asc, gloom])
+	# the rule's own numbers, written out: 500 × 1.75 × 0.8 = 700 health, 22 × 1.39 × 0.85 = 25.993 damage; the Gloom
+	# Champion 430 × 1.25 = 537.5 and 19 × 1.13 = 21.47
+	var good: bool = absf(asc.max_hp - 700.0) < 0.01 and absf(asc.base_dmg - 25.993) < 0.01
+	good = good and absf(gloom.max_hp - 537.5) < 0.01 and absf(gloom.base_dmg - 21.47) < 0.01
+	_ok(bot, t, good, ("the Crimson Ascendant at level 4: health %.2f (700), damage %.3f (25.993), his row %s;"
+		+ " the Gloom Champion at level 2: health %.2f (537.5), damage %.2f (21.47)") % [asc.max_hp, asc.base_dmg,
+			str(row), gloom.max_hp, gloom.base_dmg])
+
+
+## How many duels crimson_duel fights with each being, and the most game seconds one may take.
+const _DUELS := 6
+const _DUEL_LIMIT := 60.0
+
+
+## One duel of crimson_duel: a new life of that being at level 5 with the Emberbrand, in its whole set as new, on
+## floor 1 with every other foe gone, at 60% of its health with one flask (as the campaign's heroes come to his well:
+## the room is the floor's last fight for many); the Crimson Ascendant of level 4 woken 7 m ahead and the bot at the
+## controls until one of them falls, then 3.5 s for the burns to run out. What it says: the hero won and lived, the
+## time, what the Ascendant dealt (blows and burns) as a share of the hero's health, and the Ascendant's health.
+static func _duel(bot, being: String, seed_n: int) -> Dictionary:
+	var main = bot.main
+	if main.hero == null or not is_instance_valid(main.hero) or not main.hero.alive:
+		await bot._wait(0.5)
+	main.close_all()
+	if Save.meta.has("gear"):
+		(Save.meta["gear"] as Dictionary).erase(being)
+	Save.meta.erase("mercy")          # a duel lost is not a row of deaths that helps the next
+	main.life = Save.begin_life(being)
+	main.life["level"] = 5
+	main.life["weapon"] = true
+	main.life["chaos"] = 0.0
+	await main.enter_floor(1)
+	await bot._frames(30)
+	var hero: Hero = main.hero
+	var level: Dungeon = main.level
+	_gone(level, level.enemies.filter(func(e): return is_instance_valid(e)))
+	_ready_to_hurt(hero)
+	hero.hp = hero.max_hp * 0.6
+	hero.flasks = 1
+	var asc: Enemy = level.spawn_enemy("champion_crimson", hero.global_position + hero.facing * 7.0,
+		{"room": -1, "level": 4, "awake": true})
+	var his_name: String = asc.display_name          # a champion that falls is freed a moment later
+	var foe_hp: float = asc.max_hp
+	var since := _log_size()
+	G.rng.seed = seed_n
+	bot.passive = false
+	var t := 0.0
+	while t < _DUEL_LIMIT and hero.alive and is_instance_valid(asc) and asc.alive:
+		await bot._wait(0.1)
+		t += 0.1
+	bot.passive = true
+	await bot._wait(3.5)
+	var his := 0.0
+	for h in _log_since(since, "hit_taken"):
+		if String(h.get("by", "")) == his_name:
+			his += float(h["amount"])
+	var won: bool = not is_instance_valid(asc) or not asc.alive
+	var r := {"won": won, "lived": hero.alive, "t": t, "his": his / hero.max_hp, "foe_hp": foe_hp}
+	if not won:
+		_gone(level, [asc])
+	return r
+
+
+## The Crimson Ascendant is a hard optional fight, not a near-certain death: the Knight, the Nightfox and the Unwritten
+## at level 5 (the level the campaign's heroes reach his floor at) come to him at 60% health with one flask, the bot
+## fighting, six duels each. The hero beats him and lives through his burns in at least 9 of the 18 (measured: 11 to 18,
+## 72 of 90 in five runs; on the numbers before his row of Tune.CHAMPION 2 to 5, 18 of 90 in five runs), and he still
+## deals, on average, at least half the hero's health (0.75 to 0.85 measured; 1.01 to 1.08 before his row). The bot
+## rolls its dice on G.rng, seeded for each duel, but frames are not of a fixed length: the duels are not repeatable,
+## and the limits leave room for that.
+static func crimson_duel(bot) -> void:
+	var t := "crimson_duel"
+	var world: Dictionary = Save.world.duplicate(true)
+	var meta: Dictionary = Save.meta.duplicate(true)
+	var heat_was = Save.settings.get("heat", 0)
+	Save.settings["heat"] = 0
+	var lived := 0
+	var his := 0.0
+	var times: Array = []
+	var foe_hp := 0.0
+	var n := 0
+	for being in ["knight", "nightfox", "unwritten"]:
+		for i in _DUELS:
+			var r: Dictionary = await _duel(bot, being, 1000 + i)
+			n += 1
+			lived += 1 if r["won"] and r["lived"] else 0
+			his += float(r["his"])
+			times.append(snappedf(float(r["t"]), 0.1))
+			foe_hp = float(r["foe_hp"])
+	Save.settings["heat"] = heat_was
+	Save.world = world
+	Save.meta = meta
+	var mean_his: float = his / maxi(n, 1)
+	# every duel ended inside its limit (somebody fell: a hero left standing idle would be the one), and he was there
+	var ended: bool = times.all(func(s): return s < _DUEL_LIMIT)
+	_ok(bot, t, n == 3 * _DUELS and ended and lived >= 9 and mean_his >= 0.5, ("%d duels at level 5, from 60%% health"
+		+ " and one flask, against the Crimson Ascendant of %.0f health: the hero won and lived in %d (want 9 or more);"
+		+ " he dealt %.2f of the hero's health on average (want 0.5 or more); seconds %s") % [n, foe_hp, lived,
+			mean_his, str(times)])

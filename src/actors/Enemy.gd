@@ -445,6 +445,10 @@ func setup(id: String, lvl: Level, opts: Dictionary = {}) -> void:
 		* float(opts.get("hp_mult", 1.0))
 	var dmg_mult := (1.0 + float(fs["dmg_per_level"]) * (lvl_n - 1)) * (1.0 + float(fs["chaos_dmg"]) * chaos) \
 		* float(opts.get("dmg_mult", 1.0))
+	# a well's champion with a row of Tune.CHAMPION has its own share of that health and damage
+	var champ: Dictionary = Tune.CHAMPION.get(id, {})
+	hp_mult *= float(champ.get("hp", 1.0))
+	dmg_mult *= float(champ.get("dmg", 1.0))
 	var scale_mult := float(opts.get("scale", 1.0))
 	xp = float(def["xp"]) * (1.0 + float(fs["xp_per_level"]) * (lvl_n - 1))
 	ember_drop = int(round(float(def["embers"]) * (1.0 + float(fs["embers_per_level"]) * (lvl_n - 1))

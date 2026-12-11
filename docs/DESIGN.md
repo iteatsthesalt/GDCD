@@ -59,6 +59,7 @@ it. (`Level._init`, `Main.on_hero_death`)
 | Hero level | health at level 1: Knight 130, Nightfox 100, Unwritten 105; base damage at level 1: Knight 18.7, Nightfox 13.75, Unwritten 15.4; +9 health, +7% damage per level; XP to next = 55 × level^1.45 | `G.BEINGS`, `Hero.gd` |
 | Emberbrand | ×1.35 damage, burn on hit, lost on death | `Tune.SWORD`, read by `Hero.recompute` |
 | Enemy scaling | health ×(1 + 0.25 per floor level), damage ×(1 + 0.13 per floor level) | `Tune.FOE_SCALE`, read by `Enemy.setup` |
+| Champions | grow by their floor level as every foe does; the Crimson Ascendant then has health ×0.8 and damage ×0.85 (his burns too), so 700 health and 26 damage on the Crimson Ossuary (level 4); the Gloom Champion has its own numbers | `Tune.CHAMPION`, read by `Enemy.setup` |
 | Floor levels | 1, 2, 4, 6, 8, 10, +4 per completed cycle | `G.FLOORS`, `Dungeon.setup_floor` |
 | Heat (0–4) | enemy health +50% each, ember gain +10% each | `Tune.FOE_SCALE` (read by `Enemy.setup`), `Hero.recompute` |
 | Chaos mode | two beings, 2 melee attackers at once, rooms' budgets ×1.3, neighbours wake too, embers +25% | `Tune.ENCOUNTER`, `Dungeon`, `Main` |
@@ -207,7 +208,13 @@ its finisher (a heavy blow or a crit) cuts short.
 
 Champions guard the Ember Wells the first time (one per floor that has a well). The Gloom Champion throws its
 blade, which cuts on the way out and again on the way back; the Crimson Ascendant lets go a ring of fire bolts one
-after another.
+after another, and every blow of his burns. He was the campaign's top killer (15 of 33 deaths in two passes, nearly
+every first life of a natural run ended at his well): on the Ossuary, two floor levels below the Gloom Champion's
+Gloomvein, his 875 health and 30.6 damage, and the burns that add 40% to his blows, cost a fresh hero of level 5 1.4
+times his health against the 0.43 the Gloom Champion costs one of level 4, and a hero who came to him at 60% health
+with one flask lived in 18 of 90 duels. His row of `Tune.CHAMPION` (health ×0.8, damage ×0.85) trims both causes,
+the fight's length and its rate: such a hero now lives in about four duels of five and still loses about 0.8 of his
+health. He stays the hard optional fight of his floor.
 
 ## Graphics: what casts a shadow, and what a frame costs
 
